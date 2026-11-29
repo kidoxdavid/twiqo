@@ -3,7 +3,7 @@ import type { Db } from '../db/pool.js';
 import { pool } from '../db/pool.js';
 import { setting } from './policy.js';
 
-export type EventName = 'view' | 'search' | 'share' | 'contact_click' | 'signup' | 'listing_created' | 'offer_made' | 'order_created';
+export type EventName = 'view' | 'search' | 'share' | 'contact_click' | 'signup' | 'listing_created' | 'offer_made' | 'order_created' | 'onboarding_step' | 'quote_requested' | 'match_viewed';
 
 /** Visitors who send Do-Not-Track or Global Privacy Control are not recorded at all. */
 export const optedOut = (req: Pick<Request, 'headers'>) => req.headers.dnt === '1' || req.headers['sec-gpc'] === '1';

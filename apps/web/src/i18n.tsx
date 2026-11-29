@@ -36,6 +36,11 @@ const en: Record<string, string> = {
   'how.s1': 'Post it', 'how.s1d': 'Size, weight, route', 'how.s2': 'Pick a driver', 'how.s2d': 'Ratings and route', 'how.s3': 'Hand over with a PIN', 'how.s3d': 'Track, pay, confirm', 'how.learn': 'Learn more', 'how.link': 'How Move works', 'how.sheet_title': 'How Move works', 'how.got_it': 'Got it',
   'how.1l': "1. Post what you're moving", 'how.2l': '2. Pick a driver you trust', 'how.3l': '3. Hand over with a PIN', 'how.driving': 'Driving somewhere?', 'how.driving_d': 'Offer your spare space and earn on trips you are already making.',
   'how.new_title': 'New to Move?', 'how.new_text': 'See how it works in 30 seconds', 'how.new_cta': 'How it works', 'how.dismiss': 'Dismiss',
+  'welcome.skip': 'Skip', 'welcome.progress': 'Setup progress', 'welcome.title': 'What brings you to twiqo?', 'welcome.sub': 'Pick any that fit. You can change this later.',
+  'welcome.buy_sell': 'Buy or sell things', 'welcome.buy_sell_d': "Find deals near you, list what you don't need", 'welcome.move': 'Get something moved', 'welcome.move_d': 'Drivers already going your way',
+  'welcome.drive': 'Earn on my trips', 'welcome.drive_d': 'Carry things along routes I already drive', 'welcome.business': 'Run a business or community', 'welcome.business_d': 'Reach customers, build a following',
+  'welcome.where': 'Where are you?', 'welcome.where_d': 'We show what is close. Only your city is shared, never your address.', 'welcome.city': 'Your city', 'welcome.follow': 'Follow a few to start your feed',
+  'welcome.circle': 'Circle', 'welcome.business_label': 'Business', 'welcome.join': 'Join', 'welcome.joined': 'Joined', 'welcome.follow_btn': 'Follow', 'welcome.following': 'Following', 'welcome.continue': 'Continue', 'welcome.finish': 'Finish',
 };
 
 const fr: Record<string, string> = {
@@ -68,6 +73,11 @@ const fr: Record<string, string> = {
   'how.s1': 'Publiez', 'how.s1d': 'Taille, poids, trajet', 'how.s2': 'Choisissez', 'how.s2d': 'Évaluations et trajet', 'how.s3': 'Remise avec un NIP', 'how.s3d': 'Suivi, paiement, confirmation', 'how.learn': 'En savoir plus', 'how.link': 'Comment fonctionne Transport', 'how.sheet_title': 'Comment fonctionne Transport', 'how.got_it': 'Compris',
   'how.1l': '1. Décrivez ce que vous transportez', 'how.2l': '2. Choisissez un conducteur de confiance', 'how.3l': '3. Remise avec un NIP', 'how.driving': 'Vous conduisez quelque part?', 'how.driving_d': 'Proposez votre espace libre et gagnez de l\'argent sur des trajets que vous faites déjà.',
   'how.new_title': 'Nouveau sur Transport?', 'how.new_text': 'Découvrez comment ça marche en 30 secondes', 'how.new_cta': 'Comment ça marche', 'how.dismiss': 'Fermer',
+  'welcome.skip': 'Passer', 'welcome.progress': 'Progression', 'welcome.title': 'Qu\'est-ce qui vous amène sur twiqo?', 'welcome.sub': 'Choisissez ce qui vous convient. Vous pourrez changer plus tard.',
+  'welcome.buy_sell': 'Acheter ou vendre', 'welcome.buy_sell_d': 'Trouvez des aubaines près de chez vous, vendez ce dont vous n\'avez plus besoin', 'welcome.move': 'Faire transporter quelque chose', 'welcome.move_d': 'Des conducteurs déjà en route',
+  'welcome.drive': 'Gagner sur mes trajets', 'welcome.drive_d': 'Transporter des choses sur des routes que je fais déjà', 'welcome.business': 'Gérer une entreprise ou une communauté', 'welcome.business_d': 'Joindre des clients, bâtir une communauté',
+  'welcome.where': 'Où êtes-vous?', 'welcome.where_d': 'Nous montrons ce qui est proche. Seule votre ville est partagée, jamais votre adresse.', 'welcome.city': 'Votre ville', 'welcome.follow': 'Suivez quelques comptes pour démarrer votre fil',
+  'welcome.circle': 'Cercle', 'welcome.business_label': 'Entreprise', 'welcome.join': 'Rejoindre', 'welcome.joined': 'Rejoint', 'welcome.follow_btn': 'Suivre', 'welcome.following': 'Abonné', 'welcome.continue': 'Continuer', 'welcome.finish': 'Terminer',
 };
 const dicts: Record<Locale, Record<string, string>> = { en, fr };
 

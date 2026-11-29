@@ -8,6 +8,7 @@ import { Icon, Ticks } from './components/Icon';
 import { Modal, State } from './components/ui';
 import { AuthPage } from './pages/Auth';
 import { Home, PostPage } from './pages/Home';
+import { Welcome } from './pages/Welcome';
 import { Market, ListingDetail } from './pages/Market';
 import { CreateListing, CreatePost } from './pages/Create';
 import { Profile, EditProfile, Saved, SearchPeople } from './pages/Profile';
@@ -124,6 +125,7 @@ export function App() {
     <Suspense fallback={<div className="state" style={{ paddingTop: 120 }}><Ticks w={64} /></div>}>
     <Routes>
       <Route path="/login" element={<AuthPage />} />
+      <Route path="/welcome" element={<Private><Welcome /></Private>} />
       <Route path="/trip/:token" element={<TripPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/clips" element={<Clips />} />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, api } from '../api';
 import { useAuth } from '../auth';
@@ -11,17 +11,19 @@ export function AuthPage() {
   const [f, setF] = useState({ identifier: '', password: '', email: '', username: '', display_name: '', city: 'Calgary', ref: sp.get('ref') ?? '' });
   const [mode0] = useState(() => !!sp.get('ref'));
   useEffect(() => { if (mode0) setMode('up'); }, [mode0]);
+  const joining = useRef(false);   // a new account is sent to the welcome flow, not Home
   const [err, setErr] = useState<string | null>(null); const [fieldErr, setFieldErr] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false);
-  if (me) return <Navigate to="/" replace />;
+  if (me && !joining.current) return <Navigate to="/" replace />;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null); setFieldErr({});
     try {
       if (mode === 'forgot') { await api('/auth/password/forgot', { body: { email: f.email } }); setSent(true); return; }
       if (mode === 'in') await login(f.identifier, f.password, needOtp ? otp : undefined);
-      else await register({ accept_terms: accept, email: f.email, username: f.username, password: f.password, display_name: f.display_name, city: f.city || undefined, ref: f.ref || undefined });
-      nav('/');
+      else { joining.current = true; await register({ accept_terms: accept, email: f.email, username: f.username, password: f.password, display_name: f.display_name, city: f.city || undefined, ref: f.ref || undefined }); }
+      nav(mode === 'up' ? '/welcome' : '/');
     } catch (x) {
+      joining.current = false;
       if (x instanceof ApiError && x.code === 'otp_required') { setNeedOtp(true); setErr(null); }
       else if (x instanceof ApiError) { setErr(x.message); setFieldErr(Object.fromEntries((x.details ?? []).map((d) => [d.path, d.message]))); } else setErr('Something went wrong');
     } finally { setBusy(false); }

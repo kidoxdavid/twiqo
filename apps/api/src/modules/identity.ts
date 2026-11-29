@@ -41,6 +41,7 @@ export async function meView(userId: string) {
   const { rows } = await pool.query(
     `SELECT u.id, u.email, u.username, u.account_type, u.status, u.locale, u.referral_code, p.display_name, p.bio, p.city, p.province, p.privacy, p.verification_level,
             p.follower_count, p.following_count, p.avatar_media_id, p.cover_media_id,
+            (u.onboarding->>'completed_at') IS NOT NULL AS onboarding_completed, coalesce(u.onboarding->'intents', '[]'::jsonb) AS intents,
             coalesce((SELECT array_agg(role_key) FROM user_roles WHERE user_id = u.id), '{}') AS roles,
             coalesce((SELECT array_agg(DISTINCT rp.permission_key) FROM user_roles ur JOIN role_permissions rp ON rp.role_key = ur.role_key WHERE ur.user_id = u.id), '{}') AS permissions,
             (SELECT m.storage_key FROM media_assets m WHERE m.id = p.avatar_media_id) AS avatar_key
