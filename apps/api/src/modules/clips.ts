@@ -20,7 +20,7 @@ const dec = (s?: string) => { try { return s ? JSON.parse(Buffer.from(s, 'base64
  * cannot dominate, and brand-new accounts are only shown to their followers until they are old enough.
  */
 clips.get('/clips', optionalAuth, wrap(async (req, res) => {
-  const a = z.object({ tab: z.enum(['for_you', 'following', 'nearby']).default('for_you'), limit: z.coerce.number().int().min(1).max(20).default(8), cursor: z.string().optional(), city: z.string().optional(), radius_km: z.coerce.number().min(1).max(500).optional() }).parse(req.query);
+  const a = z.object({ tab: z.enum(['for_you', 'following', 'nearby']).default('for_you'), limit: z.coerce.number().int().min(1).max(20).default(8), cursor: z.string().optional(), city: z.string().optional(), business: z.string().uuid().optional(), radius_km: z.coerce.number().min(1).max(500).optional() }).parse(req.query);
   const viewer = req.user?.id ?? null;
   if (a.tab === 'following' && !viewer) throw badRequest('Sign in to see creators you follow');
   let center: { lng: number; lat: number } | null = null;
@@ -32,9 +32,10 @@ clips.get('/clips', optionalAuth, wrap(async (req, res) => {
   const minAge = Number(await setting('clips.min_account_age_hours', 24));
   const where = [`p.kind='video'`, `v.status='ready'`, visibleTo('p', '$1')];
   const cpt = center && (a.tab === 'for_you' || a.tab === 'nearby') ? `ST_SetSRID(ST_MakePoint(${add(center.lng)}::float8, ${add(center.lat)}::float8),4326)::geography` : null;
+  if (a.business) where.push(`p.business_id = ${add(a.business)}::uuid`);
   if (a.tab === 'following') where.push(followed);
   if (a.tab === 'nearby') where.push(`p.location IS NOT NULL AND ST_DWithin(p.location, ${cpt}, ${add((a.radius_km ?? Number(await setting('search.default_radius_km', 25))) * 1000)})`);
-  if (a.tab === 'for_you') where.push(`(u.created_at < now() - (${add(minAge)} || ' hours')::interval OR ${followed})`);
+  if (a.tab === 'for_you' && !a.business) where.push(`(u.created_at < now() - (${add(minAge)} || ' hours')::interval OR ${followed})`);
   let rows: { id: string; created_at: Date }[]; let next: string | null = null;
   if (a.tab === 'for_you') {
     const w = await setting('feed.weights', { recency: 1, following: 2, engagement: 0.5, proximity: 0.8 }); const offset = dec(a.cursor)?.o ?? 0;

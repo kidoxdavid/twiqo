@@ -1,3 +1,6 @@
+import { Icon } from '../components/Icon';
+import { ClipStrip } from '../components/discover';
+import { t } from '../i18n';
 import { BulkUpload } from '../components/tools';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -25,12 +28,14 @@ export function BusinessPage() {
         <div style={{ border: '4px solid #fff', borderRadius: '50%', width: 92, height: 92, background: '#fff' }}><Avatar user={{ display_name: x.name, avatar_url: x.logo_url }} size={84} /></div>
         <h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4, marginTop: 8 }}>{x.name} {x.verification_status === 'verified' && <Verified />}</h1>
         <div className="muted sm">{x.category ?? 'Business'}{x.city ? ` · ${x.city}, ${x.province}` : ''}{x.service_radius_km ? ` · serves ${x.service_radius_km} km` : ''}</div>
+        <div className="row wrap" style={{ gap: 6, margin: '8px 0 2px' }}>{x.verification_status === 'verified' && <span className="pill b"><Icon name="shield" className="xs" />{t('store.checked')}</span>}{x.delivery && <span className="pill t"><Icon name="truck" className="xs" />{t('store.delivers', { km: x.delivery.radius_km, city: x.delivery.city })}</span>}</div>
         {x.description && <p style={{ margin: '10px 0', lineHeight: 1.5 }}>{x.description}</p>}
         <div className="stats"><div className="stat"><b>{x.follower_count}</b><span>Followers</span></div><div className="stat"><b>{x.listing_count}</b><span>Products</span></div></div>
         <div className="row wrap">{x.viewer.role ? <><Link className="btn" to="/create/listing">Add a product</Link>{['owner', 'manager', 'listing_manager'].includes(x.viewer.role) && <BulkUpload businessId={x.id} />}<span className="pill b">You are {x.viewer.role.replace('_', ' ')}</span></> :
           <button className={`btn ${x.viewer.following ? 'soft' : ''}`} style={{ flex: 1 }} onClick={() => guard(async () => { try { await api(`/follows/business/${x.id}`, { method: x.viewer.following ? 'DELETE' : 'POST' }); qc.invalidateQueries({ queryKey: ['biz'] }); } catch (e) { toast(errMsg(e), 'err'); } })}>{x.viewer.following ? 'Following' : 'Follow'}</button>}
           {x.contact_email && <a className="btn ghost" href={`mailto:${x.contact_email}`}>Contact</a>}</div>
       </div>
+      <ClipStrip title={t('discover.watch_shop')} query={{ business: x.id }} />
       <h2 className="sec" style={{ padding: '18px 16px 0' }}>Storefront</h2>
       {listings.isLoading ? <State kind="loading" /> : listings.data?.length ? <div className="grid">{listings.data.map((l: any) => <ListingCard key={l.id} l={l} />)}</div> : <State kind="empty" title="No products yet" />}
       {x.viewer.role && <>

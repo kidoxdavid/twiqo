@@ -55,7 +55,9 @@ business.get('/businesses/:slug', optionalAuth, wrap(async (req, res) => {
   const r = rows[0];
   if (!r) throw notFound('Business');
   const myRole = req.user ? await businessRole(r.id, req.user.id) : null;
-  res.json({ id: r.id, name: r.name, slug: r.slug, description: r.description, category: r.category, city: r.city, province: r.province,
+  // A delivery promise is only shown when the business really has an active delivery service on twiqo.
+  const dl = (await pool.query(`SELECT count(*)::int AS n, max(service_radius_km)::int AS radius, (array_agg(service_city ORDER BY service_radius_km DESC))[1] AS city FROM transport_services WHERE business_id=$1 AND status='active'`, [r.id])).rows[0];
+  res.json({ delivery: dl.n > 0 ? { services: dl.n, city: dl.city, radius_km: dl.radius } : null, id: r.id, name: r.name, slug: r.slug, description: r.description, category: r.category, city: r.city, province: r.province,
     verification_status: r.verification_status, follower_count: r.follower_count, listing_count: r.listing_count,
     contact_email: r.contact_email, phone: r.phone, service_radius_km: r.service_radius_km,
     logo_url: r.logo_key ? mediaUrl(r.logo_key) : null, cover_url: r.cover_key ? mediaUrl(r.cover_key) : null,

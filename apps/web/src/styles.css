@@ -352,3 +352,13 @@ button.pill,a.pill{min-width:44px;justify-content:center}
 .bars>div{flex:1;border-radius:6px 6px 0 0;background:#BFD3FF;position:relative;min-width:0}.bars>div>i{position:absolute;left:0;right:0;bottom:0;background:var(--mv);border-radius:6px 6px 0 0}
 .bars>div>span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:700}
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}
+
+/* ===== Discover: shoppable clips and this week ===== */
+.clipcard{width:132px;flex:none;display:block}
+.clipcard .v{height:200px;border-radius:18px;position:relative;overflow:hidden;background:linear-gradient(160deg,#DDF6F4,#BFD3FF)}
+.clipcard video{width:100%;height:100%;object-fit:cover;display:block}.clipcard .noimg{width:100%;height:100%}
+.clipcard .play{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;color:var(--navy)}.clipcard .play svg{width:16px;height:16px}
+.clipcard .tag{position:absolute;left:6px;right:6px;bottom:6px;background:rgba(255,255,255,.96);border-radius:12px;padding:6px 8px;font-size:11.5px;line-height:1.25}.clipcard .tag b{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.clipcard .tag small{display:block;color:var(--mvd);font-weight:700}
+.clipcard .by{display:block;font-size:12.5px;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evt .date{width:50px;height:54px;border-radius:14px;background:#E1EBFF;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;flex:none}.evt .date small{font-size:11px;font-weight:700}.evt .date b{font-size:20px}
+.evt>svg{color:var(--ink2)}

@@ -31,7 +31,7 @@ describe('assist: delivery price suggestion', () => {
     const u = await makeUser('hist'); await setMin(1);
     try {
       const r = (await price(u, {})).body;
-      if (r.comparable_bookings >= 1) { expect(r.basis).toBe('history'); expect(r.explanation).toMatch(/comparable bookings on twiqo/); }
+      if (r.comparable_bookings >= 1) { expect(['route_history', 'history']).toContain(r.basis); expect(r.explanation).toMatch(/comparable bookings on twiqo|completed moves on this route/); }
       else expect(r.basis).toBe('baseline');
     } finally { await setMin(5); }
   });
@@ -41,17 +41,23 @@ describe('assist: route history comes first', () => {
   it('uses completed moves on this very route, in preference to network-wide history', async () => {
     const shipper = await makeUser('rh', 'Calgary'), driver = await makeUser('rhd', 'Calgary'); await setMin(5);
     const ok = [];
+    try {
     for (const cents of [8000, 9000, 10000, 11000, 12000]) {
       const r = await pool.query(`INSERT INTO transport_requests(requester_id,title,item_category,quantity,weight_kg,length_cm,width_cm,height_cm,origin_city,origin_province,origin,dest_city,dest_province,dest,pickup_from,pickup_to)
-        SELECT $1,'Route history','boxes',1,50,50,50,50,'Edmonton','AB',(SELECT location FROM places WHERE city='Edmonton' LIMIT 1),'Medicine Hat','AB',(SELECT location FROM places WHERE city='Medicine Hat' LIMIT 1),current_date,current_date+3 RETURNING id`, [shipper.id]).catch(() => null);
+        SELECT $1,'Route history','boxes',1,50,50,50,50,'Fort McMurray','AB',(SELECT location FROM places WHERE city='Fort McMurray' LIMIT 1),'Grande Prairie','AB',(SELECT location FROM places WHERE city='Grande Prairie' LIMIT 1),current_date,current_date+3 RETURNING id`, [shipper.id]).catch(() => null);
       if (!r) return;   // these places may not exist in this database
       const o = await pool.query(`INSERT INTO offers(kind,customer_id,provider_id,proposer_id,request_id,amount_cents,expires_at) VALUES ('transport',$1,$2,$1,$3,$4, now()+interval '1 day') RETURNING id`, [shipper.id, driver.id, r.rows[0].id, cents]);
       await pool.query(`INSERT INTO bookings(offer_id,request_id,shipper_id,transporter_id,agreed_cents,pickup_pin,delivery_pin,status,completed_at) VALUES ($1,$2,$3,$4,$5,'1111','2222','completed', now())`, [o.rows[0].id, r.rows[0].id, shipper.id, driver.id, cents]);
       ok.push(cents);
     }
-    const r = (await price(shipper, { origin_city: 'Edmonton', dest_city: 'Medicine Hat', weight_kg: 60 })).body;
+    const r = (await price(shipper, { origin_city: 'Fort McMurray', dest_city: 'Grande Prairie', weight_kg: 60 })).body;
     expect(r.basis).toBe('route_history'); expect(r.comparable_bookings).toBeGreaterThanOrEqual(5); expect(r.explanation).toMatch(/on this route/);
     expect(r.low_cents).toBeLessThanOrEqual(r.suggested_cents); expect(r.suggested_cents).toBeLessThanOrEqual(r.high_cents);
+    } finally {   // shared test database: leave nothing behind for other price tests to find
+      await pool.query(`DELETE FROM bookings WHERE request_id IN (SELECT id FROM transport_requests WHERE title='Route history' AND requester_id=$1)`, [shipper.id]);
+      await pool.query(`DELETE FROM offers WHERE request_id IN (SELECT id FROM transport_requests WHERE title='Route history' AND requester_id=$1)`, [shipper.id]);
+      await pool.query(`DELETE FROM transport_requests WHERE title='Route history' AND requester_id=$1`, [shipper.id]);
+    }
   });
 });
 

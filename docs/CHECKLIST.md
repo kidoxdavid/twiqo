@@ -135,4 +135,7 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Onboarding by intent | ✅ | `/welcome` after sign-up; `PUT /api/me/onboarding`, `GET /api/me/onboarding/suggestions`; migration 016 |
 | Trust card | ✅ | `GET /api/users/:username/trust`; each check from a record; shown on profiles |
 | Match cards in the request flow | ✅ | ranked drivers with reasons, a price and "Ask" |
-| Discover, storefront with shoppable video, health screen | ⬜ | Mockups in `docs/mockups/n_core.png` and `n_more.png` |
+| Discover (Watch and shop, This week near you) | ✅ | Clips tagged with a product, trip or service; real upcoming events; each strip hides when there is nothing real to show |
+| Storefront: shoppable clips and a delivery promise | ✅ | `GET /api/clips?business=`; `delivery` on the business, shown only while an active delivery service exists |
+| Admin: Marketplace health | ✅ | `/admin/health` |
+| Onboarding, trust, price and listing assist, match cards: event tracking | ✅ | `onboarding_step`, `quote_requested`, `match_viewed` recorded server-side (migration 016) |

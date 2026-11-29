@@ -46,11 +46,11 @@ describe('onboarding', () => {
   });
 
   it('suggests only real public circles and businesses the person has not already joined or followed, never their own', async () => {
-    const owner = await makeUser('obo'); const u = await makeUser('obs2');
-    const open = await makeCircle(owner, { name: `Open circle ${crypto.randomBytes(2).toString('hex')}` });
-    const joined = await makeCircle(owner, { name: `Joined circle ${crypto.randomBytes(2).toString('hex')}` });
+    const owner = await makeUser('obo', 'Brooks'); const u = await makeUser('obs2', 'Brooks');   // a city no other test uses, so ranking by place is deterministic in a shared database
+    const open = await makeCircle(owner, { name: `Open circle ${crypto.randomBytes(2).toString('hex')}`, city: 'Brooks' });
+    const joined = await makeCircle(owner, { name: `Joined circle ${crypto.randomBytes(2).toString('hex')}`, city: 'Brooks' });
     await api().post(`/api/circles/${joined.slug}/join`).set(auth(u)).send({});
-    const biz = (await api().post('/api/businesses').set(auth(owner)).send({ name: `Suggest shop ${crypto.randomBytes(2).toString('hex')}`, slug: `sug-${crypto.randomBytes(3).toString('hex')}`, category: 'Furniture', city: 'Calgary', contact_email: 'shop@t.test' }));
+    const biz = (await api().post('/api/businesses').set(auth(owner)).send({ name: `Suggest shop ${crypto.randomBytes(2).toString('hex')}`, slug: `sug-${crypto.randomBytes(3).toString('hex')}`, category: 'Furniture', city: 'Brooks', contact_email: 'shop@t.test' }));
     const r = await api().get('/api/me/onboarding/suggestions').set(auth(u));
     expect(r.status).toBe(200);
     const slugs = r.body.circles.map((c: any) => c.slug);

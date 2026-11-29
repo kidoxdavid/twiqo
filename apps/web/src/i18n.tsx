@@ -46,6 +46,8 @@ const en: Record<string, string> = {
   'trust.deals': '{n} completed deals', 'trust.deals_d': 'Cancelled deals are not counted.', 'trust.deals_none': 'No completed deals yet', 'trust.deals_none_d': 'Completed sales, purchases and moves will show here.', 'trust.sales': '{n} sales', 'trust.purchases': '{n} purchases', 'trust.moves': '{n} moves',
   'trust.replies': 'Usually replies within {time}', 'trust.replies_d': 'From the last 30 days of messages', 'trust.replies_min': '{n} min', 'trust.replies_hours': '{n} h', 'trust.replies_days': '{n} days',
   'trust.on_time': 'On time for {a} of {b} pickups', 'trust.on_time_d': 'Confirmed with the handover PIN', 'trust.foot': 'Each line comes from a record twiqo holds. Reviews come only from completed deals.',
+  'discover.watch_shop': 'Watch and shop', 'discover.watch': 'Watch', 'discover.pickup_only': 'Pickup only', 'discover.trip': 'Trip', 'discover.delivery_service': 'Delivery service', 'discover.this_week': 'This week near you', 'discover.going': 'going',
+  'store.checked': 'Business checked', 'store.delivers': 'Delivers within {km} km of {city}',
 };
 
 const fr: Record<string, string> = {
@@ -88,6 +90,8 @@ const fr: Record<string, string> = {
   'trust.deals': '{n} transactions conclues', 'trust.deals_d': 'Les transactions annulées ne sont pas comptées.', 'trust.deals_none': 'Aucune transaction conclue', 'trust.deals_none_d': 'Les ventes, achats et transports conclus s\'afficheront ici.', 'trust.sales': '{n} ventes', 'trust.purchases': '{n} achats', 'trust.moves': '{n} transports',
   'trust.replies': 'Répond habituellement en {time}', 'trust.replies_d': 'D\'après les messages des 30 derniers jours', 'trust.replies_min': '{n} min', 'trust.replies_hours': '{n} h', 'trust.replies_days': '{n} jours',
   'trust.on_time': 'À l\'heure pour {a} ramassages sur {b}', 'trust.on_time_d': 'Confirmé avec le NIP de remise', 'trust.foot': 'Chaque ligne provient d\'un dossier que twiqo détient. Les avis proviennent seulement de transactions conclues.',
+  'discover.watch_shop': 'Regarder et acheter', 'discover.watch': 'Regarder', 'discover.pickup_only': 'Ramassage seulement', 'discover.trip': 'Trajet', 'discover.delivery_service': 'Service de livraison', 'discover.this_week': 'Cette semaine près de chez vous', 'discover.going': 'y vont',
+  'store.checked': 'Entreprise vérifiée', 'store.delivers': 'Livre dans un rayon de {km} km de {city}',
 };
 const dicts: Record<Locale, Record<string, string>> = { en, fr };
 
