@@ -6,7 +6,7 @@ import { useAuth } from '../auth';
 import { Comments, shareLink, useRequireAuth, useToggle } from '../components/cards';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
-import { CATEGORIES, CityInput, JourneyCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
+import { CATEGORIES, CityInput, JourneyCard, MatchCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
 import { BoostButton } from '../components/payments';
 import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, SaveSearchButton } from '../components/tools';
@@ -160,7 +160,7 @@ export function RequestPage() {
         {owner && r.status === 'open' && <>
           <h2 className="sec">Best matches for your shipment</h2>
           {matches.isLoading ? <State kind="loading" /> : !matches.data?.journeys.length && !matches.data?.services.length ? <div className="muted">No matching drivers yet. We'll notify you when a matching journey is posted.</div>
-            : <>{matches.data.journeys.map((m: any) => <div key={m.journey.id} style={{ margin: '0 -16px' }}><JourneyCard j={m.journey} match={m.match} to={`/j/${m.journey.id}?request=${r.id}`} /></div>)}
+            : <>{matches.data.journeys.map((m: any) => <MatchCard key={m.journey.id} j={m.journey} match={m.match} requestId={r.id} />)}
               {matches.data.services.map((m: any) => <div key={m.service.id} style={{ margin: '0 -16px' }}><ServiceCard s={m.service} match={m.match} to={`/s/${m.service.id}?request=${r.id}`} /></div>)}</>}</>}
         <h2 className="sec">Questions</h2><Comments target={{ type: 'transport_request' as any, id: r.id }} />
       </div>

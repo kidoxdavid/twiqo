@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
@@ -64,4 +64,21 @@ export function BulkUpload({ businessId }: { businessId: string }) {
         {res.dry_run && res.valid > 0 && <button className="btn" disabled={busy} onClick={commit}>Create {res.valid} listing{res.valid === 1 ? '' : 's'}</button>}</>}
     </div></Modal>}
   </>;
+}
+
+
+/** Suggestions for the sell form, from similar listings on twiqo. Advice only: the seller decides, and every hint says how many listings it came from. */
+export function useListingAssist(title: string) {
+  const [key, setKey] = useState('');
+  useEffect(() => { const t = title.trim(); if (t.length < 4) { setKey(''); return; } const id = window.setTimeout(() => setKey(t), 700); return () => window.clearTimeout(id); }, [title]);
+  return useQuery({ queryKey: ['listing-assist', key], queryFn: () => api('/assist/listing', { body: { title: key } }), enabled: !!key, retry: false, staleTime: 120_000 });
+}
+export function CategoryAssist({ data, current, onUse }: { data: any; current: string; onUse: (id: string) => void }) {
+  const picks = (data?.categories ?? []).filter((c: any) => c.id !== current).slice(0, 2);
+  if (!picks.length) return null;
+  return <div className="sug" role="status">{picks.map((c: any) => <div key={c.id} className="row" style={{ gap: 10 }}><div className="sp"><b>Category: {c.name}</b><small>{c.reason}</small></div><button type="button" className="btn mv-ghost sm" onClick={() => onUse(c.id)}>Use</button></div>)}</div>;
+}
+export function PriceAssist({ price, onUse }: { price: { low_cents: number; median_cents: number; high_cents: number; explanation: string }; onUse: (cents: number) => void }) {
+  return <div className="sug" role="status"><div className="row" style={{ gap: 10 }}><div className="sp"><b>Similar items listed for {money(price.low_cents)} – {money(price.high_cents)}</b><small>{price.explanation}</small></div>
+    <button type="button" className="btn mv-ghost sm" onClick={() => onUse(price.median_cents)}>Use {money(price.median_cents)}</button></div></div>;
 }

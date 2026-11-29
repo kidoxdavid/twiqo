@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useToast } from '../components/Toast';
-import { CATEGORIES, CityInput, VEHICLES } from '../components/transport';
+import { CATEGORIES, CityInput, DeliveryPriceHint, VEHICLES } from '../components/transport';
 import { ImageUploader, errMsg, type Uploaded } from '../components/ui';
 
 const ymd = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
@@ -55,6 +55,7 @@ export function CreateRequest() {
         <div className="row wrap"><div className="field" style={{ flex: 1, minWidth: 140 }}><label htmlFor="pf">Pickup from</label><input id="pf" type="date" className="input" value={f.pf} min={ymd(0)} onChange={(e) => set('pf', e.target.value)} required /></div>
           <div className="field" style={{ flex: 1, minWidth: 140 }}><label htmlFor="pt">Pickup until</label><input id="pt" type="date" className="input" value={f.pt} min={f.pf} onChange={(e) => set('pt', e.target.value)} required /></div>
           <div className="field" style={{ flex: 1, minWidth: 140 }}><label htmlFor="by">Deliver by (optional)</label><input id="by" type="date" className="input" value={f.by} min={f.pf} onChange={(e) => set('by', e.target.value)} /></div></div>
+        <DeliveryPriceHint from={f.from} to={f.to} weightKg={num(f.weight) ?? 0} quantity={Math.max(1, parseInt(f.quantity) || 1)} fragile={f.fragile} help={f.help} onUse={(c) => set('budget', String(Math.round(c) / 100))} />
         <div className="row wrap"><div className="field" style={{ flex: 1, minWidth: 140 }}><label htmlFor="bg">Budget (CAD)</label><input id="bg" className="input" inputMode="decimal" value={f.budget} onChange={(e) => set('budget', e.target.value.replace(/[^\d.]/g, ''))} placeholder="Optional" /></div>
           <div className="field" style={{ flex: 1, minWidth: 140 }}><label htmlFor="pt2">Price</label><select id="pt2" className="input" value={f.ptype} onChange={(e) => set('ptype', e.target.value)}><option value="negotiable">Negotiable</option><option value="fixed" disabled={!f.budget}>Fixed budget</option></select></div></div>
         <div className="field"><label>Preferred vehicles (optional)</label><div className="row wrap">{Object.entries(VEHICLES).map(([k, v]) => <Check key={k} label={v} v={vehicles.includes(k)} on={(b) => setVehicles(b ? [...vehicles, k] : vehicles.filter((x) => x !== k))} />)}</div></div>

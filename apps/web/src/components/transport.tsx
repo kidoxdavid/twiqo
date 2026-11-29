@@ -68,6 +68,39 @@ export function MatchBox({ m }: { m: Match }) {
   );
 }
 
+/** A suggested delivery price, from what comparable loads actually cost on twiqo (or a labelled estimate while there is little history). Advice only. */
+export function DeliveryPriceHint({ from, to, weightKg, quantity, fragile, help, onUse }: { from: string; to: string; weightKg: number; quantity: number; fragile: boolean; help: boolean; onUse: (cents: number) => void }) {
+  const [key, setKey] = useState('');
+  const body = { origin_city: from.trim(), dest_city: to.trim(), weight_kg: weightKg, quantity, fragile, needs_loading_help: help };
+  useEffect(() => { if (from.trim().length < 2 || to.trim().length < 2 || !(weightKg > 0)) { setKey(''); return; } const id = window.setTimeout(() => setKey(JSON.stringify(body)), 700); return () => window.clearTimeout(id); }, [from, to, weightKg, quantity, fragile, help]);   // eslint-disable-line
+  const q = useQuery({ queryKey: ['price-hint', key], queryFn: () => api('/assist/transport-price', { body: JSON.parse(key) }), enabled: !!key, retry: false, staleTime: 120_000 });
+  if (!key || q.isError || !q.data) return null;
+  const d = q.data;
+  return (
+    <div className="sug" role="status"><div className="row"><span className="trust" aria-hidden="true"><Icon name="route" /></span>
+      <div className="sp"><b>Suggested price {money(d.low_cents)} – {money(d.high_cents)}</b><small>{d.explanation}</small></div></div>
+      <button type="button" className="btn mv-ghost sm" style={{ marginTop: 10 }} onClick={() => onUse(d.suggested_cents)}>Use {money(d.suggested_cents)}</button></div>
+  );
+}
+
+/** One driver who can take the shipment: why, what it costs, and a single clear next step. */
+export function MatchCard({ j, match, requestId }: { j: any; match: Match; requestId: string }) {
+  const first = (j.business?.name ?? j.driver.display_name).split(' ')[0];
+  const tone = match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a';
+  return (
+    <article className="card mcard" aria-label={`${j.business?.name ?? j.driver.display_name}, ${match.score}% match`}>
+      <div className="row"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={44} />
+        <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><b>{j.business?.name ?? j.driver.display_name}</b>{j.driver.verification_level === 'identity' && <span className="pill b"><Icon name="shield" className="xs" />ID checked</span>}</div>
+          <div className="sm muted"><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed_moves} /></div></div>
+        <span className={`pill ${tone} sp-r`}>{match.score}% {match.level}</span></div>
+      <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>
+      <ul className="why">{match.reasons.slice(0, 4).map((r) => <li key={r}><Icon name="check" className="xs" />{r}</li>)}{match.warnings.map((r) => <li key={r} className="w"><Icon name="pin" className="xs" />{r}</li>)}</ul>
+      <div className="row" style={{ marginTop: 10 }}><div><div className="sm muted">{j.price_type === 'fixed' ? 'Price' : 'Asking from'}</div><b style={{ fontSize: 22 }}>{money(j.price_cents)}</b></div><span className="sp" />
+        <Link className="btn mv-btn" to={`/j/${j.id}?request=${requestId}`}>Ask {first}</Link></div>
+    </article>
+  );
+}
+
 export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: string }) {
   return (
     <Link to={to ?? `/j/${j.id}`} className="card pad" style={{ display: 'block', margin: '0 16px 12px' }}>

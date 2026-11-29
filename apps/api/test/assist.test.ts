@@ -37,6 +37,24 @@ describe('assist: delivery price suggestion', () => {
   });
 });
 
+describe('assist: route history comes first', () => {
+  it('uses completed moves on this very route, in preference to network-wide history', async () => {
+    const shipper = await makeUser('rh', 'Calgary'), driver = await makeUser('rhd', 'Calgary'); await setMin(5);
+    const ok = [];
+    for (const cents of [8000, 9000, 10000, 11000, 12000]) {
+      const r = await pool.query(`INSERT INTO transport_requests(requester_id,title,item_category,quantity,weight_kg,length_cm,width_cm,height_cm,origin_city,origin_province,origin,dest_city,dest_province,dest,pickup_from,pickup_to)
+        SELECT $1,'Route history','boxes',1,50,50,50,50,'Edmonton','AB',(SELECT location FROM places WHERE city='Edmonton' LIMIT 1),'Medicine Hat','AB',(SELECT location FROM places WHERE city='Medicine Hat' LIMIT 1),current_date,current_date+3 RETURNING id`, [shipper.id]).catch(() => null);
+      if (!r) return;   // these places may not exist in this database
+      const o = await pool.query(`INSERT INTO offers(kind,customer_id,provider_id,proposer_id,request_id,amount_cents,expires_at) VALUES ('transport',$1,$2,$1,$3,$4, now()+interval '1 day') RETURNING id`, [shipper.id, driver.id, r.rows[0].id, cents]);
+      await pool.query(`INSERT INTO bookings(offer_id,request_id,shipper_id,transporter_id,agreed_cents,pickup_pin,delivery_pin,status,completed_at) VALUES ($1,$2,$3,$4,$5,'1111','2222','completed', now())`, [o.rows[0].id, r.rows[0].id, shipper.id, driver.id, cents]);
+      ok.push(cents);
+    }
+    const r = (await price(shipper, { origin_city: 'Edmonton', dest_city: 'Medicine Hat', weight_kg: 60 })).body;
+    expect(r.basis).toBe('route_history'); expect(r.comparable_bookings).toBeGreaterThanOrEqual(5); expect(r.explanation).toMatch(/on this route/);
+    expect(r.low_cents).toBeLessThanOrEqual(r.suggested_cents); expect(r.suggested_cents).toBeLessThanOrEqual(r.high_cents);
+  });
+});
+
 describe('assist: listing category and price suggestions', () => {
   it('suggests the category similar listings are in, and a price range only when there are enough comparables', async () => {
     const seller = await makeUser('ls'); const cat = await makeCategory(`dressers-${Date.now()}`); const other = await makeCategory();
@@ -46,7 +64,7 @@ describe('assist: listing category and price suggestions', () => {
     const asker = await makeUser('ask');
     const r = await api().post('/api/assist/listing').set(auth(asker)).send({ title: 'Vintage oak dresser with drawers' });
     expect(r.status).toBe(200);
-    expect(r.body.categories[0].id).toBe(cat); expect(r.body.categories[0].reason).toMatch(/similar listing/);
+    expect(r.body.categories[0].id).toBe(cat); expect(r.body.categories[0].reason).toMatch(/similar listings are in this category/);
     expect(r.body.price.comparable_listings).toBeGreaterThanOrEqual(5);
     expect(r.body.price.low_cents).toBeLessThanOrEqual(r.body.price.median_cents); expect(r.body.price.median_cents).toBeLessThanOrEqual(r.body.price.high_cents);
     expect(r.body.price.explanation).toMatch(/similar listings on twiqo/);

@@ -341,3 +341,8 @@ button.pill,a.pill{min-width:44px;justify-content:center}
 .trustcard ul{list-style:none}.chk{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}.chk:last-child{border:0}
 .chk .ok,.chk .no{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}.chk .ok{background:#DDF6F4;color:#06615C}.chk .no{background:#EEF0F6;color:#5B6784}.chk svg{width:16px;height:16px}
 .chk b{display:block;font-size:14.5px}.chk small{display:block;color:var(--ink2);font-size:12.5px;line-height:1.35}
+
+/* ===== Delivery price hint and match cards ===== */
+.sug{border-radius:16px;background:linear-gradient(135deg,#E3F6F4,#EEF4FF);padding:12px 14px}.sug b{font-size:14px;display:block}.sug small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;line-height:1.4}
+.mcard{padding:16px;margin:0 0 12px}.mcard .sp-r{margin-left:auto}
+.why{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.4}.why li{display:flex;gap:6px;align-items:flex-start}.why svg{color:var(--mvd);flex:none;margin-top:2px}.why li.w svg{color:var(--amber-text)}.why li.w{color:var(--amber-text)}

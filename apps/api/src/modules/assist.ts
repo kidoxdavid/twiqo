@@ -5,6 +5,7 @@ import { requireAuth } from '../lib/auth.js';
 import { wrap } from '../lib/errors.js';
 import { setting } from '../lib/policy.js';
 import { requirePlace } from '../lib/geo.js';
+import { trackPool } from '../lib/analytics.js';
 
 /**
  * Suggestions that help people finish a form correctly. They are advice, never decisions: every number says what it is based on and how many
@@ -34,7 +35,19 @@ assist.post('/assist/transport-price', requireAuth, wrap(async (req, res) => {
   const distance = Math.max(5, Math.round(km(o, d) * road));
   const need = Number(await setting('assist.min_comparables', 5));
   const totalKg = b.weight_kg * b.quantity;
-  // twiqo history: what comparable loads actually cost per km (agreed prices of bookings that were not cancelled, last 180 days)
+  // 1. This route: completed moves within 100 km of both ends, in a similar weight band (the most trustworthy signal, and the one the original price guidance used).
+  const route = (await pool.query(
+    `SELECT b.agreed_cents FROM bookings b JOIN transport_requests r ON r.id = b.request_id
+      WHERE b.status = 'completed' AND b.agreed_cents > 0 AND b.completed_at > now() - interval '12 months'
+        AND ST_DWithin(r.origin, ST_SetSRID(ST_MakePoint($1::float8,$2::float8),4326)::geography, 100000) AND ST_DWithin(r.dest, ST_SetSRID(ST_MakePoint($3::float8,$4::float8),4326)::geography, 100000)
+        AND r.weight_kg * r.quantity BETWEEN $5::float8 * 0.5 AND $5::float8 * 2`, [o.lng, o.lat, d.lng, d.lat, totalKg])).rows.map((x: any) => Number(x.agreed_cents)).sort((a: number, c: number) => a - c);
+  if (route.length >= need) {
+    const low = Math.round(pct(route, 0.25)), mid = Math.round(pct(route, 0.5)), high = Math.round(pct(route, 0.75));
+    void trackPool({ name: 'quote_requested', userId: req.user!.id, props: { basis: 'route_history', comparable: route.length } });
+    return void res.json({ suggested_cents: mid, low_cents: low, high_cents: Math.max(high, mid), distance_km: distance, basis: 'route_history', comparable_bookings: route.length,
+      explanation: `Based on ${route.length} completed moves on this route in the last 12 months. A starting point, not a rule: you and the driver agree the price.` });
+  }
+  // 2. All twiqo history: what comparable loads actually cost per km (agreed prices of bookings that were not cancelled, last 180 days)
   const hist = (await pool.query(
     `SELECT bk.agreed_cents::float / GREATEST(5, ST_Distance(r.origin::geography, r.dest::geography) / 1000 * $1) AS per_km
        FROM bookings bk JOIN transport_requests r ON r.id = bk.request_id
@@ -47,6 +60,7 @@ assist.post('/assist/transport-price', requireAuth, wrap(async (req, res) => {
     const weightFactor = Math.min(3, 1 + Math.max(0, totalKg - 25) / 200); perKm *= weightFactor; lowKm *= weightFactor; highKm *= weightFactor; }
   const floor = Number(await setting('transport.min_fee_cents', 2500));
   const price = (r: number) => Math.max(floor, round50(r * distance * handling));
+  void trackPool({ name: 'quote_requested', userId: req.user!.id, props: { basis, comparable: hist.length } });
   res.json({ suggested_cents: price(perKm), low_cents: price(lowKm), high_cents: Math.max(price(highKm), price(perKm)), distance_km: distance, basis, comparable_bookings: hist.length,
     explanation: basis === 'history' ? `Based on ${hist.length} comparable bookings on twiqo. A starting point, not a rule: you and the driver agree the price.`
       : 'An estimate from distance and weight, because twiqo does not have enough comparable bookings yet. A starting point, not a rule: you and the driver agree the price.' });
@@ -62,11 +76,11 @@ assist.post('/assist/listing', requireAuth, wrap(async (req, res) => {
     `SELECT c.id, c.name, c.slug, count(*)::int AS hits, max(similarity(l.title, $1)) AS best
        FROM listings l JOIN categories c ON c.id = l.category_id
       WHERE c.is_active AND NOT c.is_restricted AND l.status IN ('active','sold','reserved') AND l.title % $1
-      GROUP BY c.id ORDER BY hits DESC, best DESC LIMIT 3`, [b.title])).rows;
+      GROUP BY c.id HAVING count(*) >= 2 OR max(similarity(l.title, $1)) >= 0.5 ORDER BY hits DESC, best DESC LIMIT 3`, [b.title])).rows;
   const named = words.length ? (await pool.query(
     `SELECT id, name, slug FROM categories WHERE is_active AND NOT is_restricted AND EXISTS (SELECT 1 FROM unnest($1::text[]) w WHERE lower(name) LIKE '%' || w || '%') LIMIT 3`, [words])).rows : [];
   const seen = new Set<string>(); const categories: any[] = [];
-  for (const r of sim) if (!seen.has(r.id)) { seen.add(r.id); categories.push({ id: r.id, name: r.name, slug: r.slug, reason: `${r.hits} similar listing${r.hits === 1 ? '' : 's'} are in this category` }); }
+  for (const r of sim) if (!seen.has(r.id)) { seen.add(r.id); categories.push({ id: r.id, name: r.name, slug: r.slug, reason: r.hits === 1 ? '1 similar listing is in this category' : `${r.hits} similar listings are in this category` }); }
   for (const r of named) if (!seen.has(r.id)) { seen.add(r.id); categories.push({ id: r.id, name: r.name, slug: r.slug, reason: 'The category name matches your title' }); }
   const prices = (await pool.query(
     `SELECT price_cents FROM listings WHERE title % $1 AND price_type <> 'free' AND price_cents > 0 AND status IN ('active','sold') AND created_at > now() - interval '120 days' AND similarity(title, $1) > 0.3 ORDER BY price_cents`, [b.title])).rows.map((x: any) => Number(x.price_cents));

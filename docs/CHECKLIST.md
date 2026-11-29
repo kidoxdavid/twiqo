@@ -130,6 +130,9 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 |---|---|---|
 | Share previews and public pages | ✅ | `GET /api/share/:kind/:id` (listings, profiles, businesses, public circles, journeys, requests, services, public posts); `robots.txt`, `sitemap.xml`; nginx routes link unfurlers and crawlers only; private / sold / pending / suspended answer 404 + noindex |
 | Marketplace health (North Star + liquidity) | ✅ | `GET /api/admin/marketplace-health` (`view.growth`); no admin screen yet |
-| Delivery price suggestion | ✅ API | `POST /api/assist/transport-price`; history first, labelled baseline otherwise; rules in admin settings (migration 015); not yet shown in the request form |
-| Listing assist | ✅ API | `POST /api/assist/listing`; category and price range from similar listings; not yet shown in the sell form |
-| Onboarding by intent, trust card, Discover, match cards, storefront, health screen | ⬜ | Mockups in `docs/mockups/n_core.png` and `n_more.png`; building waits for approval |
+| Delivery price suggestion | ✅ | `POST /api/assist/transport-price`; route history, then network history, then a labelled baseline; shown in the request form with "Use"; rules in admin settings (migration 015) |
+| Listing assist | ✅ | `POST /api/assist/listing`; category from the title and a price range from similar listings, shown in the sell form |
+| Onboarding by intent | ✅ | `/welcome` after sign-up; `PUT /api/me/onboarding`, `GET /api/me/onboarding/suggestions`; migration 016 |
+| Trust card | ✅ | `GET /api/users/:username/trust`; each check from a record; shown on profiles |
+| Match cards in the request flow | ✅ | ranked drivers with reasons, a price and "Ask" |
+| Discover, storefront with shoppable video, health screen | ⬜ | Mockups in `docs/mockups/n_core.png` and `n_more.png` |

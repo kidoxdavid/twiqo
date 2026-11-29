@@ -2,6 +2,7 @@ import { assertDriverAllowed, isTrustedDriver } from './trust.js';
 import { queueSearchMatch } from './notifications.js';
 import { Router } from 'express';
 import { z } from 'zod';
+import { trackPool } from '../lib/analytics.js';
 import { pool, tx } from '../db/pool.js';
 import type { Db } from '../db/pool.js';
 import { HttpError, badRequest, forbidden, notFound, wrap } from '../lib/errors.js';
@@ -196,6 +197,7 @@ transport.get('/transport/requests/:id/matches', requireAuth, wrap(async (req, r
   const r = (await pool.query('SELECT requester_id, status FROM transport_requests WHERE id=$1', [id])).rows[0];
   if (!r || r.requester_id !== req.user!.id) throw notFound('Request');
   const js = await journeysForRequest(id, 20); const ss = await servicesForRequest(id, 20);
+  void trackPool({ name: 'match_viewed', userId: req.user!.id, targetType: 'transport_request', targetId: id, props: { journeys: js.length, services: ss.length } });
   const jm = await hydrateJourneys(js.map((m) => m.id), req.user!.id); const sm = await hydrateServices(ss.map((m) => m.id), req.user!.id);
   const shape = (m: any) => ({ score: m.score, level: m.level, reasons: m.reasons, warnings: m.warnings, metrics: m.metrics });
   res.json({ journeys: js.map((m) => ({ match: shape(m), journey: jm.get(m.id) })), services: ss.map((m) => ({ match: shape(m), service: sm.get(m.id) })) });

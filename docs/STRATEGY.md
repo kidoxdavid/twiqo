@@ -15,7 +15,7 @@ What is missing is everything that turns a capable product into a *growing* one:
 | Nobody measures whether the marketplace works | There was no North Star, no liquidity measure, no way to see which corridor lacks drivers. A two-sided market cannot be steered blind. |
 | Shared links are invisible | The app is a single-page app. A listing pasted into WhatsApp or Google shows no title, price or photo, and cannot be found by search. The marketplace's cheapest growth loop was broken. |
 | First run is a blank form | Sign-up goes straight to an empty feed. No intent, no place, nothing followed. |
-| Sellers and senders start from nothing | Nothing helps price a listing or a delivery, so first-time users guess. |
+| Sellers and senders start from a cold start | A price guidance feature already existed (for drivers' journeys and listings by category) but only spoke once a route had at least five completed moves, so at launch it would say nothing. Nothing suggested a category from the title. |
 | Trust is shown as one badge | The data behind trust exists (identity checks, completed deals, reviews) but is not presented as separate, readable facts. |
 | No reason to open the app with nothing to do | Clips, circles, events, businesses and trending exist but are scattered rather than composed into a destination. |
 | No supply strategy | Nothing in the product or the plan says how the first drivers and sellers arrive. |
@@ -68,7 +68,7 @@ It is now computed from authoritative records by `GET /api/admin/marketplace-hea
 | First-time visitor | Understand it in seconds | Generic page, link previews blank | Move-first landing (shipped), rich share previews (shipped) | A friend's link that shows the item |
 | Social user | Something worth watching | Discovery scattered | Discover (mockup 1) | Local clips, circles, events |
 | Buyer | Find it, get it home | Delivery is a separate hunt | Delivery on the listing (shipped), match cards (mockup 2) | Saved-search and price-drop alerts (exist) |
-| Individual seller | Sell quickly, not under-price | Blank form, guessing a price | Listing assist (mockup 3, API shipped) | Enquiries, insights |
+| Individual seller | Sell quickly, not under-price | Category and price hints only appear once a category has enough history | Listing assist from the title (shipped) | Enquiries, insights |
 | Business owner | Customers and repeat sales | A profile is not a shop | Storefront with shoppable video (mockup 7) | Followers, orders, insights |
 | Business employee | Do their role only | n/a (roles enforced) | none needed | Role-scoped inbox |
 | Person needing transport | A driver they trust, a fair price | No price guidance | Suggested price (API shipped), ranked matches with reasons (mockup 2) | Booking updates and tracking |
@@ -86,8 +86,8 @@ Value, differentiation and effort are 1 to 5 (effort 5 = hardest). "Now" means i
 |---|---|---|---|---|---|---|---|
 | 1 | **Rich share previews and crawlable public pages** (shipped) | Growth | 5 | 2 | 2 | Visits from shared links, sign-ups per share | Done |
 | 2 | **Marketplace health: North Star and liquidity** (API shipped) | Measure | 5 | 2 | 2 | Used to steer everything else | Done |
-| 3 | **Delivery price suggestion** (API shipped) | Move | 5 | 4 | 2 | Request-to-offer rate, time to first offer | Done (API); UI after approval |
-| 4 | **Listing assist** (category and price from similar listings, API shipped) | Marketplace | 4 | 3 | 2 | Listing completion, time to publish | Done (API); UI after approval |
+| 3 | **Delivery price suggestion that works from day one** (route history, then all history, then a labelled baseline; shown in the request form) | Move | 5 | 4 | 2 | Request-to-offer rate, time to first offer | Done |
+| 4 | **Listing assist** (category from the title, price from similar listings; shown in the sell form, falling back to the existing category guidance) | Marketplace | 4 | 3 | 2 | Listing completion, time to publish | Done |
 | 5 | **Progressive onboarding by intent** (mockup 5, 6) | Retention | 5 | 2 | 3 | Onboarding completion, first meaningful action in 24h | Now |
 | 6 | **Match cards with reasons and "Ask driver"** (matching exists; mockup 2) | Move | 5 | 5 | 3 | Request-to-booking rate | Now |
 | 7 | **Trust card** (separate checks, mockup 4) | Trust | 4 | 3 | 2 | Offer-to-accept rate, enquiries to message | Now |
@@ -156,7 +156,7 @@ Shipped, tested, no change to what people see:
 |---|---|---|
 | Share previews and sitemap | `GET /api/share/:kind/:id` returns a server-rendered page with title, price, photo, canonical URL and schema.org data for listings, profiles, businesses, public circles, journeys, requests, services and public posts. `robots.txt` and `sitemap.xml` at the site root. nginx sends only link unfurlers and search crawlers to it; people always get the app. Sold, pending, private, suspended and blocked content answers 404 with noindex; user text is escaped; only city-level location. | `share.test.ts` (5) |
 | Marketplace health | `GET /api/admin/marketplace-health`: weekly North Star with goods/transport split and linked deals, request-to-offer rate and median time, journey capacity used, offer acceptance, listing time to first enquiry, repeat rate, and supply-versus-demand per corridor. Null where there is no data. | `marketplaceHealth.test.ts` (3) |
-| Assist | `POST /api/assist/transport-price` (history from completed bookings, else a labelled configurable baseline with minimum fee) and `POST /api/assist/listing` (category from similar listings, price range only when there are enough comparables; restricted categories never suggested). Rules in admin settings (migration 015). | `assist.test.ts` (5) |
+| Assist | `POST /api/assist/transport-price` (this route's completed moves, then all twiqo history per km, else a labelled configurable baseline with a minimum fee; supersedes the transport side of the older price guidance for senders) and `POST /api/assist/listing` (category from similar listings, price range only when there are enough comparables; restricted categories never suggested). Rules in admin settings (migration 015). | `assist.test.ts` (5) |
 
 Needs nothing external. Ready to connect to screens once the mockups are approved.
 
