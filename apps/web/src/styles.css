@@ -362,3 +362,4 @@ button.pill,a.pill{min-width:44px;justify-content:center}
 .clipcard .by{display:block;font-size:12.5px;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .evt .date{width:50px;height:54px;border-radius:14px;background:#E1EBFF;color:var(--blue);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;flex:none}.evt .date small{font-size:11px;font-weight:700}.evt .date b{font-size:20px}
 .evt>svg{color:var(--ink2)}
+.welcome .skip{min-width:44px}
