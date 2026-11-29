@@ -346,3 +346,9 @@ button.pill,a.pill{min-width:44px;justify-content:center}
 .sug{border-radius:16px;background:linear-gradient(135deg,#E3F6F4,#EEF4FF);padding:12px 14px}.sug b{font-size:14px;display:block}.sug small{display:block;color:var(--ink2);font-size:12.5px;margin-top:2px;line-height:1.4}
 .mcard{padding:16px;margin:0 0 12px}.mcard .sp-r{margin-left:auto}
 .why{list-style:none;display:flex;flex-direction:column;gap:5px;font-size:12.5px;line-height:1.4}.why li{display:flex;gap:6px;align-items:flex-start}.why svg{color:var(--mvd);flex:none;margin-top:2px}.why li.w svg{color:var(--amber-text)}.why li.w{color:var(--amber-text)}
+
+/* ===== Admin marketplace health ===== */
+.bars{display:flex;align-items:flex-end;gap:7px;height:130px;margin-top:22px;padding-top:6px}
+.bars>div{flex:1;border-radius:6px 6px 0 0;background:#BFD3FF;position:relative;min-width:0}.bars>div>i{position:absolute;left:0;right:0;bottom:0;background:var(--mv);border-radius:6px 6px 0 0}
+.bars>div>span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px;font-weight:700}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle}

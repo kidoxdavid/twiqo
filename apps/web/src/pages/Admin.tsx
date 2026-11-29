@@ -163,6 +163,29 @@ function Boosts() {
     {sel && <Reason title="Cancel boost (no refund)" cta="Cancel boost" onClose={() => setSel(null)} onSubmit={(reason) => act(() => api(`/admin/boosts/${sel.id}/cancel`, { body: { reason, refund: false } }), 'Boost cancelled', ['aboosts'])} />}</>;
 }
 
+// ------------------------------------------------------------------------------------------------ marketplace health (view.growth)
+const pc = (v: number | null) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
+function Health() {
+  const [days, setDays] = useState(30); const q = useQuery({ queryKey: ['ahealth', days], queryFn: () => api('/admin/marketplace-health', { query: { days } }) });
+  if (q.isLoading) return <State kind="loading" />; if (q.isError) return <State kind="error" />;
+  const h = q.data; const series: any[] = h.north_star.series; const max = Math.max(1, ...series.map((w) => w.completed_connections)); const r = h.transport_requests; const j = h.journeys; const o = h.goods_offers; const l = h.listings;
+  return <div className="col">
+    <div className="row">{[14, 30, 90].map((d) => <button key={d} className={`pill ${days === d ? 'b' : ''}`} aria-pressed={days === d} onClick={() => setDays(d)}>{d} days</button>)}</div>
+    <section className="card pad" aria-labelledby="ns"><h2 className="sec" id="ns" style={{ margin: 0 }}>{h.north_star.name}</h2><p className="muted sm">{h.north_star.definition}</p>
+      {series.length === 0 ? <p className="muted">No completed connections in this period yet.</p> :
+        <div className="bars" role="img" aria-label={`Completed connections per week: ${series.map((w) => `${String(w.week).slice(5)}: ${w.completed_connections}`).join(', ')}`}>{series.map((w) => <div key={w.week} style={{ height: `${Math.max(8, (w.completed_connections / max) * 100)}%` }}><span>{w.completed_connections}</span><i style={{ height: `${w.completed_connections ? (w.linked_deals / w.completed_connections) * 100 : 0}%` }} /></div>)}</div>}
+      <div className="row sm muted" style={{ marginTop: 8, gap: 14 }}><span><i className="sw" style={{ background: '#BFD3FF' }} /> Completed connections</span><span><i className="sw" style={{ background: 'var(--mv)' }} /> of which linked deals (purchase and delivery)</span></div></section>
+    <div className="kpis">{([
+      ['Requests with an offer in 24h', pc(r.share_offer_within_24h), `of ${r.requests} requests`], ['Median time to first offer', r.median_hours_to_first_offer === null ? 'no data' : `${r.median_hours_to_first_offer} h`, `${r.with_offer} had an offer`],
+      ['Requests booked', pc(r.share_booked), `of ${r.requests} requests`], ['Journey capacity used', pc(j.average_capacity_used), `${j.departed} journeys departed`],
+      ['Goods offers accepted', pc(o.acceptance_rate), `of ${o.decided} decided`], ['Listings with an enquiry in 7 days', pc(l.share_with_enquiry_7d), `of ${l.listings_aged_7d} aged 7 days or more`],
+      ['People with a repeat deal (90 days)', pc(h.repeat.repeat_rate_90d), `of ${h.repeat.people_with_a_completed_deal} with a completed deal`]] as [string, string, string][]).map(([a, b, c]) => <div key={a} className="kpi"><span>{a}</span><b>{b}</b><small className="muted">{c}</small></div>)}</div>
+    <h2 className="sec">Where supply or demand is short</h2>
+    {h.corridors.length === 0 ? <p className="muted">No open requests or journeys yet.</p> : <table className="table"><thead><tr><th>Route</th><th>Open requests</th><th>Open journeys</th><th><span className="sr-only">Balance</span></th></tr></thead><tbody>{h.corridors.map((c: any) => <tr key={`${c.origin}${c.destination}`}><td>{c.origin} → {c.destination}</td><td>{c.open_requests}</td><td>{c.open_journeys}</td><td><span className={`pill ${c.balance === 'needs_drivers' ? 'a' : c.balance === 'needs_senders' ? 'b' : 't'}`}>{c.balance === 'needs_drivers' ? 'Needs drivers' : c.balance === 'needs_senders' ? 'Needs senders' : 'Both sides'}</span></td></tr>)}</tbody></table>}
+    <ul className="muted sm" style={{ paddingLeft: 18 }}>{h.notes.map((n: string) => <li key={n}>{n}</li>)}</ul>
+  </div>;
+}
+
 // ------------------------------------------------------------------------------------------------ growth (view.growth)
 function Growth() {
   const [days, setDays] = useState(30); const q = useQuery({ queryKey: ['agrowth', days], queryFn: () => api('/admin/growth', { query: { days } }) });
@@ -244,7 +267,7 @@ function System() {
 export function Admin() {
   const { me } = useAuth(); const p = me?.permissions ?? [];
   if (!p.length) return <Navigate to="/" replace />;
-  const tabs: [string, string, boolean][] = [['', 'Overview', p.includes('view.analytics')], ['reports', 'Reports', p.includes('moderate.content')], ['listings', 'Listing review', p.includes('moderate.content')], ['users', 'Users', p.includes('manage.users')], ['appeals', 'Appeals', p.includes('manage.users')], ['categories', 'Categories', p.includes('manage.categories')], ['config', 'Config', p.includes('manage.settings')], ['audit', 'Audit log', p.includes('view.audit')], ['payments', 'Payments', p.includes('manage.payments')], ['disputes', 'Disputes', p.includes('manage.payments')], ['revenue', 'Revenue', p.includes('manage.payments')], ['boosts', 'Boosts', p.includes('manage.payments')], ['growth', 'Growth', p.includes('view.growth')], ['risk', 'Risk', p.includes('moderate.content')], ['documents', 'Documents', p.includes('review.documents')], ['safety', 'Safety', p.includes('review.documents')], ['chargebacks', 'Chargebacks', p.includes('manage.payments')], ['tax', 'Tax', p.includes('manage.payments')], ['system', 'System', p.includes('view.analytics')]];
+  const tabs: [string, string, boolean][] = [['', 'Overview', p.includes('view.analytics')], ['reports', 'Reports', p.includes('moderate.content')], ['listings', 'Listing review', p.includes('moderate.content')], ['users', 'Users', p.includes('manage.users')], ['appeals', 'Appeals', p.includes('manage.users')], ['categories', 'Categories', p.includes('manage.categories')], ['config', 'Config', p.includes('manage.settings')], ['audit', 'Audit log', p.includes('view.audit')], ['payments', 'Payments', p.includes('manage.payments')], ['disputes', 'Disputes', p.includes('manage.payments')], ['revenue', 'Revenue', p.includes('manage.payments')], ['boosts', 'Boosts', p.includes('manage.payments')], ['growth', 'Growth', p.includes('view.growth')], ['health', 'Marketplace health', p.includes('view.growth')], ['risk', 'Risk', p.includes('moderate.content')], ['documents', 'Documents', p.includes('review.documents')], ['safety', 'Safety', p.includes('review.documents')], ['chargebacks', 'Chargebacks', p.includes('manage.payments')], ['tax', 'Tax', p.includes('manage.payments')], ['system', 'System', p.includes('view.analytics')]];
   const first = tabs.find((t) => t[2])?.[0] ?? '';
   return (
     <main className="main wide"><h1 className="page">Admin</h1>
@@ -253,7 +276,7 @@ export function Admin() {
         <Routes>
           <Route index element={first === '' ? <Overview /> : <Navigate to={`/admin/${first}`} replace />} />
           <Route path="reports" element={<Reports />} /><Route path="listings" element={<Listings />} /><Route path="users" element={<Users />} /><Route path="appeals" element={<Appeals />} />
-          <Route path="growth" element={<Growth />} /><Route path="risk" element={<Risk />} /><Route path="documents" element={<Documents />} /><Route path="safety" element={<Safety />} /><Route path="chargebacks" element={<Chargebacks />} /><Route path="tax" element={<Tax />} /><Route path="system" element={<System />} /><Route path="payments" element={<Payments />} /><Route path="disputes" element={<Disputes />} /><Route path="revenue" element={<Revenue />} /><Route path="boosts" element={<Boosts />} />
+          <Route path="growth" element={<Growth />} /><Route path="health" element={<Health />} /><Route path="risk" element={<Risk />} /><Route path="documents" element={<Documents />} /><Route path="safety" element={<Safety />} /><Route path="chargebacks" element={<Chargebacks />} /><Route path="tax" element={<Tax />} /><Route path="system" element={<System />} /><Route path="payments" element={<Payments />} /><Route path="disputes" element={<Disputes />} /><Route path="revenue" element={<Revenue />} /><Route path="boosts" element={<Boosts />} />
           <Route path="categories" element={<Categories />} /><Route path="config" element={<Config />} /><Route path="audit" element={<Audit />} />
         </Routes>
       </div>
