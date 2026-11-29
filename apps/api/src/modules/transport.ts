@@ -200,7 +200,9 @@ transport.get('/transport/requests/:id/matches', requireAuth, wrap(async (req, r
   void trackPool({ name: 'match_viewed', userId: req.user!.id, targetType: 'transport_request', targetId: id, props: { journeys: js.length, services: ss.length } });
   const jm = await hydrateJourneys(js.map((m) => m.id), req.user!.id); const sm = await hydrateServices(ss.map((m) => m.id), req.user!.id);
   const shape = (m: any) => ({ score: m.score, level: m.level, reasons: m.reasons, warnings: m.warnings, metrics: m.metrics });
-  res.json({ journeys: js.map((m) => ({ match: shape(m), journey: jm.get(m.id) })), services: ss.map((m) => ({ match: shape(m), service: sm.get(m.id) })) });
+  const drivers = [...new Set(js.map((m) => jm.get(m.id)?.driver?.id).filter(Boolean))];
+  const before = new Set((drivers.length ? (await pool.query(`SELECT DISTINCT transporter_id FROM bookings WHERE shipper_id=$1 AND status='completed' AND transporter_id = ANY($2::uuid[])`, [req.user!.id, drivers])).rows : []).map((x: any) => x.transporter_id));
+  res.json({ journeys: js.map((m) => ({ match: shape(m), moved_before: before.has(jm.get(m.id)?.driver?.id), journey: jm.get(m.id) })), services: ss.map((m) => ({ match: shape(m), service: sm.get(m.id) })) });
 }));
 
 // ============================================================================================ journeys

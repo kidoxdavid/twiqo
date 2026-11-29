@@ -92,8 +92,8 @@ Value, differentiation and effort are 1 to 5 (effort 5 = hardest). "Now" means i
 | 6 | **Match cards with reasons and "Ask driver"** (matching exists; mockup 2) | Move | 5 | 5 | 3 | Request-to-booking rate | Now |
 | 7 | **Trust card** (separate checks, mockup 4) | Trust | 4 | 3 | 2 | Offer-to-accept rate, enquiries to message | Now |
 | 8 | **Discover destination** (mockup 1) | Social | 4 | 3 | 3 | Weekly active, clips to listing visits | Now |
-| 9 | **Corridor subscriptions**: "tell me about Toronto to Calgary" (saved searches exist; extend to corridors and drivers) | Move | 4 | 4 | 2 | Match notifications acted on | Next |
-| 10 | **Book again and saved addresses** | Retention | 3 | 2 | 2 | Repeat bookings | Next |
+| 9 | **Route alerts** (saved searches on a route, with matching, daily caps and block handling, already existed; now one tap, both sides of a route, offered on empty results, and never duplicated) | Move | 4 | 4 | 2 | Match notifications acted on | Done |
+| 10 | **Book again and reusable addresses** (prefilled request from an earlier move, your own recent addresses, a flag on drivers you have moved with before) | Retention | 3 | 2 | 2 | Repeat bookings | Done |
 | 11 | **Storefront with shoppable video** (mockup 7) | Business | 4 | 3 | 3 | Business retention, follower to order | Next |
 | 12 | **Natural-language search** ("oak dresser under 300 near me with delivery") parsed into filters by rules | Marketplace | 3 | 3 | 3 | Search success, zero-result rate | Next |
 | 13 | **Business-to-driver network**: preferred drivers, recurring routes | Business, Move | 4 | 5 | 4 | Delivery volume per business | Later |
@@ -117,7 +117,7 @@ Value, differentiation and effort are 1 to 5 (effort 5 = hardest). "Now" means i
 7. **Referral loop**: exists, configurable, capped; reward only after a referred person completes a deal.
 
 ### Retention
-Value, not spam. What exists: saved-search and price-drop alerts, match alerts, per-channel notification preferences, weekly digest setting. What to add: corridor subscriptions (9), book again (10), and the Discover destination (8). Every notification stays configurable and nothing is invented to create urgency. The only "streak-like" mechanic proposed is none.
+Value, not spam. What exists: saved-search and price-drop alerts, match alerts, per-channel notification preferences, weekly digest setting, and now one-tap route alerts (9), book again (10) and the Discover destination (8). Every notification stays configurable and nothing is invented to create urgency. The only "streak-like" mechanic proposed is none.
 
 ### Monetization (all rates live in the admin settings, none hardcoded)
 | Revenue | Who pays | Receives | When | Early-stage viable? |
@@ -186,7 +186,7 @@ Events still to add when the matching screens ship (the analytics table restrict
 | **2 Differentiators** | Match cards plus delivery price in the request flow (mockup 2, API done) | Hard to choose a driver and a price | Ranked matches with reasons, suggested price | Medium | approval | Request-to-booking rate |
 | 2 | Listing assist in the sell flow (mockup 3, API done) | Slow, guessed listings | Category and price hints | Low | approval | Time to publish |
 | 2 | Discover destination (mockup 1) | No reason to open it idle | Clips, circles, businesses, events | Medium | approval | Weekly actives |
-| 2 | Corridor subscriptions, book again | Missed trips, repeated forms | Alerts per corridor, repeat booking | Low | none | Repeat bookings |
+| 2 | Route alerts, book again (done) | Missed trips, repeated forms | One-tap alerts for either side of a route, repeat booking | Low | none | Repeat bookings |
 | **3 Growth and money** | Storefront with shoppable video (mockup 7) | A profile is not a shop | Shop tab, delivery promise | Medium | approval | Business retention |
 | 3 | Natural-language search | Filters are work | Rule-based parsing | Medium | none | Search success |
 | 3 | Sponsored local placements | Reach | Labelled slots | Medium | traffic | Advertiser retention |

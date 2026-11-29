@@ -346,3 +346,33 @@ bookings.put('/me/notification-preferences', requireAuth, wrap(async (req, res) 
   await pool.query(`INSERT INTO notification_preferences(user_id,type,enabled) VALUES ($1,$2,$3) ON CONFLICT (user_id,type) DO UPDATE SET enabled=EXCLUDED.enabled`, [req.user!.id, b.type, b.enabled]);
   res.status(204).end();
 }));
+
+
+// ---------------------------------------------------------------------------------------------- book again
+/** Everything needed to post the same move again: the shipment as it was, who carried it, and the addresses used. Dates are left blank on purpose. Shipper only. */
+bookings.get('/bookings/:id/rebook', requireAuth, wrap(async (req, res) => {
+  const id = uuid.parse(req.params.id); const me = req.user!.id;
+  const b = (await pool.query(`SELECT b.id, b.shipper_id, b.transporter_id, b.agreed_cents, b.request_id FROM bookings b WHERE b.id=$1`, [id])).rows[0];
+  if (!b || b.shipper_id !== me) throw notFound('Booking');
+  const r = (await pool.query(
+    `SELECT title, description, item_category, quantity, weight_kg, length_cm, width_cm, height_cm, fragile, special_handling, needs_loading_help, needs_unloading_help,
+            origin_city, origin_province, pickup_area, dest_city, dest_province, delivery_area, preferred_vehicles, linked_listing_id FROM transport_requests WHERE id=$1`, [b.request_id])).rows[0];
+  if (!r) throw notFound('Shipment');
+  const carrier = (await pool.query(
+    `SELECT u.id, u.username, p.display_name, p.verification_level FROM users u JOIN user_profiles p ON p.user_id=u.id WHERE u.id=$1 AND u.status='active'`, [b.transporter_id])).rows[0] ?? null;
+  const addr = (await pool.query(`SELECT pickup_address, pickup_notes, delivery_address, delivery_notes, contact_phone FROM booking_addresses WHERE booking_id=$1`, [id])).rows[0] ?? null;
+  const n = (v: unknown) => (v === null || v === undefined ? v : Number(v));   // numeric columns come back as strings
+  res.json({ template: { ...r, weight_kg: n(r.weight_kg), length_cm: n(r.length_cm), width_cm: n(r.width_cm), height_cm: n(r.height_cm), linked_listing_id: undefined, budget_cents: b.agreed_cents }, carrier, addresses: addr });
+}));
+
+/** The addresses from the person's own last moves, so a repeat booking is two taps. Never anyone else's. */
+bookings.get('/me/recent-addresses', requireAuth, wrap(async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT DISTINCT ON (a.pickup_address, a.delivery_address) a.pickup_address, a.pickup_notes, a.delivery_address, a.delivery_notes, a.contact_phone, a.updated_at,
+            r.origin_city, r.dest_city
+       FROM booking_addresses a JOIN bookings b ON b.id = a.booking_id JOIN transport_requests r ON r.id = b.request_id
+      WHERE b.shipper_id = $1 AND (a.pickup_address IS NOT NULL OR a.delivery_address IS NOT NULL)
+      ORDER BY a.pickup_address, a.delivery_address, a.updated_at DESC`, [req.user!.id]);
+  rows.sort((x: any, y: any) => +new Date(y.updated_at) - +new Date(x.updated_at));
+  res.json({ items: rows.slice(0, 3) });
+}));

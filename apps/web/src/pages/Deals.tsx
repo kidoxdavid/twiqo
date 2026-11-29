@@ -92,6 +92,7 @@ export function BookingPage() {
   const q = useQuery({ queryKey: ['booking', id], queryFn: () => api(`/bookings/${id}`), refetchInterval: 20_000 });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['booking', id] }); qc.invalidateQueries({ queryKey: ['bookings'] }); };
   const [cancel, setCancel] = useState(false); const [reason, setReason] = useState(''); const [stars, setStars] = useState(5); const [comment, setComment] = useState('');
+  const recent = useQuery({ queryKey: ['recent-addr'], queryFn: () => api('/me/recent-addresses'), staleTime: 60_000 });
   const [upd, setUpd] = useState({ note: '', loc: '' }); const [updPhoto, setUpdPhoto] = useState<Uploaded[]>([]); const [addr, setAddr] = useState<any>(null); const [busy, setBusy] = useState(false);
   if (q.isLoading) return <main className="main"><State kind="loading" /></main>;
   if (q.isError) return <main className="main"><State h1 kind="empty" title="Booking not found" action={<Link className="btn" to="/bookings">My moves</Link>} /></main>;
@@ -107,6 +108,7 @@ export function BookingPage() {
           <div className="row"><Link to={`/u/${b.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={b.counterparty} size={36} /><div><b className="sm">{b.counterparty.display_name}</b><div className="muted sm">{ship ? 'Your transporter' : 'Shipper'}</div></div></Link><Link className="btn sm soft" to={`/messages/new?to=${b.counterparty.id}&subject_type=${b.carrier?.type ?? 'transport_request'}&subject_id=${b.carrier?.id ?? b.shipment.request_id}`}><Icon name="chat" />Message</Link></div>
         </div>
         {b.status !== 'cancelled' && <div className="card pad"><Stepper status={b.status} /></div>}
+        {ship && ['completed', 'cancelled'].includes(b.status) && <Link className="btn mv-btn" to={`/create/request?again=${b.id}`}><Icon name="box" />Book again</Link>}
         {b.cancel && <div className="card pad" style={{ background: '#FFE9EC' }}><b>Cancelled by {b.cancel.by}</b><div className="sm">{b.cancel.reason}</div></div>}
 
         {ship && b.pins && ['confirmed', 'pickup_confirmed', 'in_transit'].includes(b.status) && <div className="card pad col">
@@ -127,6 +129,7 @@ export function BookingPage() {
 
         {b.status !== 'cancelled' && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>Addresses <span className="pill" style={{ verticalAlign: 'middle' }}>private</span></h2>
           {ship && has('set_address') ? <>
+            {recent.data?.items.length > 0 && !a.pickup_address && !a.delivery_address && <div className="col" style={{ gap: 6 }} role="group" aria-label="Use addresses from an earlier move">{recent.data.items.map((r: any, i: number) => <button key={i} type="button" className="btn soft sm recent" onClick={() => setAddr({ pickup_address: r.pickup_address, pickup_notes: r.pickup_notes, delivery_address: r.delivery_address, delivery_notes: r.delivery_notes, contact_phone: r.contact_phone })}><span>Use: {r.pickup_address ?? r.origin_city} → {r.delivery_address ?? r.dest_city}</span></button>)}</div>}
             <div className="field"><label htmlFor="pa">Pickup address</label><input id="pa" className="input" value={a.pickup_address ?? ''} onChange={(e) => setAddr({ ...a, pickup_address: e.target.value })} /></div>
             <div className="field"><label htmlFor="pn">Pickup notes</label><input id="pn" className="input" value={a.pickup_notes ?? ''} onChange={(e) => setAddr({ ...a, pickup_notes: e.target.value })} placeholder="Buzzer, parking, who to ask for" /></div>
             <div className="field"><label htmlFor="da">Delivery address</label><input id="da" className="input" value={a.delivery_address ?? ''} onChange={(e) => setAddr({ ...a, delivery_address: e.target.value })} /></div>

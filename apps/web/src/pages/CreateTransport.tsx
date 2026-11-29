@@ -1,6 +1,6 @@
 import { PriceHint } from '../components/tools';
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -29,12 +29,21 @@ export function CreateRequest() {
   const { me } = useAuth(); const [sp] = useSearchParams(); const listingId = sp.get('listing');
   const listing = useQuery({ queryKey: ['listing', listingId], queryFn: () => api(`/listings/${listingId}`), enabled: !!listingId });
   const [f, setF] = useState({ title: '', description: '', category: 'furniture', quantity: '1', weight: '', length: '', width: '', height: '', fragile: false, help: false, unhelp: false, special: '', from: me?.city ?? '', fromArea: '', to: '', toArea: '', pf: ymd(2), pt: ymd(5), by: '', budget: '', ptype: 'negotiable', vis: 'public' });
+  const again = sp.get('again');
+  const prior = useQuery({ queryKey: ['rebook', again], queryFn: () => api(`/bookings/${again}/rebook`), enabled: !!again, retry: false });
   const [vehicles, setVehicles] = useState<string[]>([]); const [media, setMedia] = useState<Uploaded[]>([]);
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   useEffect(() => { if (listing.data) setF((p) => ({ ...p, title: p.title || `Move: ${listing.data.title}`, from: listing.data.location.city ?? p.from, to: p.to || me?.city || '' })); }, [listing.data]); // eslint-disable-line
+  useEffect(() => {
+    const t = prior.data?.template; if (!t) return;
+    setF((p) => ({ ...p, title: t.title, description: t.description ?? '', category: t.item_category, quantity: String(t.quantity), weight: String(t.weight_kg), length: t.length_cm ? String(t.length_cm) : '', width: t.width_cm ? String(t.width_cm) : '', height: t.height_cm ? String(t.height_cm) : '',
+      fragile: !!t.fragile, help: !!t.needs_loading_help, unhelp: !!t.needs_unloading_help, special: t.special_handling ?? '', from: t.origin_city, fromArea: t.pickup_area ?? '', to: t.dest_city, toArea: t.delivery_area ?? '', budget: t.budget_cents ? String(t.budget_cents / 100) : '' }));
+    setVehicles(t.preferred_vehicles ?? []);
+  }, [prior.data]);   // eslint-disable-line
   const s = useSubmit('/transport/requests', (r) => `/r/${r.id}`);
   return (
     <main className="main"><h1 className="page">Find someone to move it</h1>
+      {again && prior.data && <div className="attach" style={{ margin: '0 16px 12px' }}><div className="tx"><b>Booking again</b><span className="muted sm">{prior.data.template.title}. Check the dates, then post it.{prior.data.carrier ? <> You moved this with <Link to={`/u/${prior.data.carrier.username}`} style={{ color: 'var(--blue)' }}>{prior.data.carrier.display_name}</Link>; if they are driving this route again they will show in your matches.</> : null}</span></div></div>}
       {listing.data && <div className="attach" style={{ margin: '0 16px 12px' }}><div className="tx"><b>Moving a purchase</b><span className="muted sm">{listing.data.title}</span></div></div>}
       <form className="card pad col" style={{ margin: '0 16px' }} onSubmit={(e) => { e.preventDefault(); s.run({
         title: f.title.trim(), description: f.description, item_category: f.category, quantity: Math.max(1, parseInt(f.quantity) || 1), weight_kg: num(f.weight), length_cm: num(f.length), width_cm: num(f.width), height_cm: num(f.height),

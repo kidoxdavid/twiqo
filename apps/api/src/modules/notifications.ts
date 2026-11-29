@@ -69,6 +69,10 @@ notifications.get('/saved-searches', requireAuth, wrap(async (req, res) => {
 }));
 notifications.post('/saved-searches', requireAuth, wrap(async (req, res) => {
   const b = searchBody.parse(req.body); const me = req.user!.id;
+  if (b.kind !== 'listing') {   // one alert per route and kind: asking again turns the existing one back on instead of adding a duplicate
+    const dupe = (await pool.query(`SELECT id, kind, name, params, active, created_at FROM saved_searches WHERE user_id=$1 AND kind=$2 AND lower(params->>'from') = lower($3) AND lower(params->>'to') = lower($4)`, [me, b.kind, b.params.from, b.params.to])).rows[0];
+    if (dupe) { if (!dupe.active) await pool.query('UPDATE saved_searches SET active=true WHERE id=$1', [dupe.id]); return void res.status(200).json({ ...dupe, active: true }); }
+  }
   const max = Number(await setting('saved_search.max_per_user', 20));
   if (Number((await pool.query('SELECT count(*)::int n FROM saved_searches WHERE user_id=$1', [me])).rows[0].n) >= max) throw conflict(`You can keep up to ${max} saved searches. Delete one to add another.`);
   const params: Record<string, unknown> = { ...b.params };

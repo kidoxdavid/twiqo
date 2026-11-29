@@ -84,13 +84,13 @@ export function DeliveryPriceHint({ from, to, weightKg, quantity, fragile, help,
 }
 
 /** One driver who can take the shipment: why, what it costs, and a single clear next step. */
-export function MatchCard({ j, match, requestId }: { j: any; match: Match; requestId: string }) {
+export function MatchCard({ j, match, requestId, movedBefore }: { j: any; match: Match; requestId: string; movedBefore?: boolean }) {
   const first = (j.business?.name ?? j.driver.display_name).split(' ')[0];
   const tone = match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a';
   return (
     <article className="card mcard" aria-label={`${j.business?.name ?? j.driver.display_name}, ${match.score}% match`}>
       <div className="row"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={44} />
-        <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><b>{j.business?.name ?? j.driver.display_name}</b>{j.driver.verification_level === 'identity' && <span className="pill b"><Icon name="shield" className="xs" />ID checked</span>}</div>
+        <div style={{ minWidth: 0 }}><div className="row" style={{ gap: 6, flexWrap: 'wrap' }}><b>{j.business?.name ?? j.driver.display_name}</b>{j.driver.verification_level === 'identity' && <span className="pill b"><Icon name="shield" className="xs" />ID checked</span>}{movedBefore && <span className="pill t"><Icon name="check" className="xs" />You have moved with them before</span>}</div>
           <div className="sm muted"><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed_moves} /></div></div>
         <span className={`pill ${tone} sp-r`}>{match.score}% {match.level}</span></div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>

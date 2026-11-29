@@ -82,3 +82,36 @@ export function PriceAssist({ price, onUse }: { price: { low_cents: number; medi
   return <div className="sug" role="status"><div className="row" style={{ gap: 10 }}><div className="sp"><b>Similar items listed for {money(price.low_cents)} – {money(price.high_cents)}</b><small>{price.explanation}</small></div>
     <button type="button" className="btn mv-ghost sm" onClick={() => onUse(price.median_cents)}>Use {money(price.median_cents)}</button></div></div>;
 }
+
+
+/** One tap to hear about a route: drivers who post it, requests that need it, or both. Turning an alert back on never makes a duplicate. */
+export function RouteAlert({ from, to, tab }: { from: string; to: string; tab: 'journeys' | 'requests' }) {
+  const { me } = useAuth(); const toast = useToast(); const qc = useQueryClient(); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
+  const q = useQuery({ queryKey: ['saved-searches'], queryFn: () => api('/saved-searches'), enabled: !!me });
+  const same = (x: any, kind: string) => x.kind === kind && String(x.params?.from ?? '').toLowerCase() === from.toLowerCase() && String(x.params?.to ?? '').toLowerCase() === to.toLowerCase();
+  const items: any[] = q.data?.items ?? [];
+  const cur = { journey: items.find((x) => same(x, 'journey') && x.active), request: items.find((x) => same(x, 'request') && x.active) };
+  const [want, setWant] = useState({ journey: false, request: false });
+  if (!me) return null;
+  const on = !!cur.journey || !!cur.request;
+  const openIt = () => { setWant({ journey: !!cur.journey || (!cur.request && tab === 'journeys'), request: !!cur.request || (!cur.journey && tab === 'requests') }); setOpen(true); };
+  async function save() {
+    setBusy(true);
+    try {
+      for (const kind of ['journey', 'request'] as const) {
+        const have = items.find((x) => same(x, kind) && x.active);
+        if (want[kind] && !have) await api('/saved-searches', { body: { kind, name: `${from} → ${to}: ${kind === 'journey' ? 'drivers' : 'requests'}`, params: { from, to } } });
+        if (!want[kind] && have) await api(`/saved-searches/${have.id}`, { method: 'PATCH', body: { active: false } });
+      }
+      qc.invalidateQueries({ queryKey: ['saved-searches'] }); toast(want.journey || want.request ? "Saved. We'll tell you when something new matches this route." : 'Route alerts turned off'); setOpen(false);
+    } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); }
+  }
+  return <>
+    <button type="button" className="btn sm soft" onClick={openIt} aria-haspopup="dialog">{on ? '🔔 Alerts on' : '🔔 Alert me'}</button>
+    {open && <Modal onClose={() => setOpen(false)} title={`Alerts for ${from} → ${to}`}><div className="col">
+      <label className="alertopt"><input type="checkbox" checked={want.journey} onChange={(e) => setWant({ ...want, journey: e.target.checked })} /><span><b>A driver posts this route</b><small>For when you need something moved</small></span></label>
+      <label className="alertopt"><input type="checkbox" checked={want.request} onChange={(e) => setWant({ ...want, request: e.target.checked })} /><span><b>Someone needs this route moved</b><small>For when you are driving it</small></span></label>
+      <div className="muted sm">Matches within 60 km of both ends. We tell you once per new match, never more than a few a day. Change this any time in <Link to="/settings/notifications" style={{ color: 'var(--blue)' }}>Settings</Link>.</div>
+      <button className="btn" disabled={busy} onClick={save}>Save</button></div></Modal>}
+  </>;
+}

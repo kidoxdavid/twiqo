@@ -139,3 +139,5 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Storefront: shoppable clips and a delivery promise | ✅ | `GET /api/clips?business=`; `delivery` on the business, shown only while an active delivery service exists |
 | Admin: Marketplace health | ✅ | `/admin/health` |
 | Onboarding, trust, price and listing assist, match cards: event tracking | ✅ | `onboarding_step`, `quote_requested`, `match_viewed` recorded server-side (migration 016) |
+| Route alerts | ✅ | One tap on Move for drivers who post a route, requests that need it, or both; offered on empty results; one alert per route and kind (asking again switches it back on); the underlying saved-search matching already existed |
+| Book again | ✅ | `GET /api/bookings/:id/rebook` (shipper only) prefills a new request; `GET /api/me/recent-addresses` offers your own earlier addresses on a new booking; matches flag drivers you have moved with before |

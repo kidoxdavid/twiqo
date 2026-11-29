@@ -9,7 +9,7 @@ import { useToast } from '../components/Toast';
 import { CATEGORIES, CityInput, JourneyCard, MatchCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
 import { BoostButton } from '../components/payments';
 import { BookBundleDialog } from '../components/bundles';
-import { ReturnSuggestions, SaveSearchButton } from '../components/tools';
+import { ReturnSuggestions, RouteAlert } from '../components/tools';
 import { t } from '../i18n';
 import { HowLink } from '../components/movehome';
 import { Avatar, Menu, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
@@ -42,7 +42,7 @@ export function Move() {
         {tab !== 'services' && <CityInput id="mt" label="To" value={to} onChange={setTo} />}
         {tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>}
         <button className="btn mv-btn">{t(`move.search.${tab}`)}</button>
-        {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="row"><SaveSearchButton kind={tab === 'journeys' ? 'journey' : 'request'} suggestedName={`${sp.get('from')} → ${sp.get('to')}`} params={{ from: sp.get('from'), to: sp.get('to'), ...(sp.get('date') ? { earliest: sp.get('date') } : {}) }} /></div>}
+        {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="row"><RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} /></div>}
         {tab === 'journeys' && <div className="muted sm">We look for drivers who pass through your pickup and drop-off, not only drivers with the exact same start and end.</div>}
       </form>
       <div className="mvactions">
@@ -50,7 +50,7 @@ export function Move() {
       </div>
       </div><div className="mvr">
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
-        ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link>} />
+        ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
         : <>{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
           {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
     </div></div>
@@ -160,7 +160,7 @@ export function RequestPage() {
         {owner && r.status === 'open' && <>
           <h2 className="sec">Best matches for your shipment</h2>
           {matches.isLoading ? <State kind="loading" /> : !matches.data?.journeys.length && !matches.data?.services.length ? <div className="muted">No matching drivers yet. We'll notify you when a matching journey is posted.</div>
-            : <>{matches.data.journeys.map((m: any) => <MatchCard key={m.journey.id} j={m.journey} match={m.match} requestId={r.id} />)}
+            : <>{matches.data.journeys.map((m: any) => <MatchCard key={m.journey.id} j={m.journey} match={m.match} requestId={r.id} movedBefore={!!m.moved_before} />)}
               {matches.data.services.map((m: any) => <div key={m.service.id} style={{ margin: '0 -16px' }}><ServiceCard s={m.service} match={m.match} to={`/s/${m.service.id}?request=${r.id}`} /></div>)}</>}</>}
         <h2 className="sec">Questions</h2><Comments target={{ type: 'transport_request' as any, id: r.id }} />
       </div>
