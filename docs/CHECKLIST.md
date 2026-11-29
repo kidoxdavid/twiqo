@@ -120,3 +120,16 @@ Legend: ✅ done and tested · 🟡 partial · ⬜ not started
 - ✅ Trip manifest: ordered stops, load tracking, ETAs, warnings, privacy-aware addresses
 - ✅ Consolidation: best-fit bundle under kg and m³ limits, driver offer-bundle, shipper book-bundle (weight-split or fixed price), instant book applies per shipment, accept/decline/withdraw all
 - ⬜ Not built: automatic route re-optimisation with real road distances and traffic (order follows the straight route line), waveform display for voice, speech-to-text, partial-bundle repricing when one shipment drops out
+
+
+## Phase 8 — Strategy foundations (done; screens await mockup approval)
+
+See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
+
+| Area | Status | Notes |
+|---|---|---|
+| Share previews and public pages | ✅ | `GET /api/share/:kind/:id` (listings, profiles, businesses, public circles, journeys, requests, services, public posts); `robots.txt`, `sitemap.xml`; nginx routes link unfurlers and crawlers only; private / sold / pending / suspended answer 404 + noindex |
+| Marketplace health (North Star + liquidity) | ✅ | `GET /api/admin/marketplace-health` (`view.growth`); no admin screen yet |
+| Delivery price suggestion | ✅ API | `POST /api/assist/transport-price`; history first, labelled baseline otherwise; rules in admin settings (migration 015); not yet shown in the request form |
+| Listing assist | ✅ API | `POST /api/assist/listing`; category and price range from similar listings; not yet shown in the sell form |
+| Onboarding by intent, trust card, Discover, match cards, storefront, health screen | ⬜ | Mockups in `docs/mockups/n_core.png` and `n_more.png`; building waits for approval |
