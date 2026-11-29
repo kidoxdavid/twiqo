@@ -1,4 +1,4 @@
-# A self-contained demo/staging stack:  docker compose up --build   then open http://localhost:8080
+# A self-contained demo/staging stack:  docker compose up --build   then open http://localhost:8095
 # It runs with the FAKE payment and email providers (no real money, no real email) so it is safe to try. For production set
 # NODE_ENV=production, PAYMENT_PROVIDER=stripe, EMAIL_PROVIDER=smtp and real secrets (see README), and use a managed Postgres with backups.
 services:
@@ -14,8 +14,8 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgres://twiqo:twiqo@db:5432/twiqo
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string-for-staging}
-      PUBLIC_URL: http://localhost:8080
-      WEB_ORIGIN: http://localhost:8080
+      PUBLIC_URL: http://localhost:8095
+      WEB_ORIGIN: http://localhost:8095
       PAYMENT_PROVIDER: fake
       EMAIL_PROVIDER: fake
       VIDEO_PROVIDER: local
@@ -23,5 +23,5 @@ services:
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile }
     depends_on: [api]
-    ports: ["8080:80"]
+    ports: ["8095:80"]
 volumes: { dbdata: {}, uploads: {}, private: {} }

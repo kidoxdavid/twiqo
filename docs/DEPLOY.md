@@ -22,7 +22,7 @@ You already run the app on your laptop. Run the packaged version too, so you fin
 docker compose up --build
 ```
 
-Open http://localhost:8080. This uses the fake payment and email providers and is safe. If it builds and loads, the images work.
+Open http://localhost:8095 (not 8080, which many tools already use; if 8095 is taken too, change the number in `docker-compose.yml` in three places). This uses the fake payment and email providers and is safe. If it builds and loads, the images work.
 
 ## 2. Get the server
 
