@@ -1,0 +1,39 @@
+# Production stack for one server: Caddy (automatic HTTPS) -> nginx (the web app, plus /api and /media proxied to the API) -> API -> Postgres/PostGIS.
+#
+#   cp deploy/.env.production.example deploy/.env.production      # then fill it in (see docs/DEPLOY.md)
+#   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml up -d --build
+#
+# Only Caddy publishes ports (80 and 443). The database and the API are not reachable from the internet.
+name: twiqo
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: twiqo
+      POSTGRES_DB: twiqo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env.production}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U twiqo -d twiqo"], interval: 10s, timeout: 5s, retries: 12 }
+  api:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    env_file: [.env.production]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://twiqo:${POSTGRES_PASSWORD}@db:5432/twiqo
+    volumes: [uploads:/app/apps/api/uploads, private:/app/apps/api/private-uploads]
+  web:
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    depends_on: [api]
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env.production (certificate expiry notices go here)}
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
+volumes: { dbdata: {}, uploads: {}, private: {}, caddy_data: {}, caddy_config: {} }

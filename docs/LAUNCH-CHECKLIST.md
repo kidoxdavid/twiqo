@@ -31,7 +31,7 @@ twiqo handles money, identity documents, strangers meeting in person and (in Que
 - [ ] Run more than one API instance? Move the in-process caches (trending, rate limits) to Redis first.
 - [ ] Error tracking: set `ERROR_WEBHOOK_URL` or add your preferred tracker in `lib/logger.ts`; alert on `/ready` failing.
 - [ ] Load test beyond the single-node `npm run perf:check` numbers using production-like data.
-- [ ] Build and run the Docker images once in CI (they were written but not run in this build).
+- [ ] Build and run the Docker images (they were written but not run in this build). `docs/DEPLOY.md` has the rehearsal step and the full go-live steps for twiqo.ca.
 - [ ] CDN in front of `/media` and the web app.
 
 ## Voice messages

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:reset": "tsx src/db/reset.ts",
+    "admin:create": "tsx src/db/create-admin.ts",
     "video:check": "tsx src/db/video-check.ts",
     "stripe:check": "tsx src/db/stripe-check.ts",
     "perf:check": "tsx src/db/perf-check.ts"

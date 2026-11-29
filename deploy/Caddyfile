@@ -1,0 +1,18 @@
+# Caddy gets and renews the HTTPS certificates for twiqo.ca by itself. It needs: DNS for twiqo.ca and www.twiqo.ca pointing at this server,
+# and ports 80 and 443 open. Nothing else to configure.
+{
+	email {$ACME_EMAIL}
+}
+
+www.twiqo.ca {
+	redir https://twiqo.ca{uri} permanent
+}
+
+twiqo.ca {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# flush_interval -1 keeps the live-updates stream (/api/events) from being buffered
+	reverse_proxy web:80 {
+		flush_interval -1
+	}
+}

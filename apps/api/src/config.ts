@@ -12,6 +12,8 @@ const schema = z.object({
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   UPLOAD_DIR: z.string().default('./uploads'),
   RATE_LIMIT_DISABLED: z.enum(['true', 'false']).default('false'),
+  // How many reverse proxies sit in front of the API (so rate limits and risk checks see the real visitor, not the proxy). The bundled production stack has two: Caddy, then nginx.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   // Video: 'local' = ffmpeg on this server (dev / small scale), 'bunny' = Bunny Stream
   VIDEO_PROVIDER: z.enum(['local', 'bunny']).default('local'),
   BUNNY_LIBRARY_ID: z.string().optional(),

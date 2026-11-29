@@ -4,3 +4,7 @@ dist
 uploads
 *.log
 private-uploads/
+
+# production secrets
+.env.production
+deploy/.env.production
