@@ -41,6 +41,11 @@ const en: Record<string, string> = {
   'welcome.drive': 'Earn on my trips', 'welcome.drive_d': 'Carry things along routes I already drive', 'welcome.business': 'Run a business or community', 'welcome.business_d': 'Reach customers, build a following',
   'welcome.where': 'Where are you?', 'welcome.where_d': 'We show what is close. Only your city is shared, never your address.', 'welcome.city': 'Your city', 'welcome.follow': 'Follow a few to start your feed',
   'welcome.circle': 'Circle', 'welcome.business_label': 'Business', 'welcome.join': 'Join', 'welcome.joined': 'Joined', 'welcome.follow_btn': 'Follow', 'welcome.following': 'Following', 'welcome.continue': 'Continue', 'welcome.finish': 'Finish',
+  'trust.title': 'Trust', 'trust.only': 'Only what we have checked', 'trust.id_yes': 'Identity checked', 'trust.id_yes_d': 'Government ID and selfie, checked by {by} · {when}', 'trust.id_no': 'Identity not checked', 'trust.id_no_d': 'No identity check on file',
+  'trust.email_yes': 'Email verified', 'trust.email_yes_d': 'Confirmed with a link sent to their email', 'trust.email_no': 'Email not verified', 'trust.email_no_d': 'They have not confirmed their email yet',
+  'trust.deals': '{n} completed deals', 'trust.deals_d': 'Cancelled deals are not counted.', 'trust.deals_none': 'No completed deals yet', 'trust.deals_none_d': 'Completed sales, purchases and moves will show here.', 'trust.sales': '{n} sales', 'trust.purchases': '{n} purchases', 'trust.moves': '{n} moves',
+  'trust.replies': 'Usually replies within {time}', 'trust.replies_d': 'From the last 30 days of messages', 'trust.replies_min': '{n} min', 'trust.replies_hours': '{n} h', 'trust.replies_days': '{n} days',
+  'trust.on_time': 'On time for {a} of {b} pickups', 'trust.on_time_d': 'Confirmed with the handover PIN', 'trust.foot': 'Each line comes from a record twiqo holds. Reviews come only from completed deals.',
 };
 
 const fr: Record<string, string> = {
@@ -78,6 +83,11 @@ const fr: Record<string, string> = {
   'welcome.drive': 'Gagner sur mes trajets', 'welcome.drive_d': 'Transporter des choses sur des routes que je fais déjà', 'welcome.business': 'Gérer une entreprise ou une communauté', 'welcome.business_d': 'Joindre des clients, bâtir une communauté',
   'welcome.where': 'Où êtes-vous?', 'welcome.where_d': 'Nous montrons ce qui est proche. Seule votre ville est partagée, jamais votre adresse.', 'welcome.city': 'Votre ville', 'welcome.follow': 'Suivez quelques comptes pour démarrer votre fil',
   'welcome.circle': 'Cercle', 'welcome.business_label': 'Entreprise', 'welcome.join': 'Rejoindre', 'welcome.joined': 'Rejoint', 'welcome.follow_btn': 'Suivre', 'welcome.following': 'Abonné', 'welcome.continue': 'Continuer', 'welcome.finish': 'Terminer',
+  'trust.title': 'Confiance', 'trust.only': 'Seulement ce que nous avons vérifié', 'trust.id_yes': 'Identité vérifiée', 'trust.id_yes_d': 'Pièce d\'identité et égoportrait, vérifiés par {by} · {when}', 'trust.id_no': 'Identité non vérifiée', 'trust.id_no_d': 'Aucune vérification d\'identité au dossier',
+  'trust.email_yes': 'Courriel confirmé', 'trust.email_yes_d': 'Confirmé par un lien envoyé à son courriel', 'trust.email_no': 'Courriel non confirmé', 'trust.email_no_d': 'Cette personne n\'a pas encore confirmé son courriel',
+  'trust.deals': '{n} transactions conclues', 'trust.deals_d': 'Les transactions annulées ne sont pas comptées.', 'trust.deals_none': 'Aucune transaction conclue', 'trust.deals_none_d': 'Les ventes, achats et transports conclus s\'afficheront ici.', 'trust.sales': '{n} ventes', 'trust.purchases': '{n} achats', 'trust.moves': '{n} transports',
+  'trust.replies': 'Répond habituellement en {time}', 'trust.replies_d': 'D\'après les messages des 30 derniers jours', 'trust.replies_min': '{n} min', 'trust.replies_hours': '{n} h', 'trust.replies_days': '{n} jours',
+  'trust.on_time': 'À l\'heure pour {a} ramassages sur {b}', 'trust.on_time_d': 'Confirmé avec le NIP de remise', 'trust.foot': 'Chaque ligne provient d\'un dossier que twiqo détient. Les avis proviennent seulement de transactions conclues.',
 };
 const dicts: Record<Locale, Record<string, string>> = { en, fr };
 
