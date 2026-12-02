@@ -120,6 +120,14 @@ export function JourneyPage() {
   );
 }
 
+function OfferList({ items }: { items: any[] }) {
+  const [sort, setSort] = useState<'low' | 'new'>('low');
+  const list = [...items].sort((a, b) => (sort === 'low' ? a.amount_cents - b.amount_cents : +new Date(b.created_at ?? 0) - +new Date(a.created_at ?? 0)));
+  return <><div className="row"><h2 className="sec sp">Offers <span className="muted sm">({items.length})</span></h2></div>
+    {items.length > 1 && <div className="tabs" role="tablist" aria-label="Sort offers" style={{ margin: 0 }}>{([['low', 'Lowest price'], ['new', 'Newest']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={sort === k} className={`tab ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>{l}</button>)}</div>}
+    {list.map((o: any) => <OfferCard key={o.id} o={o} />)}</>;
+}
+
 export function RequestPage() {
   const { id } = useParams(); const nav = useNavigate(); const { me } = useAuth(); const toast = useToast(); const qc = useQueryClient(); const guard = useRequireAuth();
   const [offer, setOffer] = useState(false); const [report, setReport] = useState(false);
@@ -156,7 +164,7 @@ export function RequestPage() {
           {owner && r.status === 'open' && <button className="btn ghost" onClick={async () => { if (confirm('Cancel this request?')) { try { await api(`/transport/requests/${id}`, { method: 'DELETE' }); toast('Request cancelled'); qc.invalidateQueries(); nav('/move'); } catch (e) { toast(errMsg(e), 'err'); } } }}>Cancel request</button>}
         </div>
         <Actions type="transport_request" id={r.id} liked={r.viewer.liked} likes={r.counts.likes} saved={r.viewer.saved} title={r.title} owner={!!owner} path={`/r/${r.id}`} onReport={() => setReport(true)} />
-        {me && offers.data?.items.length > 0 && <><h2 className="sec">Offers</h2>{offers.data.items.map((o: any) => <OfferCard key={o.id} o={o} />)}</>}
+        {me && offers.data?.items.length > 0 && <OfferList items={offers.data.items} />}
         {owner && r.status === 'open' && <>
           <h2 className="sec">Best matches for your shipment</h2>
           {matches.isLoading ? <State kind="loading" /> : !matches.data?.journeys.length && !matches.data?.services.length ? <div className="muted">No matching drivers yet. We'll notify you when a matching journey is posted.</div>

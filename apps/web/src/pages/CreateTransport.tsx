@@ -40,6 +40,14 @@ export function CreateRequest() {
       fragile: !!t.fragile, help: !!t.needs_loading_help, unhelp: !!t.needs_unloading_help, special: t.special_handling ?? '', from: t.origin_city, fromArea: t.pickup_area ?? '', to: t.dest_city, toArea: t.delivery_area ?? '', budget: t.budget_cents ? String(t.budget_cents / 100) : '' }));
     setVehicles(t.preferred_vehicles ?? []);
   }, [prior.data]);   // eslint-disable-line
+  useEffect(() => {   // "Edit all details" from the quick request page hands its draft over here
+    try {
+      const raw = sessionStorage.getItem('twiqo.draft'); if (!raw || sp.get('draft') !== '1') return; sessionStorage.removeItem('twiqo.draft');
+      const d = JSON.parse(raw);
+      setF((p) => ({ ...p, title: d.title ?? p.title, category: d.item_category ?? p.category, quantity: String(d.quantity ?? 1), weight: d.weight_kg ? String(d.weight_kg) : p.weight, length: d.length_cm ? String(d.length_cm) : '', width: d.width_cm ? String(d.width_cm) : '', height: d.height_cm ? String(d.height_cm) : '',
+        fragile: !!d.fragile, help: !!d.needs_loading_help, unhelp: !!d.needs_unloading_help, special: d.special_handling ?? '', from: d.origin_city ?? p.from, to: d.dest_city ?? p.to, pf: d.pickup_from ?? p.pf, pt: d.pickup_to ?? p.pt, budget: d.budget_cents ? String(d.budget_cents / 100) : '' }));
+    } catch { /* storage unavailable: the form simply starts empty */ }
+  }, []);   // eslint-disable-line
   const s = useSubmit('/transport/requests', (r) => `/r/${r.id}`);
   return (
     <main className="main"><h1 className="page">Find someone to move it</h1>

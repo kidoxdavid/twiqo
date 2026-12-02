@@ -141,3 +141,10 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Onboarding, trust, price and listing assist, match cards: event tracking | ✅ | `onboarding_step`, `quote_requested`, `match_viewed` recorded server-side (migration 016) |
 | Route alerts | ✅ | One tap on Move for drivers who post a route, requests that need it, or both; offered on empty results; one alert per route and kind (asking again switches it back on); the underlying saved-search matching already existed |
 | Book again | ✅ | `GET /api/bookings/:id/rebook` (shipper only) prefills a new request; `GET /api/me/recent-addresses` offers your own earlier addresses on a new booking; matches flag drivers you have moved with before |
+| New look (mockup q_style) | ✅ | Warm paper background, hairline borders, navy pill buttons, underline tabs, eyebrow labels and accent full stops. Light only; no dark mode. |
+| Home composer | ✅ | One box: describe the move in a sentence (voice where the browser supports it). `POST /api/assist/parse-request` is rules-based, no outside AI; estimates are labelled. Guests' text is kept through sign-in. |
+| Check the details (`/new`) | ✅ | Every parsed field editable, suggested price, post, then offers on the request page (sortable by price or newest). "Edit all details" opens the full form prefilled. |
+| Menu drawer, Sending / Driving | ✅ | Opens from the avatar. The mode only reorders links and shows a DRIVER chip; nothing is hidden. |
+| Open requests (`/browse`), Drivers (`/drivers`), driver checklist (`/driver/go-live`) | ✅ | `GET /api/browse/requests`, `GET /api/drivers` (public facts only), `GET /api/me/driver-readiness`. 9 tests in `browse.test.ts`. |
+| What is twiqo (`/about`), For business (`/for-business`) | ✅ | No invented prices or numbers. Says a service fee applies at booking. |
+| Not done from the mockup | ➖ | Photo button in the composer (use "Edit all details"); the tab bar keeps Market instead of "Browse" so Move and Market both stay one tap away; new screens are English only (French not written). |

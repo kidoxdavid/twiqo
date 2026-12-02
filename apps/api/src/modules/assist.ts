@@ -88,3 +88,18 @@ assist.post('/assist/listing', requireAuth, wrap(async (req, res) => {
     explanation: `Based on ${prices.length} similar listings on twiqo in the last 4 months. Price it for the condition you describe.` } : null;
   res.json({ categories: categories.slice(0, 3), price, comparable_listings: prices.length, note: price ? undefined : 'Not enough similar listings yet to suggest a price.' });
 }));
+
+// ---- sentence to draft shipment -------------------------------------------------------------------------------------------------------
+import { parseRequest } from '../lib/parseRequest.js';
+let placeCache: { at: number; rows: { city: string; province: string }[] } | null = null;
+const knownPlaces = async () => {
+  if (placeCache && Date.now() - placeCache.at < 10 * 60_000) return placeCache.rows;
+  const rows = (await pool.query(`SELECT city, province FROM places`)).rows; placeCache = { at: Date.now(), rows }; return rows;
+};
+assist.post('/assist/parse-request', requireAuth, wrap(async (req, res) => {
+  const b = z.object({ text: z.string().trim().min(3).max(600), home_city: z.string().max(80).optional() }).parse(req.body);
+  const places = await knownPlaces();
+  const home = b.home_city ? places.find((p) => p.city.toLowerCase() === b.home_city!.toLowerCase()) ?? null : null;
+  const parsed = parseRequest(b.text, places, { home });
+  res.json(parsed);
+}));

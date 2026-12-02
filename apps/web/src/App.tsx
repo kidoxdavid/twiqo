@@ -5,7 +5,8 @@ import { api, getAccessToken } from './api';
 import { t, useLocale } from './i18n';
 import { useAuth } from './auth';
 import { Icon, Ticks } from './components/Icon';
-import { Modal, State } from './components/ui';
+import { Modal, State, Avatar } from './components/ui';
+import { Drawer, ModeProvider, useMode } from './components/drawer';
 import { AuthPage } from './pages/Auth';
 import { Home, PostPage } from './pages/Home';
 import { Welcome } from './pages/Welcome';
@@ -38,6 +39,8 @@ const NotificationSettings = lazy(() => import('./pages/Settings').then((m) => (
 const VerificationPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.VerificationPage })));
 const SafetySettings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SafetySettings })));
 const TripPage = lazy(() => import('./pages/Trip').then((m) => ({ default: m.TripPage })));
+import { NewRequest } from './pages/NewRequest';
+import { BrowseRequests, DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
 const TripPlanPage = lazy(() => import('./pages/TripPlan').then((m) => ({ default: m.TripPlanPage })));
 const InsightsPage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.InsightsPage })));
@@ -70,7 +73,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     if (!stored && me.locale && me.locale !== locale) setLocale(me.locale); else if (stored && me.locale !== locale) setLocale(locale, true);
   }, [me?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
  const nav = useNavigate(); const qc = useQueryClient(); const loc = useLocation();
-  const [create, setCreate] = useState(false); const [q, setQ] = useState('');
+  const [create, setCreate] = useState(false); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const { mode } = useMode();
   const unread = useQuery({ queryKey: ['unread'], queryFn: () => api('/me/unread'), enabled: !!me, refetchInterval: 30_000 });
   useEffect(() => {
     if (!me) return;
@@ -80,11 +83,10 @@ function Shell({ children }: { children: React.ReactNode }) {
     es.addEventListener('message', bump); es.addEventListener('read', bump);
     return () => es.close();
   }, [me, qc]);
-  const isAdmin = !!me?.permissions.length;
   return (
     <div className="app">
       <header className="top"><div className="in">
-        <Link to="/" className="brand" aria-label="twiqo home"><Ticks /><span className="wm">twiqo</span></Link>
+        <Link to="/" className="brand" aria-label="twiqo home"><Ticks /><span className="wm">twiqo</span>{me && mode === 'driving' && <span className="drvchip">DRIVER</span>}</Link>
         <nav className="navwrap" aria-label="Main">
           <div className="nav">
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="home" />{t('nav.home')}</NavLink>
@@ -102,12 +104,14 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Link to="/search" className="iconbtn" aria-label="Find people"><Icon name="users" /></Link>
           {me && <><Link to="/messages" className="iconbtn" aria-label="Messages"><Icon name="chat" />{unread.data?.messages > 0 && <span className="badge">{unread.data.messages}</span>}</Link>
             <Link to="/notifications" className="iconbtn" aria-label="Notifications"><Icon name="bell" />{unread.data?.notifications > 0 && <span className="badge">{unread.data.notifications}</span>}</Link>
-            {isAdmin && <Link to="/admin" className="iconbtn" aria-label="Admin"><Icon name="gear" /></Link>}</>}
+            </>}
+          <button type="button" className="iconbtn menubtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>{me ? <Avatar user={me} size={34} /> : <Icon name="menu" />}</button>
         </div>
       </div></header>
       {children}
       <footer className="row wrap sm muted" style={{ justifyContent: 'center', gap: 14, padding: '18px 16px 90px' }}><Link to="/legal/terms">Terms</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/guidelines">Guidelines</Link><Link to="/legal/refunds">Refunds</Link><Link to="/legal/prohibited">Prohibited items</Link></footer>
       {create && <CreateSheet onClose={() => setCreate(false)} />}
+      {menu && <Drawer onClose={() => setMenu(false)} />}
     </div>
   );
 }
@@ -130,7 +134,7 @@ export function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/clips" element={<Clips />} />
       <Route path="*" element={
-        <Shell>
+        <ModeProvider><Shell>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/post/:id" element={<PostPage />} />
@@ -144,6 +148,12 @@ export function App() {
             <Route path="/create/clip" element={<Private><CreateClip /></Private>} />
             <Route path="/create/story" element={<Private><CreateStory /></Private>} />
             <Route path="/move" element={<Move />} />
+            <Route path="/browse" element={<BrowseRequests />} />
+            <Route path="/drivers" element={<DriversPage />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/for-business" element={<ForBusiness />} />
+            <Route path="/driver/go-live" element={<Private><GoLive /></Private>} />
+            <Route path="/new" element={<Private><NewRequest /></Private>} />
             <Route path="/j/:id" element={<JourneyPage />} />
             <Route path="/r/:id" element={<RequestPage />} />
             <Route path="/s/:id" element={<ServicePage />} />
@@ -180,7 +190,7 @@ export function App() {
             <Route path="/admin/*" element={<Private><Admin /></Private>} />
             <Route path="*" element={<main className="main"><State h1 kind="empty" title="Page not found" action={<Link className="btn" to="/">Back home</Link>} /></main>} />
           </Routes>
-        </Shell>
+        </Shell></ModeProvider>
       } />
     </Routes>
     </Suspense>

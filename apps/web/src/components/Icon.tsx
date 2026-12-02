@@ -9,6 +9,9 @@ const P: Record<string, string> = {
   box: 'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10', route: 'M6 15.5a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM18 3.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM8.500 18H15a3 3 0 000-6H9a3 3 0 010-6h6.500', back: 'M15 5l-7 7 7 7',
   filter: 'M4 6h16M7 12h10M10 18h4', flag: 'M5 21V4h12l-2 4 2 4H5', shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6l8-3zM8.500 12l2.500 2.500 4.500-5', camera: 'M4 8h3l2-3h6l2 3h3v12H4V8zM12 10a3.500 3.500 0 100 7 3.500 3.500 0 000-7z',
   x: 'M6 6l12 12M18 6L6 18', check: 'M5 12.500l4.500 4.500L19 7', gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2', clip: 'M20 12l-8 8a5 5 0 01-7-7l9-9a3.500 3.500 0 015 5l-9 9a2 2 0 01-3-3l8-8',
+  mic: 'M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4',
+  bolt: 'M13 3L5 14h6l-1 7 8-11h-6l1-7z', menu: 'M4 7h16M4 12h16M4 17h16', out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  compass: 'M12 3a9 9 0 100 18 9 9 0 000-18zM15.500 8.500l-2 5-5 2 2-5 5-2z', list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
 };
 export function Icon({ name, className = '', fill = false }: { name: string; className?: string; fill?: boolean }) {
   return <svg className={`i ${fill ? 'fill' : ''} ${className}`} viewBox="0 0 24 24" aria-hidden="true"><path d={P[name] ?? ''} /></svg>;

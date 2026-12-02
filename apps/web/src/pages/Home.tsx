@@ -9,17 +9,21 @@ import { t, useLocale } from '../i18n';
 import { JourneyCard, RequestCard, ServiceCard } from '../components/transport';
 import { StoryTray } from '../components/stories';
 import { PeopleToFollow } from '../components/growth';
-import { ActiveMoves, DriversNearYou, HowStrip, MoveHero, NewMemberCard, ShopStrip } from '../components/movehome';
+import { HomeComposer } from '../components/composer';
+import { ActiveMoves, DriversNearYou, HowStrip, NewMemberCard, ShopStrip } from '../components/movehome';
 import { Icon } from '../components/Icon';
 import { ClipStrip, ThisWeek } from '../components/discover';
 
 const tabs = (): [string, string][] => [['for_you', t('home.for_you')], ['following', t('home.following')], ['nearby', t('home.nearby')], ['circles', t('home.circles')]];
 
-function Greeting({ name, city }: { name: string; city: string | null }) {
+function Greeting({ name }: { name: string }) {
   const h = new Date().getHours(); const key = h < 12 ? 'home.good_morning' : h < 18 ? 'home.good_afternoon' : 'home.good_evening';
-  return <div className="greet"><div><small>{t(key)}</small><b>{name.split(' ')[0]}</b></div>{city && <Link to="/settings" className="locchip"><Icon name="pin" />{city}</Link>}</div>;
+  const day = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  return <div className="greet2"><div className="ey mut">{day}</div><h1 className="hq">{t(key)},<br />{name.split(' ')[0]}<i>.</i></h1><p className="lead">Post what you need moved and pick from the offers. Payment is held until it arrives.</p></div>;
 }
-
+function GuestHero() {
+  return <div className="greet2"><div className="ey">Canada-wide</div><h1 className="hq">Send anything<br />across Canada<i>.</i></h1><p className="lead">Describe it in a sentence. Local drivers send offers with their own price, and you choose.</p></div>;
+}
 export function Home() {
   const { me } = useAuth(); const nav = useNavigate(); const qc = useQueryClient(); useLocale();
   const [tab, setTab] = useState('for_you'); const [city, setCity] = useState('');
@@ -31,7 +35,7 @@ export function Home() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <main className="main">
-      {me ? <><Greeting name={me.display_name} city={me.city} /><MoveHero /><NewMemberCard /><ActiveMoves /><DriversNearYou /><ClipStrip title={t('discover.watch_shop')} /><ShopStrip /><ThisWeek /></> : <><MoveHero guest /><HowStrip /><ShopStrip /><ClipStrip title={t('discover.watch_shop')} /><ThisWeek /></>}
+      {me ? <><Greeting name={me.display_name} /><HomeComposer /><NewMemberCard /><ActiveMoves /><DriversNearYou /><ClipStrip title={t('discover.watch_shop')} /><ShopStrip /><ThisWeek /></> : <><GuestHero /><HomeComposer guest /><HowStrip /><ShopStrip /><ClipStrip title={t('discover.watch_shop')} /><ThisWeek /></>}
       <div className="secrow"><h2 className="sec">{t('home.community')}</h2><span className="shortcuts"><Link to="/clips" className="more">Clips</Link><Link to="/search" className="more">People</Link></span></div>
       <div className="tabs" role="tablist" aria-label="Feed">{tabs().map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {me && <StoryTray />}
