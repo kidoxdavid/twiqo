@@ -70,12 +70,14 @@ stories.get('/stories/tray', requireAuth, wrap(async (req, res) => {
   const me = req.user!.id;
   const { rows } = await pool.query(
     `SELECT s.author_id, u.username, p.display_name, (SELECT storage_key FROM media_assets WHERE id=p.avatar_media_id) AS avatar_key,
-            count(*)::int AS n, max(s.created_at) AS latest, bool_and(EXISTS (SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=$1)) AS all_seen
+            count(*)::int AS n, max(s.created_at) AS latest,
+            (array_agg(s.kind ORDER BY s.created_at DESC))[1] AS l_kind, (array_agg(s.bg ORDER BY s.created_at DESC))[1] AS l_bg, (array_agg(s.text_body ORDER BY s.created_at DESC))[1] AS l_text,
+            (SELECT storage_key FROM media_assets WHERE id=(array_agg(s.media_id ORDER BY s.created_at DESC))[1]) AS l_media, bool_and(EXISTS (SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=$1)) AS all_seen
      FROM stories s JOIN users u ON u.id=s.author_id JOIN user_profiles p ON p.user_id=u.id
      WHERE ${VISIBLE('s', '$1')} AND (s.author_id=$1 OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id=$1 AND f.target_type='user' AND f.target_id=s.author_id))
      GROUP BY s.author_id, u.username, p.display_name, p.avatar_media_id
      ORDER BY (s.author_id=$1) DESC, bool_and(EXISTS (SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=$1)) ASC, max(s.created_at) DESC LIMIT 50`, [me]);
-  res.json({ items: rows.map((r) => ({ author: { id: r.author_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_key ? thumbUrl(r.avatar_key) : null }, count: r.n, latest_at: r.latest, all_seen: r.all_seen, is_me: r.author_id === me })) });
+  res.json({ items: rows.map((r) => ({ author: { id: r.author_id, username: r.username, display_name: r.display_name, avatar_url: r.avatar_key ? thumbUrl(r.avatar_key) : null }, count: r.n, latest_at: r.latest, preview: { kind: r.l_kind, bg: r.l_bg, text: r.l_text ? String(r.l_text).slice(0, 22) : null, image_url: r.l_media ? thumbUrl(r.l_media) : null }, all_seen: r.all_seen, is_me: r.author_id === me })) });
 }));
 
 stories.get('/stories/user/:username', optionalAuth, wrap(async (req, res) => {

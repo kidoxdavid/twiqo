@@ -8,6 +8,15 @@ import { VideoPlayer } from './media';
 import { useToast } from './Toast';
 import { Avatar, Modal, ReportDialog, ago, errMsg } from './ui';
 
+/** The circle shows a small preview of the latest story (photo, text card or video), falling back to the avatar. */
+function StoryFace({ item, size }: { item: any; size: number }) {
+  const pv = item.preview;
+  if (pv?.kind === 'photo' && pv.image_url) return <Avatar user={{ display_name: item.author.display_name, avatar_url: pv.image_url }} size={size} />;
+  if (pv?.kind === 'text') return <div className="av" aria-hidden="true" style={{ width: size, height: size, background: pv.bg || '#246BFD', fontSize: Math.max(8, size * 0.15), lineHeight: 1.15, padding: 6, textAlign: 'center', overflow: 'hidden', fontWeight: 700 }}>{pv.text}</div>;
+  if (pv?.kind === 'video') return <div className="av" aria-hidden="true" style={{ width: size, height: size, background: '#111827' }}><Icon name="play" className="" /></div>;
+  return <Avatar user={item.author} size={size} />;
+}
+
 export function StoryTray() {
   const { me } = useAuth(); const [open, setOpen] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['tray', me?.id], queryFn: () => api('/stories/tray'), enabled: !!me, staleTime: 30_000 });
@@ -17,15 +26,17 @@ export function StoryTray() {
     <>
       <div className="chips" aria-label="Stories" style={{ gap: 14, paddingTop: 4 }}>
         <div style={{ textAlign: 'center', width: 64, flex: 'none' }}>
-          <Link to="/create/story" aria-label="Add to your story" style={{ position: 'relative', display: 'block' }}>
-            <Avatar user={{ display_name: me.display_name, username: me.username }} size={60} />
-            <span style={{ position: 'absolute', right: -2, bottom: -2, width: 22, height: 22, borderRadius: '50%', background: 'var(--blue)', color: '#fff', border: '2px solid var(--cloud)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" className="" /></span></Link>
+          <div style={{ position: 'relative' }}>
+            {mine
+              ? <button onClick={() => setOpen(mine.author.username)} aria-label={`View your story, ${mine.count} ${mine.count === 1 ? 'item' : 'items'}`} style={{ display: 'block', margin: '0 auto' }}><StoryFace item={mine} size={60} /></button>
+              : <Link to="/create/story" aria-label="Add to your story" style={{ display: 'block' }}><Avatar user={{ display_name: me.display_name, username: me.username }} size={60} /></Link>}
+            <Link to="/create/story" aria-label="Add to your story" style={{ position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: '50%', background: 'var(--blue)', color: '#fff', border: '2px solid var(--cloud)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" className="" /></Link>
+          </div>
           <div className="sm" style={{ marginTop: 4, fontWeight: 600 }}>Your story</div>
-          {mine && <button className="sm muted" onClick={() => setOpen(mine.author.username)}>View ({mine.count})</button>}
         </div>
         {items.filter((i) => !i.is_me).map((i) => (
           <button key={i.author.id} onClick={() => setOpen(i.author.username)} style={{ textAlign: 'center', width: 64, flex: 'none' }} aria-label={`${i.author.display_name}'s story${i.all_seen ? '' : ', new'}`}>
-            <span style={{ display: 'block', padding: 3, borderRadius: '50%', background: i.all_seen ? '#D5DCEC' : 'conic-gradient(var(--blue),var(--teal),var(--blue))' }}><span style={{ display: 'block', border: '3px solid var(--cloud)', borderRadius: '50%' }}><Avatar user={i.author} size={50} /></span></span>
+            <span style={{ display: 'block', padding: 3, borderRadius: '50%', background: i.all_seen ? '#D5DCEC' : 'conic-gradient(var(--blue),var(--teal),var(--blue))' }}><span style={{ display: 'block', border: '3px solid var(--cloud)', borderRadius: '50%' }}><StoryFace item={i} size={50} /></span></span>
             <div className="sm" style={{ marginTop: 4, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.author.display_name.split(' ')[0]}</div>
           </button>))}
       </div>
