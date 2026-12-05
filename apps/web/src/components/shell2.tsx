@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
-import { useAuth } from '../auth';
 import { Icon } from './Icon';
 
 /** From / To / When in the header (laptop) or one tap-through pill (phone). Goes to Move with the route filled in. */
@@ -37,16 +36,3 @@ export function CategoryRow() {
   );
 }
 
-/** Left menu on laptops. Phones keep the bottom bar. */
-export function SideNav({ onCreate, unread }: { onCreate: () => void; unread?: { messages?: number; notifications?: number } }) {
-  const { me } = useAuth(); const nav = useNavigate();
-  const L = ({ to, icon, label, badge, end }: { to: string; icon: string; label: string; badge?: number; end?: boolean }) => <NavLink to={to} end={end} className={({ isActive }) => `sl ${isActive ? 'on' : ''}`}><Icon name={icon} /><span>{label}</span>{!!badge && <b className="dbg">{badge}</b>}</NavLink>;
-  return (
-    <aside className="side" aria-label="Main">
-      <L to="/" end icon="home" label="Home" /><L to="/move" icon="truck" label="Move" /><L to="/market" icon="bag" label="Market" /><L to="/clips" icon="film" label="Clips" /><L to="/search" icon="users" label="People" />
-      {me && <><L to="/messages" icon="chat" label="Messages" badge={unread?.messages} /><L to="/notifications" icon="bell" label="Alerts" badge={unread?.notifications} /></>}
-      <L to={me ? `/u/${me.username}` : '/login'} icon="user" label={me ? 'Profile' : 'Sign in'} />
-      <button className="createbtn" onClick={() => (me ? onCreate() : nav('/login'))}><Icon name="plus" />Create</button>
-    </aside>
-  );
-}

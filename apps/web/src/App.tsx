@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import { Icon, Ticks } from './components/Icon';
 import { Modal, State, Avatar } from './components/ui';
 import { Drawer, ModeProvider, useMode } from './components/drawer';
-import { RouteSearch, SideNav } from './components/shell2';
+import { RouteSearch } from './components/shell2';
 import { AuthPage } from './pages/Auth';
 import { Home, PostPage } from './pages/Home';
 import { Welcome } from './pages/Welcome';
@@ -99,16 +99,20 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
         <RouteSearch />
-        <div className="row" style={{ gap: 2 }}>
+        <div className="hr">
+          <Link to="/market" className="hl dskonly">{t('nav.market')}</Link>
+          <Link to="/create/request" className="hl dskonly">Post a request</Link>
+          <Link to="/create/journey" className="hl dskonly">Drive &amp; earn</Link>
+          <button type="button" className="hl dskonly plusbtn" onClick={() => (me ? setCreate(true) : nav('/login'))}><Icon name="plus" />Create</button>
           <Link to="/clips" className="iconbtn mobonly" aria-label="Clips"><Icon name="film" /></Link>
           <Link to="/search" className="iconbtn mobonly" aria-label="Find people"><Icon name="users" /></Link>
           {me && <><Link to="/messages" className="iconbtn" aria-label="Messages"><Icon name="chat" />{unread.data?.messages > 0 && <span className="badge">{unread.data.messages}</span>}</Link>
-            <Link to="/notifications" className="iconbtn" aria-label="Notifications"><Icon name="bell" />{unread.data?.notifications > 0 && <span className="badge">{unread.data.notifications}</span>}</Link>
-            </>}
+            <Link to="/notifications" className="iconbtn" aria-label="Notifications"><Icon name="bell" />{unread.data?.notifications > 0 && <span className="badge">{unread.data.notifications}</span>}</Link></>}
+          {!me && <Link to="/login" className="hl dskonly">{t('nav.signin')}</Link>}
           <button type="button" className="iconbtn menubtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>{me ? <Avatar user={me} size={34} /> : <Icon name="menu" />}</button>
         </div>
       </div></header>
-      <div className="shell"><SideNav onCreate={() => setCreate(true)} unread={unread.data} /><div className="shellmain">{children}</div></div>
+      {children}
       <footer className="row wrap sm muted" style={{ justifyContent: 'center', gap: 14, padding: '18px 16px 90px' }}><Link to="/legal/terms">Terms</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/guidelines">Guidelines</Link><Link to="/legal/refunds">Refunds</Link><Link to="/legal/prohibited">Prohibited items</Link></footer>
       {create && <CreateSheet onClose={() => setCreate(false)} />}
       {menu && <Drawer onClose={() => setMenu(false)} />}

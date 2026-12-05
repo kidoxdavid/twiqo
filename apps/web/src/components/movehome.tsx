@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from './Icon';
 import { CityInput, RouteLine, fmtDate } from './transport';
-import { Modal, Verified, money } from './ui';
+import { Avatar, Modal, Verified, money } from './ui';
 import { t } from '../i18n';
 
 /** Where am I sending something? Sends the visitor to Move with the route filled in. */
@@ -87,7 +87,7 @@ export function ActiveMoves() {
   const b = items[0]; const label = (s: string) => ({ confirmed: 'Confirmed', pickup_confirmed: 'Picked up', in_transit: 'In transit', delivered: 'Delivered' } as Record<string, string>)[s] ?? s.replace('_', ' ');
   const pct = ({ confirmed: 15, pickup_confirmed: 35, in_transit: 65, delivered: 95 } as Record<string, number>)[b.status] ?? 20;
   return (
-    <section style={{ padding: '14px 16px 0' }} aria-label={t('moves.active')}>
+    <section className="activesec" style={{ padding: '14px 16px 0' }} aria-label={t('moves.active')}>
       <Link to={`/bookings/${b.id}`} className="card pad col" style={{ gap: 8 }}>
         <div className="row"><span className={`pill ${b.status === 'delivered' ? 't' : 'a'}`}><Icon name="truck" className="xs" />{label(b.status)}</span><span className="sp" />{items.length > 1 && <span className="muted sm">+{items.length - 1} more</span>}</div>
         <b style={{ fontSize: 16 }}>{b.shipment.title}</b>
@@ -120,7 +120,7 @@ export function DriversNearYou() {
       <div className="secrow"><h2 className="sec" id="dgy">{t('home.drivers')}</h2><Link to="/move" className="more">{t('common.see_all')}</Link></div>
       {q.isLoading ? <div className="muted sm" style={{ padding: '0 16px' }}>{t('common.loading')}</div>
         : items.length === 0 ? <div className="card pad" style={{ margin: '0 16px' }}><b>{t('home.no_drivers')}</b><div className="muted sm" style={{ margin: '4px 0 12px' }}>{t('home.no_drivers_d')}</div><Link className="btn mv-btn sm" to="/create/request">{t('hero.post_request')}</Link></div>
-        : <div className="hscroll">{items.map((j) => <DriverCard key={j.id} j={j} />)}</div>}
+        : <div className="hscroll dgrid">{items.map((j) => <DriverCard key={j.id} j={j} />)}</div>}
     </section>
   );
 }
@@ -132,10 +132,11 @@ export function ShopStrip() {
   return (
     <section aria-labelledby="shn">
       <div className="secrow"><h2 className="sec" id="shn">{t('home.shop')}</h2><Link to="/market" className="more">{t('nav.market')}</Link></div>
-      <div className="hscroll">{items.map((l) => (
+      <div className="hscroll shopgrid">{items.map((l) => (
         <Link key={l.id} to={`/l/${l.id}`} className="shop-tile">
           <div className="th">{l.images[0] ? <img src={l.images[0].thumb_url} alt="" loading="lazy" /> : <div className="noimg"><Icon name="bag" /></div>}{l.fulfillment?.delivery && <span className="tagover"><Icon name="truck" className="xs" />{t('market.delivery')}</span>}</div>
-          <b>{money(l.price_cents, l.price_type)}</b><span className="t">{l.title}</span>
+          <span className="t">{l.title}</span><b>{money(l.price_cents, l.price_type)}</b>
+          <span className="who"><Avatar user={l.seller} size={20} /><i>{l.seller.display_name}</i><em><Icon name="heart" className="xs" />{l.counts.likes}<Icon name="chat" className="xs" />{l.counts.comments}</em></span>
         </Link>))}</div>
     </section>
   );
