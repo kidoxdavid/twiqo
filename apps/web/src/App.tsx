@@ -7,6 +7,7 @@ import { useAuth } from './auth';
 import { Icon, Ticks } from './components/Icon';
 import { Modal, State, Avatar } from './components/ui';
 import { Drawer, ModeProvider, useMode } from './components/drawer';
+import { RouteSearch, SideNav } from './components/shell2';
 import { AuthPage } from './pages/Auth';
 import { Home, PostPage } from './pages/Home';
 import { Welcome } from './pages/Welcome';
@@ -74,6 +75,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [me?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
  const nav = useNavigate(); const qc = useQueryClient(); const loc = useLocation();
   const [create, setCreate] = useState(false); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const { mode } = useMode();
+  useEffect(() => { const el = document.querySelector('.top') as HTMLElement | null; if (!el) return; const set = () => document.documentElement.style.setProperty('--hdr', `${el.offsetHeight}px`); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); }, []);
   const unread = useQuery({ queryKey: ['unread'], queryFn: () => api('/me/unread'), enabled: !!me, refetchInterval: 30_000 });
   useEffect(() => {
     if (!me) return;
@@ -96,19 +98,17 @@ function Shell({ children }: { children: React.ReactNode }) {
             <NavLink to={me ? `/u/${me.username}` : '/login'} className={({ isActive }) => (isActive && loc.pathname.startsWith('/u/') ? 'active' : '')}><Icon name="user" />{me ? t('nav.me') : t('nav.signin')}</NavLink>
           </div>
         </nav>
-        <form className="searchbox" role="search" aria-label="Search twiqo" onSubmit={(e) => { e.preventDefault(); if (q.trim()) nav(`/market?q=${encodeURIComponent(q.trim())}`); }}>
-          <Icon name="search" /><input aria-label={t('nav.search_aria')} placeholder={t('nav.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        </form>
+        <RouteSearch />
         <div className="row" style={{ gap: 2 }}>
-          <Link to="/clips" className="iconbtn" aria-label="Clips"><Icon name="film" /></Link>
-          <Link to="/search" className="iconbtn" aria-label="Find people"><Icon name="users" /></Link>
+          <Link to="/clips" className="iconbtn mobonly" aria-label="Clips"><Icon name="film" /></Link>
+          <Link to="/search" className="iconbtn mobonly" aria-label="Find people"><Icon name="users" /></Link>
           {me && <><Link to="/messages" className="iconbtn" aria-label="Messages"><Icon name="chat" />{unread.data?.messages > 0 && <span className="badge">{unread.data.messages}</span>}</Link>
             <Link to="/notifications" className="iconbtn" aria-label="Notifications"><Icon name="bell" />{unread.data?.notifications > 0 && <span className="badge">{unread.data.notifications}</span>}</Link>
             </>}
           <button type="button" className="iconbtn menubtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>{me ? <Avatar user={me} size={34} /> : <Icon name="menu" />}</button>
         </div>
       </div></header>
-      {children}
+      <div className="shell"><SideNav onCreate={() => setCreate(true)} unread={unread.data} /><div className="shellmain">{children}</div></div>
       <footer className="row wrap sm muted" style={{ justifyContent: 'center', gap: 14, padding: '18px 16px 90px' }}><Link to="/legal/terms">Terms</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/guidelines">Guidelines</Link><Link to="/legal/refunds">Refunds</Link><Link to="/legal/prohibited">Prohibited items</Link></footer>
       {create && <CreateSheet onClose={() => setCreate(false)} />}
       {menu && <Drawer onClose={() => setMenu(false)} />}

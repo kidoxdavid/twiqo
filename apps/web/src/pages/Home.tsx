@@ -10,6 +10,7 @@ import { JourneyCard, RequestCard, ServiceCard } from '../components/transport';
 import { StoryTray } from '../components/stories';
 import { PeopleToFollow } from '../components/growth';
 import { HomeComposer } from '../components/composer';
+import { CategoryRow } from '../components/shell2';
 import { ActiveMoves, DriversNearYou, HowStrip, NewMemberCard, ShopStrip } from '../components/movehome';
 import { Icon } from '../components/Icon';
 import { ClipStrip, ThisWeek } from '../components/discover';
@@ -34,9 +35,12 @@ export function Home() {
   });
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <main className="main">
-      {me ? <><Greeting name={me.display_name} /><StoryTray /><HomeComposer /><NewMemberCard /><ActiveMoves /><ClipStrip title={t('discover.watch_shop')} /><DriversNearYou /><ShopStrip /><ThisWeek /></>
-        : <><GuestHero /><HomeComposer guest /><ClipStrip title={t('discover.watch_shop')} /><HowStrip /><ShopStrip /><ThisWeek /></>}
+    <main className="main homewide">
+      <CategoryRow />
+      <div className="homegrid">
+        <div className="htop">{me ? <><Greeting name={me.display_name} /><StoryTray /><HomeComposer /><NewMemberCard /></> : <><GuestHero /><HomeComposer guest /></>}</div>
+        <div className="hrail">{me ? <><ActiveMoves /><ClipStrip title={t('discover.watch_shop')} /><DriversNearYou /><ShopStrip /><ThisWeek /></> : <><ClipStrip title={t('discover.watch_shop')} /><HowStrip /><ShopStrip /><ThisWeek /></>}</div>
+        <div className="hfeed">
       <div className="secrow" id="community"><div><div className="ey">Community</div><h2 className="sec" style={{ marginTop: 2 }}>{t('home.community')}</h2></div><span className="shortcuts"><Link to="/clips" className="more">Clips</Link><Link to="/search" className="more">People</Link></span></div>
       <div className="tabs feedtabs" role="tablist" aria-label="Feed">{tabs().map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {me && tab === 'for_you' && <PeopleToFollow />}
@@ -50,6 +54,8 @@ export function Home() {
         : <>{items.map((it: any) => it.type === 'post' ? <PostCard key={`p${it.id}`} p={it} onRemoved={() => qc.invalidateQueries({ queryKey: ['feed'] })} /> : it.type === 'journey' ? <div key={`j${it.id}`} style={{ margin: '0 0 12px' }}><JourneyCard j={it} /></div> : it.type === 'transport_request' ? <div key={`r${it.id}`}><RequestCard r={it} /></div> : it.type === 'transport_service' ? <div key={`s${it.id}`}><ServiceCard s={it} /></div> : <FeedListing key={`l${it.id}`} l={it} />)}
           {q.hasNextPage && <div style={{ textAlign: 'center', padding: 16 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : 'Load more'}</button></div>}</>}
       <span hidden>{nav.length}</span>
+        </div>
+      </div>
     </main>
   );
 }
