@@ -692,7 +692,7 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
   .catrow{padding:2px 8px 0;gap:0}
   .catrow>*{min-width:64px;padding:6px 8px 8px;gap:3px;font-size:12px}.catrow svg{width:22px;height:22px}
   .main{padding-top:6px}
-  .main h1.page{font-size:22px;padding:2px 0 2px}
+  .main h1.page{font-size:22px;padding:2px 16px}
   h2.sec,.main h2{font-size:17px}
   .card.pad,.pad{padding:12px}
   .jcard,.card.jcard{padding:12px!important;margin-bottom:8px!important}
@@ -735,6 +735,7 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
   .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 }
 @media(max-width:899px){
-  .hscroll{padding-left:16px;padding-right:16px;scroll-padding-left:16px}
+  .hscroll.dgrid,.hscroll.shopgrid{padding-left:16px;padding-right:16px;scroll-padding-left:16px}
   .mvform .field:has(input[type=date]){grid-column:1/-1}
 }
+@media(max-width:899px){section[style*="padding"]>.hscroll{padding-left:0;padding-right:0}}
