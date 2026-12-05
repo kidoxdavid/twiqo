@@ -147,7 +147,10 @@ export async function hydrateJourneys(ids: string[], viewer: string | null) {
   const { rows } = await pool.query(
     `SELECT j.*, ${ST('j.origin')} AS o_pt, ${ST('j.dest')} AS d_pt, ${ownerSql('j.driver_id', 'transporter')}, b.name AS business_name, b.slug AS business_slug,
        EXISTS (SELECT 1 FROM reactions x WHERE x.user_id=$2 AND x.target_type='journey' AND x.target_id=j.id) AS liked,
-       EXISTS (SELECT 1 FROM saved_items x WHERE x.user_id=$2 AND x.target_type='journey' AND x.target_id=j.id) AS saved
+       EXISTS (SELECT 1 FROM saved_items x WHERE x.user_id=$2 AND x.target_type='journey' AND x.target_id=j.id) AS saved,
+       (SELECT count(*) FROM bookings bk JOIN journeys jj ON jj.id=bk.journey_id WHERE bk.status='completed' AND lower(jj.origin_city)=lower(j.origin_city) AND lower(jj.dest_city)=lower(j.dest_city))::int AS route_completed,
+       EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id=j.driver_id AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date) AS insured,
+       ($2::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id=$2::uuid AND f.target_type='user' AND f.target_id=j.driver_id)) AS you_follow
      FROM journeys j JOIN users u ON u.id = j.driver_id JOIN user_profiles pr ON pr.user_id = u.id
      LEFT JOIN businesses b ON b.id = j.business_id WHERE j.id = ANY($1::uuid[])`, [ids, viewer]);
   for (const r of rows) {
@@ -159,6 +162,7 @@ export async function hydrateJourneys(ids: string[], viewer: string | null) {
       price_cents: r.price_cents, price_type: r.price_type, instant_book: !!r.instant_book, pickup_preferences: r.pickup_preferences, delivery_preferences: r.delivery_preferences, helps_loading: r.helps_loading,
       status: r.status, driver: ownerView(r, r.driver_id), business: r.business_id ? { id: r.business_id, name: r.business_name, slug: r.business_slug } : null,
       counts: { likes: r.like_count, comments: r.comment_count, saves: r.save_count }, viewer: { liked: r.liked, saved: r.saved, is_owner: viewer === r.driver_id }, created_at: r.created_at,
+      proof: { route_completed: r.route_completed, insured: !!r.insured, you_follow: !!r.you_follow },
     });
   }
   return out;

@@ -150,3 +150,15 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Not done from the mockup | ➖ | Photo button in the composer (use "Edit all details"); the tab bar keeps Market instead of "Browse" so Move and Market both stay one tap away; new screens are English only (French not written). |
 | Marketplace-first look with a social layer (mockup s_b_social) | ✅ | Header: From/To/When route search, Market, Post a request, Drive & earn, Create, messages, alerts, avatar menu. Category row (Move first). Home: stories + one-line post box, move in progress, drivers going your way, clips, shop with seller and like/comment counts, community feed in 3 columns. White page, teal accent, navy buttons. Checked at 1366, 1024 and 390 px on 8 pages: no accessibility violations, no sideways overflow. Not done: the Circles box beside clips, the route map and the extra driver filters / social-proof lines on Move results. |
 | Inner pages restyled to match | ✅ | Move results: cover tile, ringed avatar, route and price (laptop), wider two-column layout, underline tabs. Market cards show seller and like/comment counts. Request cards, headings and tabs match Home. Swept 18 pages at 1366, 1024 and 390 px: no accessibility violations, no sideways overflow. Listing, trip and request detail pages keep their layout (new colours only). |
+
+## Help, filters and detail pages
+
+| Item | Status | Notes |
+|---|---|---|
+| Help center (`/help`) | ✅ | Search, six topics, plain-language answers that match the Terms (no escrow claim), support and privacy mailboxes, emergency note. Answers are drafts for the owner and a lawyer to review. |
+| Move filters | ✅ | Vehicle, highest price, space left, ID checked, insured (`GET /transport/journeys`: `vehicle`, `max_price_cents`, `min_capacity_kg`, `verified`, `insured`). |
+| Social proof on trips | ✅ | Real facts only: deliveries completed on the same route, "you follow this driver", insured badge. No invented lines. |
+| Detail pages: trip and request | ✅ | Two columns on desktop with a sticky action card; one column on phone. Map shows route line and city pins only. |
+| Detail page: listing | 🟡 | Kept its existing two-column layout and buy bar; only rounded corners updated. |
+| Installable app + push | 🟡 | Manifest, service worker and push already existed; theme colour updated to teal. Push needs VAPID keys on the server. |
+| Not built | ⬜ | Real street map and road distances (needs provider decision), SMS, native apps, install-prompt button, sticky bottom action bar on phone for detail pages |

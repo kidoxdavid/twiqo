@@ -21,10 +21,10 @@ export function Move() {
   const tab = (sp.get('tab') as Tab) || 'journeys';
   const [from, setFrom] = useState(sp.get('from') ?? ''); const [to, setTo] = useState(sp.get('to') ?? ''); const [date, setDate] = useState(sp.get('date') ?? '');
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
-  const params = { from: sp.get('from') || undefined, to: sp.get('to') || undefined, city: tab === 'services' ? sp.get('from') || undefined : undefined, date_from: sp.get('date') || undefined, radius_km: 80, limit: 20 };
+  const params = { from: sp.get('from') || undefined, to: sp.get('to') || undefined, city: tab === 'services' ? sp.get('from') || undefined : undefined, date_from: sp.get('date') || undefined, radius_km: 80, limit: 20, vehicle: sp.get('vehicle') || undefined, max_price_cents: sp.get('maxp') ? Number(sp.get('maxp')) * 100 : undefined, min_capacity_kg: sp.get('kg') || undefined, verified: sp.get('id') || undefined, insured: sp.get('ins') || undefined };
   const q = useInfiniteQuery({
     queryKey: ['move', tab, params], initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api(`/transport/${tab}`, { query: { ...(tab === 'services' ? { city: params.city } : { from: params.from, to: params.to, date_from: params.date_from, radius_km: params.radius_km }), cursor: pageParam, limit: 20 } }),
+    queryFn: ({ pageParam }) => api(`/transport/${tab}`, { query: { ...(tab === 'services' ? { city: params.city } : { from: params.from, to: params.to, date_from: params.date_from, radius_km: params.radius_km, ...(tab === 'journeys' ? { vehicle: params.vehicle, max_price_cents: params.max_price_cents, min_capacity_kg: params.min_capacity_kg, verified: params.verified, insured: params.insured } : {}) }), cursor: pageParam, limit: 20 } }),
     getNextPageParam: (l: any) => l.next_cursor ?? undefined,
   });
   const items = q.data?.pages.flatMap((p: any) => p.items) ?? [];
@@ -49,6 +49,14 @@ export function Move() {
         <Link className="btn mv-ghost" to="/create/request"><Icon name="box" />{t('move.post_request')}</Link><Link className="btn mv-ghost" to="/create/journey"><Icon name="route" />{t('move.offer_trip')}</Link><Link className="btn mv-ghost" to="/create/service"><Icon name="truck" />{t('move.offer_service')}</Link>
       </div>
       </div><div className="mvr">
+      {tab === 'journeys' && <div className="filters" role="group" aria-label="Filter drivers">
+        <select aria-label="Vehicle" className={sp.get('vehicle') ? 'on' : ''} value={sp.get('vehicle') ?? ''} onChange={(e) => set('vehicle', e.target.value)}><option value="">Vehicle</option>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select aria-label="Highest price" className={sp.get('maxp') ? 'on' : ''} value={sp.get('maxp') ?? ''} onChange={(e) => set('maxp', e.target.value)}><option value="">Price</option>{[50, 100, 200, 500].map((n) => <option key={n} value={n}>Up to ${n}</option>)}</select>
+        <select aria-label="Space left" className={sp.get('kg') ? 'on' : ''} value={sp.get('kg') ?? ''} onChange={(e) => set('kg', e.target.value)}><option value="">Space left</option>{[50, 100, 250, 500].map((n) => <option key={n} value={n}>{n}+ kg free</option>)}</select>
+        <button type="button" className={`fchip ${sp.get('id') ? 'on' : ''}`} aria-pressed={!!sp.get('id')} onClick={() => set('id', sp.get('id') ? '' : '1')}>ID checked</button>
+        <button type="button" className={`fchip ${sp.get('ins') ? 'on' : ''}`} aria-pressed={!!sp.get('ins')} onClick={() => set('ins', sp.get('ins') ? '' : '1')}>Insured</button>
+        {['vehicle', 'maxp', 'kg', 'id', 'ins'].some((k) => sp.get(k)) && <button type="button" className="fclear" onClick={() => { const n = new URLSearchParams(sp); ['vehicle', 'maxp', 'kg', 'id', 'ins'].forEach((k) => n.delete(k)); setSp(n, { replace: true }); }}>Clear</button>}
+      </div>}
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
         ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
         : <>{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
@@ -83,35 +91,51 @@ export function JourneyPage() {
   if (q.isError) return <main className="main"><State h1 kind="empty" title="This journey isn't available" action={<Link className="btn" to="/move">Browse journeys</Link>} /></main>;
   const pts = [j.origin, ...j.waypoints, j.destination].map((p: any) => ({ lat: p.lat, lng: p.lng, label: p.city }));
   const act = async (path: string, method = 'POST') => { try { await api(`/transport/journeys/${id}${path}`, { method }); toast('Updated'); qc.invalidateQueries(); } catch (e) { toast(errMsg(e), 'err'); } };
+  const d = j.driver; const proof = j.proof ?? { route_completed: 0 };
   return (
-    <main className="main"><div style={{ padding: '0 16px 8px' }}><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
-      <div className="col" style={{ padding: '0 16px' }}>
-        <RouteMap points={pts} height={170} />
-        <div><div className="row wrap"><span className={`pill ${j.status === 'open' ? 't' : 'a'}`}>{j.status}</span><span className="pill b">{VEHICLES[j.vehicle_type]}</span></div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5, margin: '8px 0 2px' }}>{j.origin.city} → {j.destination.city}</h1>
-          <div className="muted sm">Departs {fmtDateTime(j.departure_at)}{j.arrival_at ? ` · arrives about ${fmtDate(j.arrival_at)}` : ''} · {j.distance_km.toLocaleString()} km{j.waypoints.length ? ` · via ${j.waypoints.map((w: any) => w.city).join(', ')}` : ''}</div></div>
-        <div className="row"><div className="price" style={{ fontSize: 28 }}>{j.price_type === 'fixed' ? '' : 'From '}{money(j.price_cents)}</div><span className={`pill ${j.price_type === 'fixed' ? '' : 't'}`}>{j.price_type === 'fixed' ? 'Fixed price' : 'Negotiable'}</span></div>
-        <Person u={j.driver} role={j.business ? j.business.name : 'Driver'} />
-        <div className="card pad col" style={{ gap: 6 }}>
-          <div className="row"><b>Space available</b><span className="sp" /><span>{j.remaining_kg} of {j.capacity_kg} kg</span></div>
-          <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: `${(j.remaining_kg / j.capacity_kg) * 100}%`, background: 'var(--teal)' }} /></div>
-          <div className="muted sm">{j.max_dimensions_cm.length ? `Largest item ${j.max_dimensions_cm.length}×${j.max_dimensions_cm.width ?? '?'}×${j.max_dimensions_cm.height ?? '?'} cm · ` : ''}Detour up to {j.max_detour_km} km{j.helps_loading ? ' · helps with loading' : ''}</div>
-          {j.item_restrictions.length > 0 && <div className="row wrap">{j.item_restrictions.map((r: string) => <span key={r} className="pill a">No {r.replace('_', ' ')}</span>)}</div>}
+    <main className="main dtlpage"><div className="dtlback"><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
+      <div className="dtl">
+        <div className="dtl-top col">
+          <div className="dtlmap"><RouteMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
+          <div className="row" style={{ gap: 14 }}><span className="ringav"><Avatar user={d} size={50} /></span>
+            <div style={{ flex: 1, minWidth: 0 }}><div className="row wrap" style={{ gap: 8 }}><span className={`pill ${j.status === 'open' ? 't' : 'a'}`}>{j.status}</span><span className="pill b">{VEHICLES[j.vehicle_type]}</span>{d.verification_level === 'identity' && <span className="pill t">ID checked</span>}</div>
+              <h1 className="dtlh">{j.origin.city} → {j.destination.city}</h1>
+              <div className="muted sm">Departs {fmtDateTime(j.departure_at)}{j.arrival_at ? ` · arrives about ${fmtDate(j.arrival_at)}` : ''} · {j.distance_km.toLocaleString()} km{j.waypoints.length ? ` · via ${j.waypoints.map((w: any) => w.city).join(', ')}` : ''}</div></div></div>
+          <div className="dstats">
+            <div><b>{j.remaining_kg} kg</b><span>space left of {j.capacity_kg}</span></div>
+            <div><b>{d.rating_count ? `★ ${d.rating_avg?.toFixed(1)}` : 'New'}</b><span>{d.rating_count ? `${d.rating_count} review${d.rating_count === 1 ? '' : 's'}` : 'no reviews yet'}</span></div>
+            <div><b>{d.completed}</b><span>deliveries done</span></div>
+            <div><b>{proof.route_completed}</b><span>completed on this route</span></div>
+          </div>
+          {proof.you_follow && !owner && <div className="proofline"><Icon name="user" />You follow {d.display_name}</div>}
         </div>
-        {j.description && <p style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{j.description}</p>}
-        {(j.pickup_preferences || j.delivery_preferences) && <div className="card pad sm col" style={{ gap: 4 }}>{j.pickup_preferences && <div><b>Pickup:</b> {j.pickup_preferences}</div>}{j.delivery_preferences && <div><b>Delivery:</b> {j.delivery_preferences}</div>}</div>}
-        <div className="row wrap">
-          {!owner && j.status === 'open' && <button className="btn" style={{ flex: 1 }} onClick={() => guard(() => setOffer(true))}>Book space / make offer</button>}
-          {!owner && j.status === 'open' && <button className="btn soft" onClick={() => guard(() => setBundle(true))}>Book several shipments</button>}
-          {owner && <Link className="btn soft" to={`/trip-plan/${j.id}`}>Plan this trip</Link>}
-          {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${j.driver.id}&subject_type=journey&subject_id=${j.id}`))}><Icon name="chat" />Message</button>}
-          {owner && ['open', 'full'].includes(j.status) && <><button className="btn soft" onClick={() => confirm('Mark this journey as departed? New offers will be closed.') && act('/depart')}>Mark departed</button><button className="btn ghost" onClick={() => confirm('Cancel this journey?') && act('', 'DELETE').then(() => nav('/move'))}>Cancel journey</button></>}
+        <aside className="dtl-side"><div className="dtlbox col">
+          <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><div className="price" style={{ fontSize: 32 }}>{j.price_type === 'fixed' ? '' : 'From '}{money(j.price_cents)}</div><span className={`pill ${j.price_type === 'fixed' ? '' : 't'}`}>{j.price_type === 'fixed' ? 'Fixed price' : 'Negotiable'}</span></div>
+          <div className="dtlsum"><div><span>Leaves</span><b>{j.origin.city}</b></div><div><span>Arrives</span><b>{j.destination.city}</b></div></div>
+          <div className="col" style={{ gap: 10 }}>
+            {!owner && j.status === 'open' && <button className="btn mv-btn" onClick={() => guard(() => setOffer(true))}>Book space / make offer</button>}
+            {!owner && j.status === 'open' && <button className="btn soft" onClick={() => guard(() => setBundle(true))}>Book several shipments</button>}
+            {owner && <Link className="btn soft" to={`/trip-plan/${j.id}`}>Plan this trip</Link>}
+            {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${j.driver.id}&subject_type=journey&subject_id=${j.id}`))}><Icon name="chat" />Message {d.display_name.split(' ')[0]}</button>}
+            {owner && ['open', 'full'].includes(j.status) && <><button className="btn soft" onClick={() => confirm('Mark this journey as departed? New offers will be closed.') && act('/depart')}>Mark departed</button><button className="btn ghost" onClick={() => confirm('Cancel this journey?') && act('', 'DELETE').then(() => nav('/move'))}>Cancel journey</button></>}
+          </div>
+          <Actions type="journey" id={j.id} liked={j.viewer.liked} likes={j.counts.likes} saved={j.viewer.saved} title="twiqo journey" owner={!!owner} path={`/j/${j.id}`} onReport={() => setReport(true)} />
+          {!owner && <div className="muted sm">Agree payment directly with the driver. twiqo doesn't hold funds yet, and insurance depends on the driver's own coverage.</div>}
+        </div></aside>
+        <div className="dtl-rest col">
+          <Person u={j.driver} role={j.business ? j.business.name : 'Driver'} />
+          <div className="card pad col" style={{ gap: 6 }}>
+            <div className="row"><b>Space available</b><span className="sp" /><span>{j.remaining_kg} of {j.capacity_kg} kg</span></div>
+            <div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: `${(j.remaining_kg / j.capacity_kg) * 100}%`, background: 'var(--teal)' }} /></div>
+            <div className="muted sm">{j.max_dimensions_cm.length ? `Largest item ${j.max_dimensions_cm.length}×${j.max_dimensions_cm.width ?? '?'}×${j.max_dimensions_cm.height ?? '?'} cm · ` : ''}Detour up to {j.max_detour_km} km{j.helps_loading ? ' · helps with loading' : ''}</div>
+            {j.item_restrictions.length > 0 && <div className="row wrap">{j.item_restrictions.map((r: string) => <span key={r} className="pill a">No {r.replace('_', ' ')}</span>)}</div>}
+          </div>
+          {j.description && <p style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{j.description}</p>}
+          {(j.pickup_preferences || j.delivery_preferences) && <div className="card pad sm col" style={{ gap: 4 }}>{j.pickup_preferences && <div><b>Pickup:</b> {j.pickup_preferences}</div>}{j.delivery_preferences && <div><b>Delivery:</b> {j.delivery_preferences}</div>}</div>}
+          {owner && ['open', 'full', 'departed'].includes(j.status) && <ReturnSuggestions journeyId={j.id} />}
+          {owner && j.status === 'open' && <><h2 className="sec">Requests that could fit this trip</h2>{matches.isLoading ? <State kind="loading" /> : matches.data?.requests.length ? matches.data.requests.map((m: any) => <div key={m.request.id} style={{ margin: '0 -16px' }}><RequestCard r={m.request} match={m.match as Match} /></div>) : <div className="muted">No matching requests yet. We'll notify you when one appears.</div>}</>}
+          <h2 className="sec">Questions</h2><Comments target={{ type: 'journey' as any, id: j.id }} />
         </div>
-        <Actions type="journey" id={j.id} liked={j.viewer.liked} likes={j.counts.likes} saved={j.viewer.saved} title="twiqo journey" owner={!!owner} path={`/j/${j.id}`} onReport={() => setReport(true)} />
-        {!owner && <div className="muted sm">Agree payment directly with the driver. twiqo doesn't hold funds yet, and insurance depends on the driver's own coverage.</div>}
-        {owner && ['open', 'full', 'departed'].includes(j.status) && <ReturnSuggestions journeyId={j.id} />}
-        {owner && j.status === 'open' && <><h2 className="sec">Requests that could fit this trip</h2>{matches.isLoading ? <State kind="loading" /> : matches.data?.requests.length ? matches.data.requests.map((m: any) => <div key={m.request.id} style={{ margin: '0 -16px' }}><RequestCard r={m.request} match={m.match as Match} /></div>) : <div className="muted">No matching requests yet. We'll notify you when one appears.</div>}</>}
-        <h2 className="sec">Questions</h2><Comments target={{ type: 'journey' as any, id: j.id }} />
       </div>
       {offer && <OfferDialog target={{ kind: 'journey', journey: j }} onClose={() => setOffer(false)} />}
       {bundle && <BookBundleDialog journey={j} onClose={() => setBundle(false)} />}
@@ -139,38 +163,51 @@ export function RequestPage() {
   if (q.isError) return <main className="main"><State h1 kind="empty" title="This request isn't available" text="It may have been booked or cancelled." action={<Link className="btn" to="/move?tab=requests">Browse requests</Link>} /></main>;
   const pts = [r.origin, r.destination].map((p: any) => ({ lat: p.lat, lng: p.lng, label: p.city }));
   const d = r.dimensions_cm;
+  const rq = r.requester;
   return (
-    <main className="main"><div style={{ padding: '0 16px 8px' }}><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
-      <div className="col" style={{ padding: '0 16px' }}>
-        <RouteMap points={pts} height={140} />
-        <div><div className="row wrap"><span className={`pill ${r.status === 'open' ? 't' : 'a'}`}>{r.status}</span><span className="pill b">{CATEGORIES[r.item_category]}</span>{r.visibility === 'private' && <span className="pill">Private</span>}</div>
-          <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5, margin: '8px 0 2px' }}>{r.title}</h1>
-          <div className="muted sm">{r.origin.city}{r.origin.area ? ` (${r.origin.area})` : ''} → {r.destination.city}{r.destination.area ? ` (${r.destination.area})` : ''}</div></div>
-        <div className="card pad col" style={{ gap: 6 }}>
-          <div className="row"><b>Pickup window</b><span className="sp" />{windowText(r.pickup_from, r.pickup_to)}</div>
-          {r.deliver_by && <div className="row"><b>Deliver by</b><span className="sp" />{fmtDate(r.deliver_by)}</div>}
-          <div className="row"><b>Size &amp; weight</b><span className="sp" />{r.quantity > 1 ? `${r.quantity} × ` : ''}{r.weight_kg} kg{d.length ? ` · ${d.length}×${d.width}×${d.height} cm` : ''}</div>
-          <div className="row"><b>Budget</b><span className="sp" />{r.budget_cents !== null ? `${money(r.budget_cents)} · ${r.price_type === 'fixed' ? 'fixed' : 'negotiable'}` : 'Open to offers'}</div>
-          <div className="row wrap">{r.fragile && <span className="pill a">Fragile</span>}{r.needs_loading_help && <span className="pill">Help loading</span>}{r.needs_unloading_help && <span className="pill">Help unloading</span>}{r.preferred_vehicles.map((v: string) => <span key={v} className="pill b">{VEHICLES[v]}</span>)}</div>
-          {r.special_handling && <div className="sm"><b>Handling:</b> {r.special_handling}</div>}
+    <main className="main dtlpage"><div className="dtlback"><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
+      <div className="dtl">
+        <div className="dtl-top col">
+          <div className="dtlmap"><RouteMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
+          <div className="row" style={{ gap: 14 }}><span className="ringav"><Avatar user={rq} size={50} /></span>
+            <div style={{ flex: 1, minWidth: 0 }}><div className="row wrap" style={{ gap: 8 }}><span className={`pill ${r.status === 'open' ? 't' : 'a'}`}>{r.status}</span><span className="pill b">{CATEGORIES[r.item_category]}</span>{r.visibility === 'private' && <span className="pill">Private</span>}</div>
+              <h1 className="dtlh">{r.title}</h1>
+              <div className="muted sm">{r.origin.city}{r.origin.area ? ` (${r.origin.area})` : ''} → {r.destination.city}{r.destination.area ? ` (${r.destination.area})` : ''} · {rq.display_name}</div></div></div>
+          <div className="dstats">
+            <div><b>{windowText(r.pickup_from, r.pickup_to)}</b><span>pickup window</span></div>
+            <div><b>{r.quantity > 1 ? `${r.quantity} × ` : ''}{r.weight_kg} kg</b><span>{d.length ? `${d.length}×${d.width}×${d.height} cm` : 'size not given'}</span></div>
+            <div><b>{r.budget_cents !== null ? money(r.budget_cents) : 'Open'}</b><span>{r.budget_cents !== null ? (r.price_type === 'fixed' ? 'fixed budget' : 'budget, negotiable') : 'open to offers'}</span></div>
+            <div><b>{r.counts?.comments ?? 0}</b><span>questions asked</span></div>
+          </div>
         </div>
-        {r.description && <p style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{r.description}</p>}
-        {r.images.length > 0 && <div className="row" style={{ overflowX: 'auto' }}>{r.images.map((m: any) => <img key={m.id} src={m.thumb_url} alt="" style={{ width: 96, height: 96, borderRadius: 14, objectFit: 'cover' }} />)}</div>}
-        {r.linked_listing && <Link className="attach" to={`/l/${r.linked_listing.id}`}><div className="tx"><b>Moving a purchase</b><span className="muted sm">{r.linked_listing.title}</span></div><Icon name="chev" /></Link>}
-        <Person u={r.requester} role="Shipper" />
-        <div className="row wrap">
-          {!owner && r.status === 'open' && <button className="btn" style={{ flex: 1 }} onClick={() => guard(() => setOffer(true))}>Offer to carry this</button>}
-          {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${r.requester.id}&subject_type=transport_request&subject_id=${r.id}`))}><Icon name="chat" />Message</button>}
-          {owner && r.status === 'open' && <button className="btn ghost" onClick={async () => { if (confirm('Cancel this request?')) { try { await api(`/transport/requests/${id}`, { method: 'DELETE' }); toast('Request cancelled'); qc.invalidateQueries(); nav('/move'); } catch (e) { toast(errMsg(e), 'err'); } } }}>Cancel request</button>}
+        <aside className="dtl-side"><div className="dtlbox col">
+          <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><div className="price" style={{ fontSize: 32 }}>{r.budget_cents !== null ? money(r.budget_cents) : 'Open to offers'}</div>{r.budget_cents !== null && <span className="muted sm">budget</span>}</div>
+          <div className="col" style={{ gap: 10 }}>
+            {!owner && r.status === 'open' && <button className="btn mv-btn" onClick={() => guard(() => setOffer(true))}>Offer to carry this</button>}
+            {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${r.requester.id}&subject_type=transport_request&subject_id=${r.id}`))}><Icon name="chat" />Message {rq.display_name.split(' ')[0]}</button>}
+            {owner && r.status === 'open' && <button className="btn ghost" onClick={async () => { if (confirm('Cancel this request?')) { try { await api(`/transport/requests/${id}`, { method: 'DELETE' }); toast('Request cancelled'); qc.invalidateQueries(); nav('/move'); } catch (e) { toast(errMsg(e), 'err'); } } }}>Cancel request</button>}
+          </div>
+          <Actions type="transport_request" id={r.id} liked={r.viewer.liked} likes={r.counts.likes} saved={r.viewer.saved} title={r.title} owner={!!owner} path={`/r/${r.id}`} onReport={() => setReport(true)} />
+          <div className="muted sm">Offers are only a proposal until the shipper accepts one. Pickup and delivery are confirmed with PINs.</div>
+        </div></aside>
+        <div className="dtl-rest col">
+          <div className="card pad col" style={{ gap: 6 }}>
+            {r.deliver_by && <div className="row"><b>Deliver by</b><span className="sp" />{fmtDate(r.deliver_by)}</div>}
+            <div className="row wrap">{r.fragile && <span className="pill a">Fragile</span>}{r.needs_loading_help && <span className="pill">Help loading</span>}{r.needs_unloading_help && <span className="pill">Help unloading</span>}{r.preferred_vehicles.map((v: string) => <span key={v} className="pill b">{VEHICLES[v]}</span>)}</div>
+            {r.special_handling && <div className="sm"><b>Handling:</b> {r.special_handling}</div>}
+          </div>
+          {r.description && <p style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{r.description}</p>}
+          {r.images.length > 0 && <div className="row" style={{ overflowX: 'auto' }}>{r.images.map((m: any) => <img key={m.id} src={m.thumb_url} alt="" style={{ width: 96, height: 96, borderRadius: 14, objectFit: 'cover' }} />)}</div>}
+          {r.linked_listing && <Link className="attach" to={`/l/${r.linked_listing.id}`}><div className="tx"><b>Moving a purchase</b><span className="muted sm">{r.linked_listing.title}</span></div><Icon name="chev" /></Link>}
+          <Person u={r.requester} role="Shipper" />
+          {me && offers.data?.items.length > 0 && <OfferList items={offers.data.items} />}
+          {owner && r.status === 'open' && <>
+            <h2 className="sec">Best matches for your shipment</h2>
+            {matches.isLoading ? <State kind="loading" /> : !matches.data?.journeys.length && !matches.data?.services.length ? <div className="muted">No matching drivers yet. We'll notify you when a matching journey is posted.</div>
+              : <>{matches.data.journeys.map((m: any) => <MatchCard key={m.journey.id} j={m.journey} match={m.match} requestId={r.id} movedBefore={!!m.moved_before} />)}
+                {matches.data.services.map((m: any) => <div key={m.service.id} style={{ margin: '0 -16px' }}><ServiceCard s={m.service} match={m.match} to={`/s/${m.service.id}?request=${r.id}`} /></div>)}</>}</>}
+          <h2 className="sec">Questions</h2><Comments target={{ type: 'transport_request' as any, id: r.id }} />
         </div>
-        <Actions type="transport_request" id={r.id} liked={r.viewer.liked} likes={r.counts.likes} saved={r.viewer.saved} title={r.title} owner={!!owner} path={`/r/${r.id}`} onReport={() => setReport(true)} />
-        {me && offers.data?.items.length > 0 && <OfferList items={offers.data.items} />}
-        {owner && r.status === 'open' && <>
-          <h2 className="sec">Best matches for your shipment</h2>
-          {matches.isLoading ? <State kind="loading" /> : !matches.data?.journeys.length && !matches.data?.services.length ? <div className="muted">No matching drivers yet. We'll notify you when a matching journey is posted.</div>
-            : <>{matches.data.journeys.map((m: any) => <MatchCard key={m.journey.id} j={m.journey} match={m.match} requestId={r.id} movedBefore={!!m.moved_before} />)}
-              {matches.data.services.map((m: any) => <div key={m.service.id} style={{ margin: '0 -16px' }}><ServiceCard s={m.service} match={m.match} to={`/s/${m.service.id}?request=${r.id}`} /></div>)}</>}</>}
-        <h2 className="sec">Questions</h2><Comments target={{ type: 'transport_request' as any, id: r.id }} />
       </div>
       {offer && <OfferDialog target={{ kind: 'request', request: r }} onClose={() => setOffer(false)} />}
       {report && <ReportDialog target={{ type: 'transport_request', id: r.id }} onClose={() => setReport(false)} />}

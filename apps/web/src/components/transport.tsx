@@ -43,9 +43,9 @@ export function RouteMap({ points, height = 150 }: { points: { lat: number; lng:
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Route from ${points[0]?.label} to ${points[points.length - 1]?.label}`} style={{ width: '100%', borderRadius: 18, background: '#DCE8F7', display: 'block' }}>
       <g stroke="#fff" strokeWidth="2" opacity=".7" fill="none"><path d={`M0 ${H * 0.7}C${W * 0.3} ${H * 0.55} ${W * 0.6} ${H * 0.85} ${W} ${H * 0.6}`} /><path d={`M${W * 0.25} 0C${W * 0.3} ${H * 0.5} ${W * 0.2} ${H * 0.8} ${W * 0.28} ${H}`} /></g>
-      <polyline points={line} fill="none" stroke="#246BFD" strokeOpacity=".25" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-      <polyline points={line} fill="none" stroke="#246BFD" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 8" />
-      {P.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={i === 0 || i === P.length - 1 ? 8 : 5} fill={i === 0 ? '#246BFD' : i === P.length - 1 ? '#13B9B0' : '#F5A623'} stroke="#fff" strokeWidth="2.5" />)}
+      <polyline points={line} fill="none" stroke="#0F766E" strokeOpacity=".25" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={line} fill="none" stroke="#0F766E" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 8" />
+      {P.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={i === 0 || i === P.length - 1 ? 8 : 5} fill={i === 0 ? '#0F766E' : i === P.length - 1 ? '#2563EB' : '#F5A623'} stroke="#fff" strokeWidth="2.5" />)}
       {[0, P.length - 1].map((i) => <text key={i} x={Math.min(Math.max(P[i][0], 36), W - 36)} y={P[i][1] + (P[i][1] > H - 30 ? -14 : 22)} textAnchor="middle" fontSize="12" fontWeight="700" fill="#14213D">{points[i].label}</text>)}
     </svg>
   );
@@ -110,6 +110,7 @@ export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: stri
         <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.verification_level === 'identity' && <Verified />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
         <span className="sp" />{match ? <span className={`pill ${match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a'}`}>{match.score}%</span> : j.status === 'full' ? <span className="pill a">Full</span> : null}</div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>
+      {(j.proof?.route_completed > 0 || j.proof?.you_follow || j.proof?.insured) && <div className="proofline">{j.proof.you_follow ? <><Icon name="user" />You follow {j.driver.display_name}</> : j.proof.route_completed > 0 ? <><Icon name="check" />{j.proof.route_completed} deliver{j.proof.route_completed === 1 ? 'y' : 'ies'} completed on this route</> : <><Icon name="shield" />Insured driver</>}</div>}
       <div className="row sm muted"><span>Departs {fmtDate(j.departure_at)}</span><span className="sp" /><span>{j.arrival_at ? `Arrives ${fmtDate(j.arrival_at)} · ` : ''}{j.distance_km.toLocaleString()} km</span></div>
       {j.waypoints.length > 0 && <div className="sm muted" style={{ marginTop: 4 }}>Via {j.waypoints.map((w: any) => w.city).join(', ')}</div>}
       {match && <MatchBox m={match} />}

@@ -45,6 +45,7 @@ export function Drawer({ onClose }: { onClose: () => void }) {
         {sending ? <L to="/create/request" icon="box" label="Send something" /> : <L to="/driver/go-live" icon="shield" label="Driver checklist" />}
         <L to="/for-business" icon="bag" label="twiqo for business" />
         <L to="/about" icon="help" label="What is twiqo" />
+        <L to="/help" icon="help" label="Help center" />
         <L to="/settings" icon="gear" label="Settings" />
         {!!me?.permissions.length && <L to="/admin" icon="gear" label="Admin" />}
         {me && <div className="dfoot"><Avatar user={me} size={40} /><div className="sp" style={{ minWidth: 0 }}><b>{me.display_name}</b><small>@{me.username}</small></div><button className="iconbtn" aria-label="Sign out" onClick={async () => { await logout(); onClose(); }}><Icon name="out" /></button></div>}

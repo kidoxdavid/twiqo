@@ -100,3 +100,19 @@ describe('GET /me/driver-readiness', () => {
     expect(b.body.steps.at(-1).state).toBe('done'); expect(b.body.done).toBe(1); void ymd;
   });
 });
+
+describe('GET /transport/journeys filters and proof', () => {
+  it('filters by price, ID check and insurance, and reports real route facts', async () => {
+    const d = await makeUser('flt'); const v = await makeUser('fltv');
+    const j = await makeJourney(d, { origin_city: 'Halifax', dest_city: 'Moncton', waypoints: [], price_cents: 9000, departure_at: new Date(Date.now() + 4 * 864e5).toISOString() });
+    const list = async (query: any) => (await api().get('/api/transport/journeys').set(auth(v)).query({ from: 'Halifax', to: 'Moncton', limit: 50, ...query })).body.items;
+    const base = await list({});
+    const hit = base.find((x: any) => x.id === j.id);
+    expect(hit.proof).toMatchObject({ insured: false, you_follow: false }); expect(typeof hit.proof.route_completed).toBe('number');
+    expect((await list({ max_price_cents: 5000 })).find((x: any) => x.id === j.id)).toBeUndefined();
+    expect((await list({ max_price_cents: 9000 })).find((x: any) => x.id === j.id)).toBeTruthy();
+    expect((await list({ verified: '1' })).find((x: any) => x.id === j.id)).toBeUndefined();
+    expect((await list({ insured: '1' })).find((x: any) => x.id === j.id)).toBeUndefined();
+    expect((await api().get('/api/transport/journeys').query({ max_price_cents: 'abc' })).status).toBe(400);
+  });
+});

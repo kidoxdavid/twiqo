@@ -12,14 +12,14 @@ const DOCS: Record<string, Doc> = {
     '5. Delivery', P('Drivers are independent. Pickup and delivery are confirmed with PINs. twiqo does not insure items in transit; check the driver\'s own coverage. Report problems promptly through the app.'),
     '6. Problem reports and refunds', P('If something goes wrong, you can open a problem report. twiqo staff review it and may order a full, partial or no refund from the seller\'s or driver\'s earnings. This is a review service, not insurance, and decisions are made using the information available.'),
     '7. Liability', P('To the extent allowed by law, twiqo is not liable for losses arising from agreements between members. Nothing limits rights you have under consumer protection law.'),
-    '8. Changes and contact', P('We may update these terms and will tell you about important changes. Contact support@twiqo.example.'),
+    '8. Changes and contact', P('We may update these terms and will tell you about important changes. Contact support@twiqo.ca.'),
   ] },
   privacy: { title: 'Privacy Policy', updated: '2026-01 (draft)', body: [
     'What we collect', P('Account details (name, email, username, city), what you post and send (including voice messages, which are kept for 180 days and deleted with your account), deals and payments, device and sign-in information, and first-party usage events (pages viewed, searches). We do not store your exact address on public pages: addresses are shared only between the two people in a booking.'),
     'Why we use it', P('To run the marketplace, keep it safe (fraud checks, reports, verification), process payments through Stripe, send notifications you ask for, and understand how twiqo is used.'),
     'Who sees it', P('Other members see your public profile and listings. Stripe processes payments and identity checks. Service providers host and deliver email and notifications for us. We do not sell your personal information.'),
     'Your choices', P('You can download your data, change notification settings, and delete your account in Settings → Account security. Some records (payments, disputes) must be kept for legal reasons and are kept without your name. Browsers that send Do Not Track or Global Privacy Control are not included in our analytics.'),
-    'Retention', P('Analytics events are deleted after 180 days. Driver documents are kept while you are an active driver. Contact privacy@twiqo.example with questions or to make a request under PIPEDA or Quebec Law 25.'),
+    'Retention', P('Analytics events are deleted after 180 days. Driver documents are kept while you are an active driver. Contact privacy@twiqo.ca with questions or to make a request under PIPEDA or Quebec Law 25.'),
   ] },
   guidelines: { title: 'Community Guidelines', updated: '2026-01 (draft)', body: [
     'Be honest', P('Describe items accurately, use your own photos, and keep prices real.'), 'Be respectful', P('No harassment, hate, threats or sexual content. Keep conversations about the deal.'),

@@ -260,7 +260,7 @@ transport.get('/transport/journeys/:id', optionalAuth, wrap(async (req, res) => 
 }));
 
 transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {
-  const q = browseBase.extend({ vehicle: z.enum(VEHICLES).optional(), min_capacity_kg: z.coerce.number().optional(), mine: z.enum(['1', 'true']).optional(), driver: z.string().optional(), sort: z.enum(['departure', 'price', 'newest']).default('departure') }).parse(req.query);
+  const q = browseBase.extend({ vehicle: z.enum(VEHICLES).optional(), min_capacity_kg: z.coerce.number().optional(), max_price_cents: z.coerce.number().int().min(0).optional(), verified: z.enum(['1', 'true']).optional(), insured: z.enum(['1', 'true']).optional(), mine: z.enum(['1', 'true']).optional(), driver: z.string().optional(), sort: z.enum(['departure', 'price', 'newest']).default('departure') }).parse(req.query);
   const viewer = req.user?.id ?? null; const p: unknown[] = [viewer]; const add = (v: unknown) => { p.push(v); return `$${p.length}`; };
   const where: string[] = [];
   if (q.mine) { if (!viewer) throw new HttpError(401, 'Sign in required', 'unauthorized'); where.push('j.driver_id = $1::uuid'); }
@@ -274,6 +274,9 @@ transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {
   if (q.vehicle) where.push(`j.vehicle_type = ${add(q.vehicle)}`);
   if (q.min_capacity_kg) where.push(`j.remaining_kg >= ${add(q.min_capacity_kg)}`);
   if (q.driver) where.push(`j.driver_id = (SELECT id FROM users WHERE username = ${add(q.driver)})`);
+  if (q.max_price_cents !== undefined) where.push(`j.price_cents <= ${add(q.max_price_cents)}`);
+  if (q.verified) where.push(`EXISTS (SELECT 1 FROM user_profiles vp WHERE vp.user_id=j.driver_id AND vp.identity_verified_at IS NOT NULL)`);
+  if (q.insured) where.push(`EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id=j.driver_id AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date)`);
   const order = { departure: 'j.departure_at, j.id', price: 'j.price_cents, j.id', newest: 'j.created_at DESC, j.id' }[q.sort]; const o = off(q.cursor);
   const { rows } = await pool.query(`SELECT j.id FROM journeys j WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${q.limit + 1} OFFSET ${o}`, p);
   const ids = rows.slice(0, q.limit).map((r) => r.id); const map = await hydrateJourneys(ids, viewer);

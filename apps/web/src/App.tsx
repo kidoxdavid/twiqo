@@ -42,6 +42,7 @@ const SafetySettings = lazy(() => import('./pages/Settings').then((m) => ({ defa
 const TripPage = lazy(() => import('./pages/Trip').then((m) => ({ default: m.TripPage })));
 import { NewRequest } from './pages/NewRequest';
 import { BrowseRequests, DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
+const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
 const TripPlanPage = lazy(() => import('./pages/TripPlan').then((m) => ({ default: m.TripPlanPage })));
 const InsightsPage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.InsightsPage })));
@@ -176,6 +177,7 @@ export function App() {
             <Route path="/settings/verification" element={<Private><VerificationPage /></Private>} />
             <Route path="/settings/safety" element={<Private><SafetySettings /></Private>} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/help" element={<HelpPage />} />
             <Route path="/legal/:doc" element={<LegalPage />} />
             <Route path="/settings/invite" element={<Private><InvitePage /></Private>} />
             <Route path="/settings/pro" element={<Private><ProPage /></Private>} />
