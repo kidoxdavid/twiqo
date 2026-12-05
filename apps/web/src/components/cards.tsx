@@ -139,6 +139,7 @@ export function ListingCard({ l }: { l: any }) {
         <div className="p">{money(l.price_cents, l.price_type)}{l.price_type === 'negotiable' && <small>Negotiable</small>}</div>
         <div className="t">{l.title}</div>
         <div className="m">{l.location?.city}{l.distance_km !== null && l.distance_km !== undefined ? (l.distance_km < 1 ? ' · Nearby' : ` · ${l.distance_km} km`) : ''} · {ago(l.created_at)}</div>
+        <div className="who"><Avatar user={l.seller} size={20} /><i>{l.seller.display_name}</i><em><Icon name="heart" className="xs" />{l.counts.likes}<Icon name="chat" className="xs" />{l.counts.comments}</em></div>
       </Link>
     </div>
   );

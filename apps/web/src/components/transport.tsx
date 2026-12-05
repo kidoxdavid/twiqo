@@ -103,8 +103,10 @@ export function MatchCard({ j, match, requestId, movedBefore }: { j: any; match:
 
 export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: string }) {
   return (
-    <Link to={to ?? `/j/${j.id}`} className="card pad" style={{ display: 'block', margin: '0 16px 12px' }}>
-      <div className="row"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={42} />
+    <Link to={to ?? `/j/${j.id}`} className="card pad jcard" style={{ display: 'block', margin: '0 16px 12px' }}>
+      <div className="jcover" aria-hidden="true"><Icon name="truck" /></div>
+      <div className="jbody">
+      <div className="row"><span className="ringav"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={42} /></span>
         <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.verification_level === 'identity' && <Verified />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
         <span className="sp" />{match ? <span className={`pill ${match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a'}`}>{match.score}%</span> : j.status === 'full' ? <span className="pill a">Full</span> : null}</div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>
@@ -113,6 +115,7 @@ export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: stri
       {match && <MatchBox m={match} />}
       <div className="mv-space"><div className="sm muted"><b style={{ color: 'var(--navy)' }}>{j.remaining_kg} kg</b> space left</div><div className="meter" aria-hidden="true"><b style={{ width: `${Math.max(6, Math.min(100, Math.round((j.remaining_kg / Math.max(1, j.capacity_kg ?? j.remaining_kg)) * 100)))}%` }} /></div></div>
       <div className="row" style={{ marginTop: 12 }}><div><div style={{ fontWeight: 800, fontSize: 18 }}>{j.price_type === 'fixed' ? '' : 'From '}{money(j.price_cents)}</div><span className="muted sm">{j.price_type === 'fixed' ? 'Fixed price' : 'Negotiable'}</span></div><span className="sp" /><span className="btn mv-btn sm">See details</span></div>
+      </div>
     </Link>
   );
 }
@@ -120,7 +123,7 @@ export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: stri
 export function RequestCard({ r, match, to }: { r: any; match?: Match; to?: string }) {
   return (
     <Link to={to ?? `/r/${r.id}`} className="card pad" style={{ display: 'block', margin: '0 16px 12px' }}>
-      <div className="row"><Avatar user={{ display_name: r.requester.display_name, avatar_url: r.requester.avatar_url }} size={38} /><div><b style={{ fontSize: 14 }}>{r.title}</b><div className="muted sm">{r.requester.display_name} · {ago(r.created_at)}</div></div><span className="sp" />
+      <div className="row"><span className="ringav"><Avatar user={{ display_name: r.requester.display_name, avatar_url: r.requester.avatar_url }} size={38} /></span><div><b style={{ fontSize: 14 }}>{r.title}</b><div className="muted sm">{r.requester.display_name} · {ago(r.created_at)}</div></div><span className="sp" />
         {match ? <span className={`pill ${match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a'}`}>{match.score}%</span> : r.status !== 'open' ? <span className="pill">{r.status}</span> : null}</div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={r.origin.city} to={r.destination.city} /></div>
       <div className="row wrap sm"><span className="pill b">{CATEGORIES[r.item_category]}{r.quantity > 1 ? ` ×${r.quantity}` : ''}</span><span className="pill">{r.weight_kg * r.quantity} kg</span>{r.fragile && <span className="pill a">Fragile</span>}{r.needs_loading_help && <span className="pill">Needs help loading</span>}{r.visibility === 'private' && <span className="pill">Private</span>}</div>
