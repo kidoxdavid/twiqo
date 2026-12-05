@@ -31,6 +31,7 @@ import { share, shareRoot } from './modules/share.js';
 import { marketplaceHealth } from './modules/marketplaceHealth.js';
 import { assist } from './modules/assist.js';
 import { browse } from './modules/browse.js';
+import { ads } from './modules/ads.js';
 import { onboarding } from './modules/onboarding.js';
 import { trustCard } from './modules/trust_card.js';
 import { requestLogger } from './lib/logger.js';
@@ -58,7 +59,7 @@ export function createApp() {
   app.use(readyRouter);
   app.use(shareRoot);
   app.use('/api', writeLimiter);
-  app.use('/api', ops, share, marketplaceHealth, assist, browse, onboarding, trustCard, identity, users, business, media, content, bundles, commerce, marketplace, feed, messaging, search, transport, offers, bookings, videos, circles, clips, stories, payments, disputes, boosts, adminPayments, growth, subscriptions, security, notifications, trust, admin);
+  app.use('/api', ops, share, marketplaceHealth, assist, browse, ads, onboarding, trustCard, identity, users, business, media, content, bundles, commerce, marketplace, feed, messaging, search, transport, offers, bookings, videos, circles, clips, stories, payments, disputes, boosts, adminPayments, growth, subscriptions, security, notifications, trust, admin);
   app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'not_found', message: 'Not found' } }));
   app.use(errorMiddleware);
   return app;

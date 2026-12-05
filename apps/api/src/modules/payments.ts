@@ -33,18 +33,18 @@ async function syncSubject(c: Db, p: { order_id: string | null; booking_id: stri
 
 export async function paymentView(id: string, viewer: string, staff = false) {
   const r = (await pool.query(
-    `SELECT p.*, o.id AS oid, lo.title AS order_title, b.id AS bid, rq.title AS booking_title, bo.target_type AS boost_type, bo.placement AS boost_placement
+    `SELECT p.*, o.id AS oid, lo.title AS order_title, b.id AS bid, rq.title AS booking_title, bo.target_type AS boost_type, bo.placement AS boost_placement, ac.headline AS ad_headline
      FROM payments p LEFT JOIN orders o ON o.id=p.order_id LEFT JOIN listings lo ON lo.id=o.listing_id LEFT JOIN bookings b ON b.id=p.booking_id
-     LEFT JOIN transport_requests rq ON rq.id=b.request_id LEFT JOIN boosts bo ON bo.id=p.boost_id WHERE p.id=$1`, [id])).rows[0];
+     LEFT JOIN transport_requests rq ON rq.id=b.request_id LEFT JOIN boosts bo ON bo.id=p.boost_id LEFT JOIN ad_campaigns ac ON ac.id=p.ad_id WHERE p.id=$1`, [id])).rows[0];
   if (!r || (!staff && r.payer_id !== viewer && r.payee_id !== viewer)) return null;
   const payee = r.payee_id === viewer; const payer = r.payer_id === viewer;
-  const showFee = staff || payee || r.kind === 'boost';
+  const showFee = staff || payee || r.kind === 'boost' || r.kind === 'ad';
   const keep = Number(r.refunded_cents);
   return {
     id: r.id, kind: r.kind, status: r.status, amount_cents: r.amount_cents, currency: r.currency, refunded_cents: keep, created_at: r.created_at, succeeded_at: r.succeeded_at, failure_reason: r.failure_reason ?? undefined,
-    subject: r.kind === 'order' ? { type: 'order', id: r.order_id, title: r.order_title } : r.kind === 'booking' ? { type: 'booking', id: r.booking_id, title: r.booking_title } : { type: 'boost', id: r.boost_id, title: `${r.boost_placement === 'featured' ? 'Featured' : 'Sponsored'} ${String(r.boost_type).replace('_', ' ')}` },
+    subject: r.kind === 'ad' ? { type: 'ad', id: r.ad_id, title: `Ad: ${r.ad_headline}` } : r.kind === 'order' ? { type: 'order', id: r.order_id, title: r.order_title } : r.kind === 'booking' ? { type: 'booking', id: r.booking_id, title: r.booking_title } : { type: 'boost', id: r.boost_id, title: `${r.boost_placement === 'featured' ? 'Featured' : 'Sponsored'} ${String(r.boost_type).replace('_', ' ')}` },
     my_role: staff && !payer && !payee ? 'staff' : payer ? 'payer' : 'payee',
-    ...(showFee ? { fee_cents: r.fee_cents, net_cents: r.kind === 'boost' ? 0 : r.amount_cents - r.fee_cents } : {}),
+    ...(showFee ? { fee_cents: r.fee_cents, net_cents: r.kind === 'boost' || r.kind === 'ad' ? 0 : r.amount_cents - r.fee_cents } : {}),
     can_pay: payer && ['requires_payment'].includes(r.status), can_refund: (payee || staff) && ['succeeded', 'partially_refunded'].includes(r.status) && keep < r.amount_cents,
   };
 }
@@ -237,9 +237,10 @@ export async function handleEvent(ev: NormalizedEvent, provider = paymentProvide
       if (p && !['succeeded', 'partially_refunded', 'refunded'].includes(p.status)) {
         const upd = (await c.query(`UPDATE payments SET status='succeeded', succeeded_at=now(), provider_charge_id=$2, failure_reason=NULL WHERE id=$1 RETURNING *`, [p.id, ev.chargeId ?? null])).rows[0];
         await syncSubject(c, upd);
+        if (p.kind === 'ad') await c.query(`UPDATE ad_campaigns SET status='in_review', updated_at=now() WHERE id=$1 AND status='pending_payment'`, [p.ad_id]);
         if (p.kind === 'boost') await c.query(`UPDATE boosts SET status='active', starts_at=now(), ends_at=now() + (days || ' days')::interval WHERE id=$1 AND status='pending_payment'`, [p.boost_id]);
         const cancelled = p.order_id ? (await c.query(`SELECT status FROM orders WHERE id=$1`, [p.order_id])).rows[0]?.status === 'cancelled' : p.booking_id ? (await c.query(`SELECT status FROM bookings WHERE id=$1`, [p.booking_id])).rows[0]?.status === 'cancelled' : false;
-        if (cancelled || (p.kind === 'boost' && (await c.query(`SELECT status FROM boosts WHERE id=$1`, [p.boost_id])).rows[0]?.status === 'canceled')) followUps.push(() => refundPayment(p.id, { reason: 'Paid after it was cancelled', source: 'cancellation', initiatedBy: null }).catch((e) => console.error('late refund failed', e.message)));
+        if (cancelled || (p.kind === 'boost' && (await c.query(`SELECT status FROM boosts WHERE id=$1`, [p.boost_id])).rows[0]?.status === 'canceled') || (p.kind === 'ad' && (await c.query(`SELECT status FROM ad_campaigns WHERE id=$1`, [p.ad_id])).rows[0]?.status === 'canceled')) followUps.push(() => refundPayment(p.id, { reason: 'Paid after it was cancelled', source: 'cancellation', initiatedBy: null }).catch((e) => console.error('late refund failed', e.message)));
         else {
           if (p.payee_id) await notify(c, { userId: p.payee_id, type: 'payment_update', actorId: p.payer_id, targetType: 'payment', targetId: p.id, data: { event: 'received', amount_cents: p.amount_cents - p.fee_cents } });
           await notify(c, { userId: p.payer_id, type: 'payment_update', targetType: 'payment', targetId: p.id, data: { event: 'paid', amount_cents: p.amount_cents } });

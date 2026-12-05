@@ -12,6 +12,7 @@ import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, RouteAlert } from '../components/tools';
 import { t } from '../i18n';
 import { HowLink } from '../components/movehome';
+import { AdSlot } from '../components/ads';
 import { Avatar, Menu, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
 
 type Tab = 'journeys' | 'requests' | 'services';
@@ -59,7 +60,7 @@ export function Move() {
       </div>}
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
         ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
-        : <>{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
+        : <>{tab === 'journeys' && <AdSlot slot="move" city={params.from} />}{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
           {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
     </div></div>
     </main>
@@ -116,6 +117,7 @@ export function JourneyPage() {
             {!owner && j.status === 'open' && <button className="btn mv-btn" onClick={() => guard(() => setOffer(true))}>Book space / make offer</button>}
             {!owner && j.status === 'open' && <button className="btn soft" onClick={() => guard(() => setBundle(true))}>Book several shipments</button>}
             {owner && <Link className="btn soft" to={`/trip-plan/${j.id}`}>Plan this trip</Link>}
+            {owner && ['open'].includes(j.status) && <Link className="btn soft" to={`/ads/new?trip=${j.id}`}><Icon name="bolt" />Promote this trip</Link>}
             {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${j.driver.id}&subject_type=journey&subject_id=${j.id}`))}><Icon name="chat" />Message {d.display_name.split(' ')[0]}</button>}
             {owner && ['open', 'full'].includes(j.status) && <><button className="btn soft" onClick={() => confirm('Mark this journey as departed? New offers will be closed.') && act('/depart')}>Mark departed</button><button className="btn ghost" onClick={() => confirm('Cancel this journey?') && act('', 'DELETE').then(() => nav('/move'))}>Cancel journey</button></>}
           </div>
@@ -237,6 +239,7 @@ export function ServicePage() {
           {!owner && s.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => guard(() => setOffer(true))}>Request a booking</button>}
           {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${s.provider.id}&subject_type=service&subject_id=${s.id}`))}><Icon name="chat" />Message</button>}
           {owner && s.status === 'active' && !s.featured && <BoostButton targetType="transport_service" targetId={s.id} />}
+          {owner && s.status === 'active' && <Link className="btn soft" to={`/ads/new?service=${s.id}`}><Icon name="bolt" />Promote</Link>}
           {owner && <><button className="btn soft" onClick={async () => { try { await api(`/transport/services/${id}`, { method: 'PATCH', body: { status: s.status === 'active' ? 'paused' : 'active' } }); qc.invalidateQueries(); } catch (e) { toast(errMsg(e), 'err'); } }}>{s.status === 'active' ? 'Pause service' : 'Resume service'}</button>
             <button className="btn ghost" onClick={async () => { if (confirm('Remove this service?')) { try { await api(`/transport/services/${id}`, { method: 'DELETE' }); nav('/move?tab=services'); } catch (e) { toast(errMsg(e), 'err'); } } }}>Remove</button></>}
         </div>

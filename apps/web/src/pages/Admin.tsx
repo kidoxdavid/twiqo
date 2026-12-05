@@ -163,6 +163,23 @@ function Boosts() {
     {sel && <Reason title="Cancel boost (no refund)" cta="Cancel boost" onClose={() => setSel(null)} onSubmit={(reason) => act(() => api(`/admin/boosts/${sel.id}/cancel`, { body: { reason, refund: false } }), 'Boost cancelled', ['aboosts'])} />}</>;
 }
 
+// ------------------------------------------------------------------------------------------------ movers' ads (manage.payments)
+function AdReview() {
+  const [st, setSt] = useState('in_review'); const q = useQuery({ queryKey: ['aads', st], queryFn: () => api('/admin/ads', { query: { status: st } }) }); const act = useAct(); const [sel, setSel] = useState<any>(null);
+  const done = (k: string) => ['aads', 'myads'].includes(k);
+  void done;
+  return <><div className="row wrap" role="tablist" aria-label="Ad status">{[['in_review', 'In review'], ['active', 'Running'], ['paused', 'Paused'], ['ended', 'Ended'], ['rejected', 'Rejected']].map(([k, l]) => <button key={k} role="tab" aria-selected={st === k} className={`chip ${st === k ? 'on' : ''}`} onClick={() => setSt(k)}>{l}</button>)}</div>
+    {q.isLoading ? <State kind="loading" /> : !q.data.items.length ? <State kind="empty" title="No ads here" /> : <table className="table"><thead><tr><th>Advertiser</th><th>Ad</th><th>Where and when</th><th>Budget</th><th>Results</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{q.data.items.map((a: any) => <tr key={a.id}>
+      <td>@{a.username}<div className="muted sm">{a.advertiser_completed} deliveries</div></td>
+      <td><b>{a.headline}</b><div className="sm" style={{ maxWidth: 280 }}>{a.body}</div><span className="pill b">{a.kind}</span> <span className="pill">{a.cta}</span></td>
+      <td className="sm">{a.city}, {a.radius_km} km<br />{a.starts_on} to {a.ends_on}<br />{a.audience === 'requesters' ? 'People who posted a request' : 'Everyone nearby'}</td>
+      <td>{cash(a.budget_cents)}<div className="muted sm">spent {cash(a.spent_cents)}</div></td><td className="sm">{a.impressions} views<br />{a.clicks} taps</td>
+      <td><div className="row wrap">{a.status === 'in_review' && <button className="btn sm teal" onClick={() => act(() => api(`/admin/ads/${a.id}/review`, { body: { decision: 'approve' } }), 'Ad approved', ['aads'])}>Approve</button>}
+        {['in_review', 'active', 'paused'].includes(a.status) && <button className="btn sm danger" onClick={() => setSel({ a, d: 'reject' })}>Reject and refund</button>}
+        {a.status === 'active' && <button className="btn sm soft" onClick={() => setSel({ a, d: 'pause' })}>Pause</button>}</div></td></tr>)}</tbody></table>}
+    {sel && <Reason title={sel.d === 'reject' ? 'Reject this ad (the advertiser gets the unspent budget back)' : 'Pause this ad'} cta={sel.d === 'reject' ? 'Reject ad' : 'Pause ad'} onClose={() => setSel(null)} onSubmit={(reason) => act(() => api(`/admin/ads/${sel.a.id}/review`, { body: { decision: sel.d, reason } }), sel.d === 'reject' ? 'Ad rejected' : 'Ad paused', ['aads'])} />}</>;
+}
+
 // ------------------------------------------------------------------------------------------------ marketplace health (view.growth)
 const pc = (v: number | null) => (v === null || v === undefined ? 'no data' : `${Math.round(v * 100)}%`);
 function Health() {
@@ -267,7 +284,7 @@ function System() {
 export function Admin() {
   const { me } = useAuth(); const p = me?.permissions ?? [];
   if (!p.length) return <Navigate to="/" replace />;
-  const tabs: [string, string, boolean][] = [['', 'Overview', p.includes('view.analytics')], ['reports', 'Reports', p.includes('moderate.content')], ['listings', 'Listing review', p.includes('moderate.content')], ['users', 'Users', p.includes('manage.users')], ['appeals', 'Appeals', p.includes('manage.users')], ['categories', 'Categories', p.includes('manage.categories')], ['config', 'Config', p.includes('manage.settings')], ['audit', 'Audit log', p.includes('view.audit')], ['payments', 'Payments', p.includes('manage.payments')], ['disputes', 'Disputes', p.includes('manage.payments')], ['revenue', 'Revenue', p.includes('manage.payments')], ['boosts', 'Boosts', p.includes('manage.payments')], ['growth', 'Growth', p.includes('view.growth')], ['health', 'Marketplace health', p.includes('view.growth')], ['risk', 'Risk', p.includes('moderate.content')], ['documents', 'Documents', p.includes('review.documents')], ['safety', 'Safety', p.includes('review.documents')], ['chargebacks', 'Chargebacks', p.includes('manage.payments')], ['tax', 'Tax', p.includes('manage.payments')], ['system', 'System', p.includes('view.analytics')]];
+  const tabs: [string, string, boolean][] = [['', 'Overview', p.includes('view.analytics')], ['reports', 'Reports', p.includes('moderate.content')], ['listings', 'Listing review', p.includes('moderate.content')], ['users', 'Users', p.includes('manage.users')], ['appeals', 'Appeals', p.includes('manage.users')], ['categories', 'Categories', p.includes('manage.categories')], ['config', 'Config', p.includes('manage.settings')], ['audit', 'Audit log', p.includes('view.audit')], ['payments', 'Payments', p.includes('manage.payments')], ['disputes', 'Disputes', p.includes('manage.payments')], ['revenue', 'Revenue', p.includes('manage.payments')], ['boosts', 'Boosts', p.includes('manage.payments')], ['ads', 'Mover ads', p.includes('manage.payments')], ['growth', 'Growth', p.includes('view.growth')], ['health', 'Marketplace health', p.includes('view.growth')], ['risk', 'Risk', p.includes('moderate.content')], ['documents', 'Documents', p.includes('review.documents')], ['safety', 'Safety', p.includes('review.documents')], ['chargebacks', 'Chargebacks', p.includes('manage.payments')], ['tax', 'Tax', p.includes('manage.payments')], ['system', 'System', p.includes('view.analytics')]];
   const first = tabs.find((t) => t[2])?.[0] ?? '';
   return (
     <main className="main wide"><h1 className="page">Admin</h1>
@@ -276,7 +293,7 @@ export function Admin() {
         <Routes>
           <Route index element={first === '' ? <Overview /> : <Navigate to={`/admin/${first}`} replace />} />
           <Route path="reports" element={<Reports />} /><Route path="listings" element={<Listings />} /><Route path="users" element={<Users />} /><Route path="appeals" element={<Appeals />} />
-          <Route path="growth" element={<Growth />} /><Route path="health" element={<Health />} /><Route path="risk" element={<Risk />} /><Route path="documents" element={<Documents />} /><Route path="safety" element={<Safety />} /><Route path="chargebacks" element={<Chargebacks />} /><Route path="tax" element={<Tax />} /><Route path="system" element={<System />} /><Route path="payments" element={<Payments />} /><Route path="disputes" element={<Disputes />} /><Route path="revenue" element={<Revenue />} /><Route path="boosts" element={<Boosts />} />
+          <Route path="growth" element={<Growth />} /><Route path="health" element={<Health />} /><Route path="risk" element={<Risk />} /><Route path="documents" element={<Documents />} /><Route path="safety" element={<Safety />} /><Route path="chargebacks" element={<Chargebacks />} /><Route path="tax" element={<Tax />} /><Route path="system" element={<System />} /><Route path="payments" element={<Payments />} /><Route path="disputes" element={<Disputes />} /><Route path="revenue" element={<Revenue />} /><Route path="boosts" element={<Boosts />} /><Route path="ads" element={<AdReview />} />
           <Route path="categories" element={<Categories />} /><Route path="config" element={<Config />} /><Route path="audit" element={<Audit />} />
         </Routes>
       </div>

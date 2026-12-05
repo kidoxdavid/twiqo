@@ -43,6 +43,7 @@ export function Drawer({ onClose }: { onClose: () => void }) {
         <L to="/saved" icon="save" label="Saved" />
         <div className="ey mut dgl">More</div>
         {sending ? <L to="/create/request" icon="box" label="Send something" /> : <L to="/driver/go-live" icon="shield" label="Driver checklist" />}
+        <L to="/ads" icon="bolt" label={sending ? "Advertise your move" : "Promote your trips"} />
         <L to="/for-business" icon="bag" label="twiqo for business" />
         <L to="/about" icon="help" label="What is twiqo" />
         <L to="/help" icon="help" label="Help center" />

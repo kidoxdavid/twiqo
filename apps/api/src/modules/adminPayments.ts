@@ -7,7 +7,7 @@ import { requireAuthStaff } from './disputes.js';
 export const adminPayments = Router();
 
 adminPayments.get('/admin/payments', requireAuthStaff(), wrap(async (req, res) => {
-  const q = z.object({ status: z.string().optional(), kind: z.enum(['order', 'booking', 'boost']).optional(), limit: z.coerce.number().int().min(1).max(200).default(50) }).parse(req.query);
+  const q = z.object({ status: z.string().optional(), kind: z.enum(['order', 'booking', 'boost', 'ad']).optional(), limit: z.coerce.number().int().min(1).max(200).default(50) }).parse(req.query);
   const { rows } = await pool.query(
     `SELECT p.id, p.kind, p.status, p.amount_cents, p.fee_cents, p.refunded_cents, p.currency, p.created_at, p.succeeded_at, p.failure_reason, p.provider, p.provider_payment_id,
             pu.username AS payer, eu.username AS payee

@@ -8,6 +8,7 @@ import { State } from '../components/ui';
 import { t, useLocale } from '../i18n';
 import { JourneyCard, RequestCard, ServiceCard } from '../components/transport';
 import { StoryTray } from '../components/stories';
+import { AdSlot } from '../components/ads';
 import { PeopleToFollow } from '../components/growth';
 import { HomeComposer } from '../components/composer';
 import { CategoryRow } from '../components/shell2';
@@ -46,7 +47,7 @@ export function Home() {
         : q.isLoading ? <State kind="loading" />
         : q.isError ? <State kind="error" title={tab === 'nearby' ? 'Where are you?' : undefined} text={(q.error as Error).message} />
         : items.length === 0 ? <State kind="empty" title={tab === 'following' ? 'Your feed is quiet' : tab === 'circles' ? 'No circle posts yet' : 'Nothing here yet'} text={tab === 'following' ? 'Follow people and businesses to see their posts and listings here.' : tab === 'circles' ? 'Join a circle to see its posts here.' : 'Be the first to post something.'} action={<div className="row" style={{ justifyContent: 'center' }}>{tab === 'circles' ? <Link className="btn" to="/circles">Discover circles</Link> : <><Link className="btn" to="/create/post">Create a post</Link><Link className="btn ghost" to="/search">Find people</Link></>}</div>} />
-        : <><div className="feedcols">{items.map((it: any) => it.type === 'post' ? <PostCard key={`p${it.id}`} p={it} onRemoved={() => qc.invalidateQueries({ queryKey: ['feed'] })} /> : it.type === 'journey' ? <div key={`j${it.id}`} style={{ margin: '0 0 12px' }}><JourneyCard j={it} /></div> : it.type === 'transport_request' ? <div key={`r${it.id}`}><RequestCard r={it} /></div> : it.type === 'transport_service' ? <div key={`s${it.id}`}><ServiceCard s={it} /></div> : <FeedListing key={`l${it.id}`} l={it} />)}</div>
+        : <><div className="feedcols"><AdSlot slot="feed" />{items.map((it: any) => it.type === 'post' ? <PostCard key={`p${it.id}`} p={it} onRemoved={() => qc.invalidateQueries({ queryKey: ['feed'] })} /> : it.type === 'journey' ? <div key={`j${it.id}`} style={{ margin: '0 0 12px' }}><JourneyCard j={it} /></div> : it.type === 'transport_request' ? <div key={`r${it.id}`}><RequestCard r={it} /></div> : it.type === 'transport_service' ? <div key={`s${it.id}`}><ServiceCard s={it} /></div> : <FeedListing key={`l${it.id}`} l={it} />)}</div>
           {q.hasNextPage && <div style={{ textAlign: 'center', padding: 16 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : 'Load more'}</button></div>}</>}
       <span hidden>{nav.length}</span>
     </main>

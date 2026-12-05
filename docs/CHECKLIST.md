@@ -162,3 +162,15 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Detail page: listing | 🟡 | Kept its existing two-column layout and buy bar; only rounded corners updated. |
 | Installable app + push | 🟡 | Manifest, service worker and push already existed; theme colour updated to teal. Push needs VAPID keys on the server. |
 | Not built | ⬜ | Real street map and road distances (needs provider decision), SMS, native apps, install-prompt button, sticky bottom action bar on phone for detail pages |
+
+## Movers' ads
+
+| Item | Status | Notes |
+|---|---|---|
+| Create an ad (`/ads/new`) | ✅ | Trip, delivery service or "I'm free this weekend"; headline, text, photo, button; city + radius 10–100 km; everyone nearby or people who posted a request in the last 30 days; budget $5–$1,000 and up to 31 days; live preview and estimate. |
+| Pay and review | ✅ | Prepaid by card (Stripe; fake provider in dev). Same driver checks as posting a trip. Staff approve in Admin → Mover ads before an ad shows. |
+| Serving and charging | ✅ | Always labelled "Sponsored". About $6 per 1,000 views and $0.60 per tap, editable in Admin → Config (`ads.*`). Feed and Move results slots. A person sees the same ad at most once per 30 minutes. |
+| Refund of unspent budget | ✅ | On stop, end date or staff rejection; once only, partial refund through the payment provider. |
+| Manager (`/ads`) | ✅ | Spent, views, taps, pause, resume, stop, remove, duplicate. |
+| Not built | ⬜ | "Messages" metric (only views and taps), Home slot, custom ad notification texts, guests' taps are not counted or charged. |
+| Compact phone layout | ✅ | Tighter spacing, smaller headings and cards on screens under 900px; 44px touch targets and 16px inputs kept. |
