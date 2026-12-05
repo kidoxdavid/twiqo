@@ -709,15 +709,32 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
   .dstats{gap:8px}.dstats>div{padding:9px 11px}.dstats b{font-size:15px}
 }
 @media(max-width:899px){
-  .chips[aria-label="Stories"]{zoom:.82;padding-top:0!important;padding-bottom:0}
+  .chips[aria-label="Stories"]{padding-top:8px!important;padding-bottom:6px;gap:10px!important}
+  .chips[aria-label="Stories"]>*{width:60px!important;display:flex;flex-direction:column;align-items:center}
+  .chips[aria-label="Stories"] .av,.chips[aria-label="Stories"] img{width:48px!important;height:48px!important}
+  .chips[aria-label="Stories"] .sm{font-size:11.5px;line-height:1.25;margin-top:3px!important;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:0;padding:0}
+  .chips[aria-label="Stories"] button.sm{min-height:0;display:block;line-height:1.2}
   .postcard{margin:8px 12px;padding:10px}.postcard .pt small{display:none}.postcard .pf{margin-top:8px}.postcard .pn{margin-top:6px}
   .mvl>p.muted{display:none}.mvl>div:nth-child(3){padding-bottom:4px!important}
   .mvform{display:grid;grid-template-columns:1fr 1fr;column-gap:10px;margin:0 12px 8px}
   .mvform>.row,.mvform>.mvform-wide{grid-column:1/-1}
-  .mvform .mv-btn{align-self:end;min-height:44px}
+  .mvform .mv-btn{grid-column:1/-1;width:100%;min-height:44px}
   .mvactions{padding:0 12px 8px}
 }
 @media(max-width:899px){
   .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 12px 8px;margin:0}.filters::-webkit-scrollbar{display:none}.filters>*{flex:none}
   .mvactions{display:flex!important;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mvactions::-webkit-scrollbar{display:none}.mvactions .btn{flex:none;width:auto;white-space:nowrap;padding:0 14px}
+}
+
+/* Phone space management: nothing may sit under the tab bar or push past its box */
+.nav{background:#FAF9F6!important}
+@media(max-width:899px){
+  .mvform .field,.mvform .input,.adform .field,.adform .input{min-width:0;max-width:100%}
+  input[type=date].input,input[type=datetime-local].input,input[type=time].input{-webkit-appearance:none;appearance:none;min-width:0;width:100%;max-width:100%;display:block;text-align:left}
+  input[type=date].input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@media(max-width:899px){
+  .hscroll{padding-left:16px;padding-right:16px;scroll-padding-left:16px}
+  .mvform .field:has(input[type=date]){grid-column:1/-1}
 }
