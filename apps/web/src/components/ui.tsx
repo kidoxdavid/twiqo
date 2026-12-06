@@ -5,7 +5,7 @@ import { api, ApiError } from '../api';
 import { Icon } from './Icon';
 import { useToast } from './Toast';
 
-export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
+export const errMsg = (e: unknown) => (e instanceof ApiError && e.message ? e.message : 'Something went wrong. Please try again.');
 
 export function Avatar({ user, size = 40 }: { user: { display_name?: string; username?: string; avatar_url?: string | null }; size?: number }) {
   const initial = (user.display_name || user.username || '?').trim()[0]?.toUpperCase();
