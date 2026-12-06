@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { api, auth, makeJourney, makeStaff, makeUser, ymd } from './helpers.js';
 import { pool } from '../src/db/pool.js';
@@ -85,5 +86,21 @@ describe('movers ads', () => {
     await pool.query(`UPDATE ad_campaigns SET starts_on = current_date - 5, ends_on = current_date - 1 WHERE id=$1`, [id]);
     await settleEndedAds();
     const m = await mineOf(owner, id); expect(m.status).toBe('ended'); expect(m.ended_reason).toBe('dates'); expect(m.refunded_cents).toBe(2500);
+  });
+
+  it('carries one short ready video, and refuses long, unfinished, foreign or double-media ones', async () => {
+    const owner = await makeUser('adv1', 'Regina'); const other = await makeUser('adv2', 'Regina'); const viewer = await makeUser('adv3', 'Regina'); const staff = await makeStaff('admin');
+    const mk = async (uid: string, status: string, dur: number | null) => (await pool.query(`INSERT INTO videos(owner_id,provider,provider_video_id,status,duration_s) VALUES ($1,'local',NULL,$2,$3) RETURNING id`, [uid, status, dur])).rows[0].id as string;
+    const ok = await mk(owner.id, 'ready', 18); const long = await mk(owner.id, 'ready', 45); const wait = await mk(owner.id, 'processing', null); const theirs = await mk(other.id, 'ready', 10);
+    const post = (v: string, extra: Record<string, unknown> = {}) => api().post('/api/ads').set(auth(owner)).send(body({ video_id: v, ...extra }));
+    expect((await post(long)).status).toBe(400); expect((await post(wait)).status).toBe(400); expect((await post(theirs)).status).toBe(404);
+    expect((await post(ok, { media_id: crypto.randomUUID() })).status).toBe(400);
+    const r = await post(ok); expect(r.status).toBe(201);
+    await api().post('/api/payments/fake/pay').set(auth(owner)).send({ payment_id: r.body.payment.id });
+    const mine1 = await mineOf(owner, r.body.ad_id); expect(mine1.video.duration_s).toBe(18);
+    await api().post(`/api/admin/ads/${r.body.ad_id}/review`).set(auth(staff)).send({ decision: 'approve' });
+    const s = await api().get('/api/ads/serve').set(auth(viewer)).query({ slot: 'feed' });
+    expect(s.body.ad.id).toBe(r.body.ad_id); expect(s.body.ad.video.duration_s).toBe(18); expect(s.body.ad.image_url).toBeNull();
+    const adm = await api().get('/api/admin/ads').set(auth(staff)).query({ status: 'active' }); expect(adm.body.items.find((x: any) => x.id === r.body.ad_id).video.duration_s).toBe(18);
   });
 });

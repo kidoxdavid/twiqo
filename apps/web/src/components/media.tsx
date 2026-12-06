@@ -67,16 +67,19 @@ export function PollBox({ post }: { post: any }) {
 
 type Phase = 'idle' | 'uploading' | 'processing' | 'ready' | 'rejected';
 /** Upload a video from the device. Works with both providers: direct PUT (local) or resumable TUS straight to Bunny. */
-export function UploadVideo({ onChange }: { onChange: (v: { id: string; phase: Phase } | null) => void }) {
+export function UploadVideo({ onChange, maxSeconds, record }: { onChange: (v: { id: string; phase: Phase; info?: VideoInfo } | null) => void; maxSeconds?: number; record?: boolean }) {
   const [phase, setPhase] = useState<Phase>('idle'); const [pct, setPct] = useState(0); const [err, setErr] = useState<string | null>(null); const [info, setInfo] = useState<VideoInfo | null>(null);
-  const input = useRef<HTMLInputElement>(null); const alive = useRef(true);
+  const input = useRef<HTMLInputElement>(null); const cam = useRef<HTMLInputElement>(null); const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const set = (p: Phase, id?: string) => { setPhase(p); onChange(id ? { id, phase: p } : null); };
+  const set = (p: Phase, id?: string, v?: VideoInfo) => { setPhase(p); onChange(id ? { id, phase: p, info: v } : null); };
 
   async function poll(id: string) {
     for (let i = 0; i < 240 && alive.current; i++) {
       const v: VideoInfo = await api(`/videos/${id}`); setInfo(v);
-      if (v.status === 'ready') return set('ready', id);
+      if (v.status === 'ready') {
+        if (maxSeconds && v.duration_s !== null && v.duration_s > maxSeconds + 0.5) { setErr(`That video is ${Math.round(v.duration_s)} seconds. The limit here is ${maxSeconds} seconds.`); onChange(null); return setPhase('rejected'); }
+        return set('ready', id, v);
+      }
       if (['rejected', 'failed'].includes(v.status)) { setErr(v.error ?? 'We could not process that video'); onChange(null); return setPhase('rejected'); }
       await new Promise((r) => setTimeout(r, 1500));
     }
@@ -109,9 +112,13 @@ export function UploadVideo({ onChange }: { onChange: (v: { id: string; phase: P
   return (
     <div className="col" style={{ gap: 10 }}>
       <input ref={input} type="file" accept="video/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      {phase === 'idle' || phase === 'rejected' ? <button type="button" className="btn soft" onClick={() => input.current?.click()} style={{ padding: 28, borderStyle: 'dashed' }}><Icon name="film" />Choose a video from your device</button> : null}
+      <input ref={cam} type="file" accept="video/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      {phase === 'idle' || phase === 'rejected' ? (record
+        ? <div className="row wrap"><button type="button" className="btn soft" style={{ flex: 1, minHeight: 56, borderStyle: 'dashed' }} onClick={() => cam.current?.click()}><Icon name="film" />Record</button><button type="button" className="btn soft" style={{ flex: 1, minHeight: 56, borderStyle: 'dashed' }} onClick={() => input.current?.click()}><Icon name="film" />Choose from library</button></div>
+        : <button type="button" className="btn soft" onClick={() => input.current?.click()} style={{ padding: 28, borderStyle: 'dashed' }}><Icon name="film" />Choose a video from your device</button>) : null}
       {phase === 'uploading' && <div><div className="row sm"><b>Uploading…</b><span className="sp" />{pct}%</div><div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden', marginTop: 6 }}><i style={{ display: 'block', height: '100%', width: `${pct}%`, background: 'var(--blue)', transition: 'width .2s' }} /></div></div>}
       {phase === 'processing' && <div className="card pad row" role="status"><span className="skel" style={{ width: 22, height: 22, borderRadius: '50%' }} /><div><b>Optimising your video…</b><div className="muted sm">You can post now. It appears in feeds as soon as it is ready.</div></div></div>}
+      {phase === 'ready' && info && info.duration_s !== null && <div className="muted sm">Video {Math.floor(info.duration_s / 60)}:{String(Math.round(info.duration_s % 60)).padStart(2, '0')}</div>}
       {phase === 'ready' && info && <div style={{ maxWidth: 220, aspectRatio: '9/16', borderRadius: 18, overflow: 'hidden' }}><VideoPlayer video={info} controls fit="contain" /></div>}
       {phase === 'ready' && <button type="button" className="btn soft sm" style={{ alignSelf: 'flex-start' }} onClick={() => { setPhase('idle'); setInfo(null); onChange(null); }}>Choose a different video</button>}
       {err && <div className="err" role="alert">{err}</div>}

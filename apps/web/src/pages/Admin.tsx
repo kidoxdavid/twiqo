@@ -1,3 +1,4 @@
+import { VideoPlayer } from '../components/media';
 import { useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -171,7 +172,7 @@ function AdReview() {
   return <><div className="row wrap" role="tablist" aria-label="Ad status">{[['in_review', 'In review'], ['active', 'Running'], ['paused', 'Paused'], ['ended', 'Ended'], ['rejected', 'Rejected']].map(([k, l]) => <button key={k} role="tab" aria-selected={st === k} className={`chip ${st === k ? 'on' : ''}`} onClick={() => setSt(k)}>{l}</button>)}</div>
     {q.isLoading ? <State kind="loading" /> : !q.data.items.length ? <State kind="empty" title="No ads here" /> : <table className="table"><thead><tr><th>Advertiser</th><th>Ad</th><th>Where and when</th><th>Budget</th><th>Results</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{q.data.items.map((a: any) => <tr key={a.id}>
       <td>@{a.username}<div className="muted sm">{a.advertiser_completed} deliveries</div></td>
-      <td><b>{a.headline}</b><div className="sm" style={{ maxWidth: 280 }}>{a.body}</div><span className="pill b">{a.kind}</span> <span className="pill">{a.cta}</span></td>
+      <td><b>{a.headline}</b><div className="sm" style={{ maxWidth: 280 }}>{a.body}</div><span className="pill b">{a.kind}</span> <span className="pill">{a.cta}</span> <span className="pill">{a.video ? `Video ${Math.floor((a.video.duration_s ?? 0) / 60)}:${String(Math.round((a.video.duration_s ?? 0) % 60)).padStart(2, '0')}` : 'Photo or none'}</span>{a.video && <div style={{ maxWidth: 280, aspectRatio: '16/9', borderRadius: 12, overflow: 'hidden', marginTop: 6 }}><VideoPlayer video={{ id: 'ad', status: 'ready', duration_s: a.video.duration_s, width: null, height: null, urls: a.video.urls }} controls fit="contain" muted={false} loop={false} /></div>}</td>
       <td className="sm">{a.city}, {a.radius_km} km<br />{a.starts_on} to {a.ends_on}<br />{a.audience === 'requesters' ? 'People who posted a request' : 'Everyone nearby'}</td>
       <td>{cash(a.budget_cents)}<div className="muted sm">spent {cash(a.spent_cents)}</div></td><td className="sm">{a.impressions} views<br />{a.clicks} taps</td>
       <td><div className="row wrap">{a.status === 'in_review' && <button className="btn sm teal" onClick={() => act(() => api(`/admin/ads/${a.id}/review`, { body: { decision: 'approve' } }), 'Ad approved', ['aads'])}>Approve</button>}

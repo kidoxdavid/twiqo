@@ -14,6 +14,7 @@ import { assertDriverAllowed } from './trust.js';
 import { assertOwnsMedia } from './content.js';
 import { paymentView, refundPayment } from './payments.js';
 import { requireAuthStaff } from './disputes.js';
+import { videoUrls } from '../lib/video.js';
 
 /**
  * Movers' ads. A mover (driver, delivery company or individual with a truck) prepays a budget, picks an area and dates, staff review the ad,
@@ -42,7 +43,7 @@ ads.get('/ads/estimate', requireAuth, wrap(async (req, res) => {
 
 const createSchema = z.object({
   kind: z.enum(['trip', 'service', 'availability']), journey_id: uuid.optional(), service_id: uuid.optional(),
-  headline: z.string().trim().min(3).max(60), body: z.string().trim().max(300).default(''), media_id: uuid.optional(), cta: z.enum(['message', 'view']).default('message'),
+  headline: z.string().trim().min(3).max(60), body: z.string().trim().max(300).default(''), media_id: uuid.optional(), video_id: uuid.optional(), cta: z.enum(['message', 'view']).default('message'),
   city: z.string().trim().min(2).max(80), radius_km: z.number().int().min(10).max(100).default(40), audience: z.enum(['nearby', 'requesters']).default('nearby'),
   budget_cents: z.number().int().min(100), starts_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), ends_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
@@ -60,6 +61,7 @@ ads.post('/ads', requireAuth, wrap(async (req, res) => {
   if (days > r.max_days) throw badRequest(`An ad can run for at most ${r.max_days} days`);
   if (b.kind === 'trip' && !b.journey_id) throw badRequest('Choose the trip to promote');
   if (b.kind === 'service' && !b.service_id) throw badRequest('Choose the service to promote');
+  if (b.media_id && b.video_id) throw badRequest('An ad can have a photo or a video, not both');
   await checkText(b.headline); await checkText(b.body);
   await assertDriverAllowed(me);   // the same checks as posting a trip
   const place = await requirePlace(b.city);
@@ -67,10 +69,18 @@ ads.post('/ads', requireAuth, wrap(async (req, res) => {
     if (b.kind === 'trip') { const j = (await c.query(`SELECT driver_id, status FROM journeys WHERE id=$1`, [b.journey_id])).rows[0]; if (!j || j.driver_id !== me) throw notFound('Trip'); if (!['open', 'full'].includes(j.status)) throw conflict('Only trips that have not left can be advertised'); }
     if (b.kind === 'service') { const s = (await c.query(`SELECT provider_id, status FROM transport_services WHERE id=$1`, [b.service_id])).rows[0]; if (!s || s.provider_id !== me) throw notFound('Service'); if (s.status !== 'active') throw conflict('Only active services can be advertised'); }
     if (b.media_id) await assertOwnsMedia(c, me, [b.media_id]);
+    if (b.video_id) {
+      const v = (await c.query(`SELECT owner_id, status, duration_s, bytes FROM videos WHERE id=$1`, [b.video_id])).rows[0];
+      if (!v || v.owner_id !== me) throw notFound('Video');
+      if (v.status !== 'ready') throw badRequest('Wait until your video has finished processing');
+      const maxS = await num('ads.video_max_seconds', 30); const maxMb = await num('ads.video_max_mb', 100);
+      if (v.duration_s === null || Number(v.duration_s) > maxS + 0.5) throw badRequest(`Ad videos can be at most ${maxS} seconds long`);
+      if (v.bytes && Number(v.bytes) > maxMb * 1024 * 1024) throw badRequest(`Ad videos must be under ${maxMb} MB`);
+    }
     const ad = (await c.query(
-      `INSERT INTO ad_campaigns(owner_id,kind,journey_id,service_id,headline,body,image_media_id,cta,city,province,area,radius_km,audience,budget_cents,starts_on,ends_on)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,ST_SetSRID(ST_MakePoint($11,$12),4326)::geography,$13,$14,$15,$16,$17) RETURNING id`,
-      [me, b.kind, b.journey_id ?? null, b.service_id ?? null, b.headline, b.body, b.media_id ?? null, b.cta, place.city, place.province, place.lng, place.lat, b.radius_km, b.audience, b.budget_cents, b.starts_on, b.ends_on])).rows[0];
+      `INSERT INTO ad_campaigns(owner_id,kind,journey_id,service_id,headline,body,image_media_id,video_id,cta,city,province,area,radius_km,audience,budget_cents,starts_on,ends_on)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$18,$8,$9,$10,ST_SetSRID(ST_MakePoint($11,$12),4326)::geography,$13,$14,$15,$16,$17) RETURNING id`,
+      [me, b.kind, b.journey_id ?? null, b.service_id ?? null, b.headline, b.body, b.media_id ?? null, b.cta, place.city, place.province, place.lng, place.lat, b.radius_km, b.audience, b.budget_cents, b.starts_on, b.ends_on, b.video_id ?? null])).rows[0];
     const p = (await c.query(`INSERT INTO payments(kind,ad_id,payer_id,amount_cents,fee_cents,fee_scope,provider,description) VALUES ('ad',$1,$2,$3,$3,'ad',$4,$5) RETURNING *`, [ad.id, me, b.budget_cents, prov.name, `twiqo ad budget (${days} day${days === 1 ? '' : 's'})`])).rows[0];
     return { adId: ad.id as string, payment: p };
   });
@@ -86,6 +96,15 @@ ads.post('/ads', requireAuth, wrap(async (req, res) => {
   res.status(201).json({ ad_id: made.adId, payment: await paymentView(payment.id, me), client_secret: clientSecret, publishable_key: prov.publishableKey(), provider: prov.name });
 }));
 
+/** The playable video of ads, keyed by ad id (only videos that are ready). */
+async function adVideos(rows: any[]): Promise<Map<string, { urls: any; duration_s: number | null }>> {
+  const ids = rows.filter((r) => r.video_id).map((r) => r.video_id);
+  const out = new Map<string, { urls: any; duration_s: number | null }>(); if (!ids.length) return out;
+  const vs = (await pool.query(`SELECT id, provider, provider_video_id, duration_s FROM videos WHERE id = ANY($1::uuid[]) AND status='ready'`, [ids])).rows;
+  for (const r of rows) { const v = vs.find((x) => x.id === r.video_id); if (v) out.set(r.id, { urls: videoUrls({ id: v.id, provider: v.provider, provider_video_id: v.provider_video_id }), duration_s: v.duration_s === null ? null : Number(v.duration_s) }); }
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------- the advertiser's own ads
 const mine = (r: any) => ({
   id: r.id, kind: r.kind, headline: r.headline, body: r.body, cta: r.cta, status: r.status, city: r.city, radius_km: r.radius_km, audience: r.audience, starts_on: r.starts_on, ends_on: r.ends_on,
@@ -96,7 +115,8 @@ const mine = (r: any) => ({
 ads.get('/ads', requireAuth, wrap(async (req, res) => {
   await settleEndedAds();
   const { rows } = await pool.query(`SELECT a.*, (SELECT id FROM payments p WHERE p.ad_id=a.id ORDER BY p.created_at DESC LIMIT 1) AS payment_id FROM ad_campaigns a WHERE a.owner_id=$1 AND a.status <> 'canceled' ORDER BY a.created_at DESC LIMIT 100`, [req.user!.id]);
-  const items = rows.map(mine);
+  const vids = await adVideos(rows);
+  const items = rows.map((r) => ({ ...mine(r), video: vids.get(r.id) ?? null }));
   const live = items.filter((i) => ['active', 'paused', 'ended', 'in_review'].includes(i.status));
   res.json({ items, totals: { spent_cents: live.reduce((n, i) => n + i.spent_cents, 0), budget_cents: live.reduce((n, i) => n + i.budget_cents, 0), impressions: live.reduce((n, i) => n + i.impressions, 0), clicks: live.reduce((n, i) => n + i.clicks, 0) } });
 }));
@@ -144,6 +164,7 @@ ads.get('/ads/serve', optionalAuth, wrap(async (req, res) => {
   const { rows } = await pool.query(
     `SELECT a.* FROM ad_campaigns a JOIN users ou ON ou.id=a.owner_id AND ou.status='active'
      WHERE a.status='active' AND a.starts_on <= current_date AND a.ends_on >= current_date AND a.spent_cents < a.budget_cents
+       AND (a.video_id IS NULL OR EXISTS (SELECT 1 FROM videos vv WHERE vv.id=a.video_id AND vv.status='ready'))
        AND a.owner_id <> coalesce($1::uuid, '00000000-0000-0000-0000-000000000000')
        AND NOT EXISTS (SELECT 1 FROM blocks bl WHERE (bl.blocker_id=$1::uuid AND bl.blocked_id=a.owner_id) OR (bl.blocker_id=a.owner_id AND bl.blocked_id=$1::uuid))
        AND ST_DWithin(a.area, ST_SetSRID(ST_MakePoint($2,$3),4326)::geography, a.radius_km * 1000)
@@ -165,10 +186,11 @@ ads.get('/ads/serve', optionalAuth, wrap(async (req, res) => {
        (SELECT count(*) FROM bookings bk WHERE bk.transporter_id=u.id AND bk.status='completed')::int AS completed
      FROM users u JOIN user_profiles pr ON pr.user_id=u.id WHERE u.id=$1`, [a.owner_id])).rows[0];
   const img = a.image_media_id ? (await pool.query(`SELECT storage_key AS key FROM media_assets WHERE id=$1`, [a.image_media_id])).rows[0] : null;
+  const vid = (await adVideos([a])).get(a.id) ?? null;
   const to = a.kind === 'trip' ? `/j/${a.journey_id}` : a.kind === 'service' ? `/s/${a.service_id}` : `/u/${o.username}`;
   res.json({ ad: {
     id: a.id, slot: q.slot, kind: a.kind, headline: a.headline, body: a.body, cta: a.cta, city: a.city, radius_km: a.radius_km,
-    image_url: img ? mediaUrl(img.key) : null, to, message_to: `/messages/new?to=${o.id}${a.kind === 'trip' ? `&subject_type=journey&subject_id=${a.journey_id}` : a.kind === 'service' ? `&subject_type=service&subject_id=${a.service_id}` : ''}`,
+    image_url: img ? mediaUrl(img.key) : null, video: vid, to, message_to: `/messages/new?to=${o.id}${a.kind === 'trip' ? `&subject_type=journey&subject_id=${a.journey_id}` : a.kind === 'service' ? `&subject_type=service&subject_id=${a.service_id}` : ''}`,
     advertiser: { id: o.id, username: o.username, display_name: o.display_name, avatar_url: o.avatar_key ? thumbUrl(o.avatar_key) : null, verified: o.verification_level === 'identity', rating_avg: o.rating_avg === null ? null : Number(o.rating_avg), completed: o.completed },
   } });
 }));
@@ -222,7 +244,8 @@ ads.get('/admin/ads', requireAuthStaff(), wrap(async (req, res) => {
     `SELECT a.*, u.username, pr.display_name, (SELECT count(*)::int FROM bookings bk WHERE bk.transporter_id=a.owner_id AND bk.status='completed') AS completed
      FROM ad_campaigns a JOIN users u ON u.id=a.owner_id JOIN user_profiles pr ON pr.user_id=a.owner_id WHERE a.status NOT IN ('pending_payment','canceled') AND ($1::text IS NULL OR a.status=$1)
      ORDER BY (a.status='in_review') DESC, a.created_at DESC LIMIT 100`, [status ?? null]);
-  res.json({ items: rows.map((r) => ({ ...mine(r), username: r.username, display_name: r.display_name, advertiser_completed: r.completed })) });
+  const vids = await adVideos(rows);
+  res.json({ items: rows.map((r) => ({ ...mine(r), video: vids.get(r.id) ?? null, username: r.username, display_name: r.display_name, advertiser_completed: r.completed })) });
 }));
 ads.post('/admin/ads/:id/review', requireAuthStaff(), wrap(async (req, res) => {
   const id = uuid.parse(req.params.id); const b = z.object({ decision: z.enum(['approve', 'reject', 'pause']), reason: z.string().trim().min(3).max(300).optional() }).parse(req.body);

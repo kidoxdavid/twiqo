@@ -6,6 +6,7 @@ import { useToast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { AdCard } from '../components/ads';
 import { CityInput, fmtDate } from '../components/transport';
+import { UploadVideo } from '../components/media';
 import { ImageUploader, Modal, State, cash, errMsg, type Uploaded } from '../components/ui';
 import { useAuth } from '../auth';
 
@@ -59,7 +60,7 @@ export function NewAd() {
   const copy = (loc.state as any)?.copy;
   const [kind, setKind] = useState<'trip' | 'service' | 'availability'>(copy?.kind ?? (sp.get('trip') ? 'trip' : sp.get('service') ? 'service' : 'availability'));
   const [journeyId, setJourneyId] = useState(sp.get('trip') ?? copy?.journey_id ?? ''); const [serviceId, setServiceId] = useState(sp.get('service') ?? copy?.service_id ?? '');
-  const [headline, setHeadline] = useState(copy?.headline ?? ''); const [body, setBody] = useState(copy?.body ?? ''); const [photo, setPhoto] = useState<Uploaded[]>([]); const [cta, setCta] = useState<'message' | 'view'>(copy?.cta ?? 'message');
+  const [headline, setHeadline] = useState(copy?.headline ?? ''); const [body, setBody] = useState(copy?.body ?? ''); const [photo, setPhoto] = useState<Uploaded[]>([]); const [mt, setMt] = useState<'photo' | 'video'>('photo'); const [vid, setVid] = useState<{ id: string; phase: string; info?: any } | null>(null); const [cta, setCta] = useState<'message' | 'view'>(copy?.cta ?? 'message');
   const [city, setCity] = useState(copy?.city ?? me?.city ?? ''); const [radius, setRadius] = useState(copy?.radius_km ?? 40); const [audience, setAudience] = useState<'nearby' | 'requesters'>(copy?.audience ?? 'nearby');
   const [budget, setBudget] = useState(copy ? String(copy.budget_cents / 100) : '25'); const [from, setFrom] = useState(ymd(0)); const [to, setTo] = useState(ymd(2));
   const [busy, setBusy] = useState(false); const [pay, setPay] = useState<any>(null);
@@ -75,12 +76,14 @@ export function NewAd() {
   useEffect(() => { if (kind === 'trip' && !journeyId && tripList[0]) setJourneyId(tripList[0].id); }, [kind, tripList.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (kind === 'service' && !serviceId && svcList[0]) setServiceId(svcList[0].id); }, [kind, svcList.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (kind === 'trip' && !headline) { const j = tripList.find((x) => x.id === journeyId); if (j) setHeadline(`${j.origin.city} to ${j.destination.city}`.slice(0, 60)); } }, [journeyId, tripList.length]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const preview = useMemo(() => ({ id: 'preview', kind, headline: headline || 'Your headline appears here', body, cta, city: city || 'Your city', radius_km: radius, image_url: photo[0]?.url ?? null, to: '#', message_to: '#',
-    advertiser: { display_name: me?.display_name ?? 'You', avatar_url: (me as any)?.avatar_url ?? null, verified: (me as any)?.verification_level === 'identity', rating_avg: null, completed: 0 } }), [kind, headline, body, cta, city, radius, photo, me]);
+  const preview = useMemo(() => ({ id: 'preview', kind, headline: headline || 'Your headline appears here', body, cta, city: city || 'Your city', radius_km: radius, image_url: mt === 'photo' ? photo[0]?.url ?? null : null, video: mt === 'video' && vid?.phase === 'ready' && vid.info?.urls ? { urls: vid.info.urls, duration_s: vid.info.duration_s } : null, to: '#', message_to: '#',
+    advertiser: { display_name: me?.display_name ?? 'You', avatar_url: (me as any)?.avatar_url ?? null, verified: (me as any)?.verification_level === 'identity', rating_avg: null, completed: 0 } }), [kind, headline, body, cta, city, radius, photo, mt, vid, me]);
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true);
+    e.preventDefault();
+    if (mt === 'video' && vid && vid.phase !== 'ready') { toast('Wait until your video has finished processing', 'err'); return; }
+    setBusy(true);
     try {
-      const res = await api('/ads', { body: { kind, journey_id: kind === 'trip' ? journeyId : undefined, service_id: kind === 'service' ? serviceId : undefined, headline: headline.trim(), body: body.trim(), media_id: photo[0]?.id, cta, city: city.trim(), radius_km: radius, audience, budget_cents: cents, starts_on: from, ends_on: to } });
+      const res = await api('/ads', { body: { kind, journey_id: kind === 'trip' ? journeyId : undefined, service_id: kind === 'service' ? serviceId : undefined, headline: headline.trim(), body: body.trim(), media_id: mt === 'photo' ? photo[0]?.id : undefined, video_id: mt === 'video' && vid?.phase === 'ready' ? vid.id : undefined, cta, city: city.trim(), radius_km: radius, audience, budget_cents: cents, starts_on: from, ends_on: to } });
       qc.invalidateQueries({ queryKey: ['myads'] }); setPay(res);
     } catch (er) { toast(errMsg(er), 'err'); } finally { setBusy(false); }
   }
@@ -97,7 +100,9 @@ export function NewAd() {
       <h2 className="adstep"><i>2</i>Your ad</h2>
       <div className="field"><label htmlFor="adh">Headline</label><input id="adh" className="input" value={headline} onChange={(e) => setHeadline(e.target.value)} maxLength={60} minLength={3} required placeholder="Pickup truck free this Saturday" /></div>
       <div className="field"><label htmlFor="adb">Text</label><textarea id="adb" className="input" value={body} onChange={(e) => setBody(e.target.value)} maxLength={300} rows={3} placeholder="What you can carry, where, and your price." /></div>
-      <div className="row wrap" style={{ alignItems: 'flex-start' }}><div className="field" style={{ flex: 1, minWidth: 200 }}><label>Photo (optional)</label><ImageUploader value={photo} onChange={setPhoto} max={1} /></div>
+      <div className="row wrap" style={{ alignItems: 'flex-start' }}><div className="field" style={{ flex: 1, minWidth: 200 }}><label>Picture or video (optional)</label>
+          <div className="admedia" role="radiogroup" aria-label="Picture or video">{(['photo', 'video'] as const).map((k) => <button type="button" key={k} role="radio" aria-checked={mt === k} className={`chip ${mt === k ? 'on' : ''}`} onClick={() => setMt(k)}>{k === 'photo' ? 'Photo' : 'Video'}</button>)}</div>
+          {mt === 'photo' ? <ImageUploader value={photo} onChange={setPhoto} max={1} /> : <><UploadVideo record maxSeconds={30} onChange={setVid} /><div className="muted sm">Up to 30 seconds and 100 MB. Plays muted in the feed.</div></>}</div>
         <div className="field" style={{ flex: 1, minWidth: 160 }}><label htmlFor="adc">Button</label><select id="adc" className="input" value={cta} onChange={(e) => setCta(e.target.value as any)}><option value="message">Message me</option><option value="view">See details</option></select></div></div>
       <h2 className="adstep"><i>3</i>Who should see it?</h2>
       <div className="row wrap"><div style={{ flex: 1, minWidth: 180 }}><CityInput id="adcity" label="Around" value={city} onChange={setCity} required /></div>

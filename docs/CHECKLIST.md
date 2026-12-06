@@ -174,6 +174,7 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Manager (`/ads`) | ✅ | Spent, views, taps, pause, resume, stop, remove, duplicate. |
 | Not built | ⬜ | "Messages" metric (only views and taps), Home slot, custom ad notification texts, guests' taps are not counted or charged. |
 | Compact phone layout | ✅ | Tighter spacing, smaller headings and cards on screens under 900px; 44px touch targets and 16px inputs kept. |
+| Video ads (one clip up to 30 s / 100 MB instead of a photo; muted autoplay on screen, sound button, reduce-motion shows a play button; staff can play it in review) | Done, tested | Same price and counting as photo ads. Limits are settings `ads.video_max_seconds` / `ads.video_max_mb`. |
 
 ## Drivers who keep senders posted
 
