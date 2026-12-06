@@ -757,3 +757,33 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
 .advsound,.advplay{position:absolute;right:10px;bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
 .advplay{inset:0;right:0;bottom:0;border-radius:0;background:rgba(0,0,0,.25)}.advplay svg{width:44px;height:44px}
 .admedia{display:flex;gap:8px;margin-bottom:8px}
+
+/* ===== Phone density pass: smaller-looking pills, search boxes and fields. Main buttons and fields stay 44px; pills and chips are 36px with 8px gaps ===== */
+@media(max-width:899px){
+  .chip,.tab,a.pill,button.pill{min-height:36px}
+  .chip{padding:5px 13px;font-size:13px}.tab{padding:5px 14px;font-size:13px}
+  .chips{gap:6px;padding-bottom:8px}
+  .mvpage .seg .tab{min-height:38px}
+  a.pill,button.pill{padding:3px 10px}
+  .btn.sm{min-height:36px;padding:5px 12px}
+  .searchbox{min-height:42px;padding:4px 12px;border-radius:14px}.searchbox input{min-height:34px}
+  .input,select.input,textarea.input{min-height:44px;padding:9px 13px;border-radius:12px}textarea.input{min-height:84px}
+  .upl .tile{width:72px;height:72px}.composer .upl .tile{width:44px;height:44px}
+  .field{margin-bottom:10px}.field>label{margin-bottom:4px}
+  .locchip{min-height:36px}.howlink,.mvpage .howlink{min-height:36px}
+}
+@media(max-width:899px){
+  .table{display:block;overflow:visible;font-size:13.5px}
+  .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .table tbody,.table tr,.table td{display:block}
+  .table tr{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:0 0 8px}
+  .table td{padding:4px 0;border:0;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;text-align:right;word-break:break-word}
+  .table td::before{content:attr(data-label);flex:none;font-size:11.5px;font-weight:600;color:var(--ink2);text-align:left;max-width:38%;padding-top:2px}
+  .table td[data-label=""]::before,.table td:empty{display:none}.table td:empty{padding:0}
+  .table td>*{text-align:left}.table td:first-child{justify-content:flex-start;text-align:left;font-size:14px}.table td:first-child::before{display:none}
+  .table td .row.wrap{justify-content:flex-end}
+}
+@media(max-width:899px){
+  .table td:first-child{display:block}.table td[data-label=""]{justify-content:flex-end}
+  .table td .btn,.table td button{min-height:36px;padding:5px 14px}
+}

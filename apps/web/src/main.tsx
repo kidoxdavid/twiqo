@@ -27,3 +27,12 @@ window.addEventListener('vite:preloadError', (e) => { if (reloadOnceForNewVersio
 
 // Offline page, asset cache and web push. Skipped in dev so hot reload isn't cached.
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
+
+// Tables become stacked cards on phones: copy each column heading onto its cells so the cards can show it as a small label.
+function labelTables() {
+  document.querySelectorAll<HTMLTableElement>('table.table').forEach((t) => {
+    const heads = [...t.querySelectorAll('thead th')].map((h) => (h.textContent ?? '').trim());
+    t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', (heads[i] ?? '') === 'Actions' ? '' : heads[i] ?? ''); }));
+  });
+}
+new MutationObserver(labelTables).observe(document.body, { childList: true, subtree: true });
