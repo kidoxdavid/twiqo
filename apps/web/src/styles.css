@@ -790,3 +790,16 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
 
 small{font-size:12px}
 @media(max-width:899px){.hq,.greet2 .hq,.bizhero .hq,.helphero h1{font-size:26px}}
+
+/* Driver ticket on Home */
+.tkt{position:relative;margin:12px 16px;border-radius:22px;background:linear-gradient(120deg,#0F766E 0%,#12A59A 45%,#2563EB 100%);color:#fff;overflow:hidden;box-shadow:0 6px 16px rgba(15,118,110,.28)}
+.tkn{position:absolute;top:93px;width:22px;height:22px;border-radius:50%;background:#fff}.tkn.l{left:-11px}.tkn.r{right:-11px}
+.tkt form{padding:10px 12px 0}.tkk{font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.9}.tkq{font-size:18px;font-weight:800;letter-spacing:-.4px;margin:2px 0 6px;line-height:1.15}
+.tkcs{display:flex;align-items:center;gap:6px}.tkt-ic{flex:none;display:flex}.tkt-ic svg{width:22px;height:22px;stroke:#fff}
+.tkc{flex:1;min-width:0;background:rgba(255,255,255,.16);border:1.5px dashed rgba(255,255,255,.6);border-radius:12px;padding:4px 10px;min-height:44px;display:flex;flex-direction:column;justify-content:center}.tkc:focus-within{background:rgba(255,255,255,.26);border-style:solid}
+.tkc label{font-size:11px;letter-spacing:.14em;font-weight:800;opacity:.9;line-height:1}.tkc input{background:none;border:0;outline:0;color:#fff;font-size:16px;font-weight:700;min-width:0;width:100%;padding:0;min-height:22px}.tkc input::placeholder{color:rgba(255,255,255,.8);font-weight:600}
+.tkperf{border-top:2px dashed rgba(255,255,255,.55);margin:8px -12px 0}
+.tkstub{display:flex;align-items:center;gap:10px;padding:6px 0 8px;font-size:13px;line-height:1.3}.tkstub span{flex:1;opacity:.95}.tkstub a{color:#fff;text-decoration:underline;font-weight:700;white-space:nowrap}
+.tkgo{background:#fff;color:#0F766E;font-weight:800;border-radius:12px;min-height:44px;padding:0 16px;font-size:14px;white-space:nowrap}
+.tkcity{display:block;width:100%;height:44px}
+@media(min-width:900px){.tkt{margin:0;flex:0 1 520px}}

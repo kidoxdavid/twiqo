@@ -87,8 +87,8 @@ export function CreateRequest() {
 }
 
 export function CreateJourney() {
-  const { me } = useAuth();
-  const [f, setF] = useState({ from: me?.city ?? '', to: '', depart: '', arrive: '', vehicle: 'pickup_truck', kg: '', m3: '', len: '', wid: '', hei: '', price: '', ptype: 'negotiable', instant: false, detour: '20', loading: false, pref: '', dpref: '', desc: '' });
+  const { me } = useAuth(); const [jsp] = useSearchParams();
+  const [f, setF] = useState({ from: jsp.get('from') ?? me?.city ?? '', to: jsp.get('to') ?? '', depart: '', arrive: '', vehicle: 'pickup_truck', kg: '', m3: '', len: '', wid: '', hei: '', price: '', ptype: 'negotiable', instant: false, detour: '20', loading: false, pref: '', dpref: '', desc: '' });
   const [via, setVia] = useState<string[]>([]); const [restr, setRestr] = useState<string[]>([]);
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   const s = useSubmit('/transport/journeys', (r) => `/j/${r.id}`);

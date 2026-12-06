@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from './Icon';
 
@@ -38,6 +40,43 @@ export function HomeComposer({ guest }: { guest?: boolean }) {
         <button className="postbtn">Post</button>
       </form>
       <div className="pn">Free to post. <Link to="/about">How it works</Link></div>
+    </section>
+  );
+}
+
+
+/** A city box that suggests places as you type. */
+function CityBox({ id, label, value, onChange, placeholder }: { id: string; label: string; value: string; onChange: (v: string) => void; placeholder: string }) {
+  const q = useQuery({ queryKey: ['places', value], queryFn: () => api('/places', { query: { q: value } }), enabled: value.trim().length >= 2, staleTime: 300_000 });
+  return <div className="tkc"><label htmlFor={id}>{label}</label><input id={id} list={`${id}-dl`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" />
+    <datalist id={`${id}-dl`}>{q.data?.items.map((p: any) => <option key={`${p.city}${p.province}`} value={p.city}>{p.city}, {p.province}</option>)}</datalist></div>;
+}
+
+/** For drivers: a trip ticket. Cities typed here carry over to the trip form. */
+export function DriverTicket() {
+  const nav = useNavigate(); const { me } = useAuth();
+  const [from, setFrom] = useState(me?.city ?? ''); const [to, setTo] = useState('');
+  const go = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const q = new URLSearchParams(); if (from.trim()) q.set('from', from.trim()); if (to.trim()) q.set('to', to.trim());
+    nav(`/create/journey${q.toString() ? `?${q}` : ''}`);
+  };
+  return (
+    <section className="tkt" aria-labelledby="tkh">
+      <span className="tkn l" aria-hidden="true" /><span className="tkn r" aria-hidden="true" />
+      <form onSubmit={go}>
+        <div className="tkk">TWIQO TRIP · FREE TO POST</div>
+        <h2 id="tkh" className="tkq">Where are you headed?</h2>
+        <div className="tkcs"><CityBox id="tkf" label="FROM" value={from} onChange={setFrom} placeholder="Your city" /><span className="tkt-ic" aria-hidden="true"><Icon name="truck" /></span><CityBox id="tkt" label="TO" value={to} onChange={setTo} placeholder="Where?" /></div>
+        <div className="tkperf" aria-hidden="true" />
+        <div className="tkstub"><span>Carry things on your way. <Link to="/about">How it works</Link></span><button className="tkgo">Post a trip</button></div>
+      </form>
+      <svg className="tkcity" viewBox="0 0 358 56" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <g fill="rgba(255,255,255,.14)"><rect x="40" y="18" width="26" height="38" /><rect x="132" y="12" width="22" height="44" /><rect x="214" y="20" width="28" height="36" /><rect x="290" y="14" width="24" height="42" /><path d="M168 56V30l10-8 10 8v26z" /></g>
+        <g fill="rgba(255,255,255,.30)"><path d="M4 56V36l11-9 11 9v20z" /><rect x="30" y="22" width="22" height="34" /><rect x="38" y="16" width="6" height="6" /><path d="M58 56V30h10V18h14v12h8v26z" /><rect x="102" y="26" width="20" height="30" /><path d="M98 26h28l-4-6h-20z" /><path d="M130 56V24l10-14 10 14v32z" /><rect x="139" y="2" width="2" height="9" /><rect x="158" y="30" width="26" height="26" /><path d="M158 30l13-9 13 9z" /><rect x="190" y="14" width="24" height="42" /><rect x="198" y="8" width="8" height="6" /><path d="M220 56V34h8l6-10 6 10h8v22z" /><rect x="258" y="20" width="26" height="36" /><rect x="288" y="32" width="30" height="24" /><path d="M286 32h34l-3-5h-28z" /><path d="M322 56V28l9-8 9 8v28z" /><path d="M342 56V34l8-6 8 6v22z" /></g>
+        <g fill="rgba(255,255,255,.75)">{[[32,26,3,3,6,8],[62,34,3,2,8,9],[104,30,2,3,8,8],[193,20,3,4,6,8],[260,24,3,4,8,8],[292,38,4,1,7,8]].flatMap(([x,y,c,r,gx,gy]) => Array.from({ length: c * r }, (_, i) => <rect key={`${x}-${i}`} x={x + (i % c) * gx} y={y + Math.floor(i / c) * gy} width="3" height="4" rx=".6" />))}</g>
+        <g fill="rgba(11,59,54,.35)"><circle cx="86" cy="50" r="5" /><rect x="85" y="50" width="2" height="6" /><circle cx="246" cy="51" r="4" /><rect x="245" y="51" width="2" height="5" /></g>
+      </svg>
     </section>
   );
 }
