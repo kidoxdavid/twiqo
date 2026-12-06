@@ -66,17 +66,16 @@ export function DriverTicket() {
     <section className="tkt" aria-labelledby="tkh">
       <span className="tkn l" aria-hidden="true" /><span className="tkn r" aria-hidden="true" />
       <form onSubmit={go}>
-        <div className="tkk">TWIQO TRIP · FREE TO POST</div>
-        <h2 id="tkh" className="tkq">Where are you headed?</h2>
+        <div className="tkhd"><h2 id="tkh" className="tkq">Where are you headed?</h2><span className="tkfree">FREE</span></div>
         <div className="tkcs"><CityBox id="tkf" label="FROM" value={from} onChange={setFrom} placeholder="Your city" /><span className="tkt-ic" aria-hidden="true"><Icon name="truck" /></span><CityBox id="tkt" label="TO" value={to} onChange={setTo} placeholder="Where?" /></div>
         <div className="tkperf" aria-hidden="true" />
         <div className="tkstub"><span>Carry things on your way. <Link to="/about">How it works</Link></span><button className="tkgo">Post a trip</button></div>
       </form>
       <svg className="tkcity" viewBox="0 0 358 56" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-        <g fill="rgba(255,255,255,.14)"><rect x="40" y="18" width="26" height="38" /><rect x="132" y="12" width="22" height="44" /><rect x="214" y="20" width="28" height="36" /><rect x="290" y="14" width="24" height="42" /><path d="M168 56V30l10-8 10 8v26z" /></g>
-        <g fill="rgba(255,255,255,.30)"><path d="M4 56V36l11-9 11 9v20z" /><rect x="30" y="22" width="22" height="34" /><rect x="38" y="16" width="6" height="6" /><path d="M58 56V30h10V18h14v12h8v26z" /><rect x="102" y="26" width="20" height="30" /><path d="M98 26h28l-4-6h-20z" /><path d="M130 56V24l10-14 10 14v32z" /><rect x="139" y="2" width="2" height="9" /><rect x="158" y="30" width="26" height="26" /><path d="M158 30l13-9 13 9z" /><rect x="190" y="14" width="24" height="42" /><rect x="198" y="8" width="8" height="6" /><path d="M220 56V34h8l6-10 6 10h8v22z" /><rect x="258" y="20" width="26" height="36" /><rect x="288" y="32" width="30" height="24" /><path d="M286 32h34l-3-5h-28z" /><path d="M322 56V28l9-8 9 8v28z" /><path d="M342 56V34l8-6 8 6v22z" /></g>
-        <g fill="rgba(255,255,255,.75)">{[[32,26,3,3,6,8],[62,34,3,2,8,9],[104,30,2,3,8,8],[193,20,3,4,6,8],[260,24,3,4,8,8],[292,38,4,1,7,8]].flatMap(([x,y,c,r,gx,gy]) => Array.from({ length: c * r }, (_, i) => <rect key={`${x}-${i}`} x={x + (i % c) * gx} y={y + Math.floor(i / c) * gy} width="3" height="4" rx=".6" />))}</g>
-        <g fill="rgba(11,59,54,.35)"><circle cx="86" cy="50" r="5" /><rect x="85" y="50" width="2" height="6" /><circle cx="246" cy="51" r="4" /><rect x="245" y="51" width="2" height="5" /></g>
+        <g className="sk1"><rect x="40" y="18" width="26" height="38" /><rect x="132" y="12" width="22" height="44" /><rect x="214" y="20" width="28" height="36" /><rect x="290" y="14" width="24" height="42" /><path d="M168 56V30l10-8 10 8v26z" /></g>
+        <g className="sk2"><path d="M4 56V36l11-9 11 9v20z" /><rect x="30" y="22" width="22" height="34" /><rect x="38" y="16" width="6" height="6" /><path d="M58 56V30h10V18h14v12h8v26z" /><rect x="102" y="26" width="20" height="30" /><path d="M98 26h28l-4-6h-20z" /><path d="M130 56V24l10-14 10 14v32z" /><rect x="139" y="2" width="2" height="9" /><rect x="158" y="30" width="26" height="26" /><path d="M158 30l13-9 13 9z" /><rect x="190" y="14" width="24" height="42" /><rect x="198" y="8" width="8" height="6" /><path d="M220 56V34h8l6-10 6 10h8v22z" /><rect x="258" y="20" width="26" height="36" /><rect x="288" y="32" width="30" height="24" /><path d="M286 32h34l-3-5h-28z" /><path d="M322 56V28l9-8 9 8v28z" /><path d="M342 56V34l8-6 8 6v22z" /></g>
+        <g className="sk3">{[[32,26,3,3,6,8],[62,34,3,2,8,9],[104,30,2,3,8,8],[193,20,3,4,6,8],[260,24,3,4,8,8],[292,38,4,1,7,8]].flatMap(([x,y,c,r,gx,gy]) => Array.from({ length: c * r }, (_, i) => <rect key={`${x}-${i}`} x={x + (i % c) * gx} y={y + Math.floor(i / c) * gy} width="3" height="4" rx=".6" />))}</g>
+        <g className="sk4"><circle cx="86" cy="50" r="5" /><rect x="85" y="50" width="2" height="6" /><circle cx="246" cy="51" r="4" /><rect x="245" y="51" width="2" height="5" /></g>
       </svg>
     </section>
   );
@@ -99,21 +98,23 @@ export function SenderLetter() {
   return (
     <section className="air" aria-labelledby="airh">
       <form onSubmit={go}>
+        <h2 id="airh" className="sr-only">Send something: air mail, free to post</h2>
         <div className="airin">
           <div className="airaddr">
-            <h2 id="airh" className="airttl">AIR MAIL · FREE TO POST</h2>
             <div className="airln"><label htmlFor="airi">ITEM</label><input id="airi" value={item} onChange={(e) => setItem(e.target.value)} placeholder="Sofa, tires, boxes…" maxLength={300} autoComplete="off" /></div>
             <div className="airln"><label htmlFor="airt">TO</label><input id="airt" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Where?" maxLength={120} autoComplete="off" /></div>
           </div>
-          <svg className="airstamp" viewBox="-6 -6 74 86" aria-hidden="true" focusable="false">
-            <defs><mask id="stmask"><rect x="-6" y="-6" width="74" height="86" fill="#fff" /><g fill="#000">{perf(62, 74)}</g></mask></defs>
-            <rect x="0" y="0" width="62" height="74" fill="#fff" mask="url(#stmask)" /><rect x="6" y="6" width="50" height="62" fill="#0F766E" />
-            <g transform="translate(18,18) scale(1.1)" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 2l10 5v10l-10 5-10-5V7z" /><path d="M2 7l10 5 10-5M12 12v10" /></g>
-            <text x="31" y="64" textAnchor="middle" fontSize="7" fontWeight="800" fill="#fff" letterSpacing=".8">FREE</text>
-          </svg>
-          <span className="airpm" aria-hidden="true"><span>TWIQO</span><span>POSTED</span><span>★</span></span>
+          <div className="airrt">
+            <svg className="airstamp" viewBox="-6 -6 74 86" aria-hidden="true" focusable="false">
+              <defs><mask id="stmask"><rect x="-6" y="-6" width="74" height="86" fill="#fff" /><g fill="#000">{perf(62, 74)}</g></mask></defs>
+              <rect x="0" y="0" width="62" height="74" fill="#fff" mask="url(#stmask)" /><rect x="6" y="6" width="50" height="62" fill="#0F766E" />
+              <g transform="translate(18,16) scale(1.1)" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 2l10 5v10l-10 5-10-5V7z" /><path d="M2 7l10 5 10-5M12 12v10" /></g>
+              <text x="31" y="63" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff" letterSpacing=".6">FREE</text>
+            </svg>
+            <button className="airsend">Send it</button>
+          </div>
+          <span className="airpm" aria-hidden="true"><span>TWIQO</span><span>POSTED</span></span>
         </div>
-        <button className="airsend">Send it</button>
       </form>
     </section>
   );
