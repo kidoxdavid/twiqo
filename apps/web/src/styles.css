@@ -849,3 +849,10 @@ small{font-size:12px}
 .rmpin.a i{background:#0F766E}.rmpin.b i{background:#2563EB}
 .rmpin b{order:1;background:#fff;border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700;color:#14213D;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
 .maplibregl-ctrl-group button{width:36px;height:36px}
+.rmhome{margin:0 16px}
+.rmcity{display:flex;align-items:center;gap:3px;flex-wrap:nowrap}
+.rmcity b{background:rgba(255,255,255,.92);border-radius:6px;padding:1px 5px;font-size:12px;font-weight:700;color:#14213D;white-space:nowrap}
+.rmc{min-width:36px;height:36px;border-radius:50%;border:3px solid #fff;color:#fff;font-weight:800;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.rmc.d{background:#0F766E}.rmc.r{background:#2563EB}
+.rmleg{position:absolute;left:10px;bottom:22px;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;color:#44506a;z-index:2;display:flex;gap:6px;align-items:center}
+.rmleg i{width:9px;height:9px;border-radius:50%;display:inline-block}.rmleg i.d{background:#0F766E}.rmleg i.r{background:#2563EB;margin-left:4px}

@@ -78,3 +78,49 @@ export function RealMap({ points, height = 200, circle = false, showKm = true }:
     </div>
   );
 }
+
+export interface CityCount { city: string; lat: number; lng: number; drivers: number; requests: number }
+
+/** Small Home map: numbered circles per city (drivers leaving = teal, open requests = blue). City level only. Hidden until real tiles exist. */
+export function HomeMap({ cities, onPick, height = 190 }: { cities: CityCount[]; onPick: (c: CityCount, kind: 'drivers' | 'requests') => void; height?: number }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [ok, setOk] = useState<boolean | null>(null);
+  const pick = useRef(onPick); pick.current = onPick;
+  useEffect(() => { let on = true; haveTiles().then((v) => on && setOk(v)); return () => { on = false; }; }, []);
+  const key = cities.map((c) => `${c.city}${c.drivers}/${c.requests}`).join('|');
+  useEffect(() => {
+    if (!ok || !el.current || !cities.length) return;
+    let map: import('maplibre-gl').Map | undefined, dead = false;
+    (async () => {
+      const [maplibregl, { Protocol }, { layers, namedFlavor }] = await Promise.all([import('maplibre-gl'), import('pmtiles'), import('@protomaps/basemaps'), import('maplibre-gl/dist/maplibre-gl.css')]);
+      if (dead || !el.current) return;
+      maplibregl.addProtocol('pmtiles', new Protocol().tile);
+      const base = layers('protomaps', namedFlavor('light'), { lang: 'en' }).filter((l) => l.type !== 'symbol');
+      const m = map = new maplibregl.Map({
+        container: el.current, attributionControl: { compact: true },
+        style: { version: 8, sources: { protomaps: { type: 'vector', url: `pmtiles://${location.origin}${TILES}`, attribution: '© <a href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' } }, layers: base },
+        cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      } as any);
+      const bounds = new maplibregl.LngLatBounds();
+      for (const c of cities) {
+        bounds.extend([c.lng, c.lat]);
+        const n = document.createElement('div'); n.className = 'rmcity';
+        const name = c.city.replace(/</g, '&lt;');
+        n.innerHTML = `${c.drivers ? `<button type="button" class="rmc d" aria-label="${c.drivers} drivers leaving ${name}">${c.drivers}</button>` : ''}${c.requests ? `<button type="button" class="rmc r" aria-label="${c.requests} open requests in ${name}">${c.requests}</button>` : ''}<b>${name}</b>`;
+        n.querySelector('.d')?.addEventListener('click', () => pick.current(c, 'drivers'));
+        n.querySelector('.r')?.addEventListener('click', () => pick.current(c, 'requests'));
+        new maplibregl.Marker({ element: n, anchor: 'center' }).setLngLat([c.lng, c.lat]).addTo(m);
+      }
+      if (cities.length > 1) m.fitBounds(bounds, { padding: 50, duration: 0, maxZoom: 9 }); else m.jumpTo({ center: [cities[0].lng, cities[0].lat], zoom: 8 });
+    })().catch(() => setOk(false));
+    return () => { dead = true; map?.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ok, key]);
+  if (!ok || !cities.length) return null;
+  return (
+    <div className="rmwrap rmhome" style={{ height }}>
+      <div ref={el} className="rmmap" role="group" aria-label="Map of drivers and requests by city" />
+      <span className="rmleg"><i className="d" />drivers leaving <i className="r" />open requests</span>
+    </div>
+  );
+}
