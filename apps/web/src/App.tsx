@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getAccessToken } from './api';
@@ -130,10 +131,10 @@ function Private({ children }: { children: React.ReactNode }) {
 }
 
 export function App() {
-  const { loading } = useAuth();
+  const { loading } = useAuth(); const here = useLocation();
   if (loading) return <div className="state" style={{ paddingTop: 120 }}><Ticks w={64} /></div>;
   return (
-    <Suspense fallback={<div className="state" style={{ paddingTop: 120 }}><Ticks w={64} /></div>}>
+    <ErrorBoundary key={here.pathname}><Suspense fallback={<div className="state" style={{ paddingTop: 120 }}><Ticks w={64} /></div>}>
     <Routes>
       <Route path="/login" element={<AuthPage />} />
       <Route path="/welcome" element={<Private><Welcome /></Private>} />
@@ -203,6 +204,6 @@ export function App() {
         </Shell></ModeProvider>
       } />
     </Routes>
-    </Suspense>
+    </Suspense></ErrorBoundary>
   );
 }

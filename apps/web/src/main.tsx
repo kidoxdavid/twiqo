@@ -11,6 +11,7 @@ import './styles.css';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './components/Toast';
 import { App } from './App';
+import { reloadOnceForNewVersion } from './components/ErrorBoundary';
 import { LocaleProvider } from './i18n';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 15_000 } } });
@@ -20,6 +21,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={qc}><BrowserRouter><ToastProvider><AuthProvider><LocaleProvider><App /></LocaleProvider></AuthProvider></ToastProvider></BrowserRouter></QueryClientProvider>
   </React.StrictMode>,
 );
+
+// A new version was published while this page was open: vite could not load a page file, so reload once.
+window.addEventListener('vite:preloadError', (e) => { if (reloadOnceForNewVersion('dynamically imported module')) e.preventDefault(); });
 
 // Offline page, asset cache and web push. Skipped in dev so hot reload isn't cached.
 if ('serviceWorker' in navigator && import.meta.env.PROD) window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => undefined); });
