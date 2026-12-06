@@ -98,7 +98,7 @@ export function JourneyPage() {
     <main className="main dtlpage"><div className="dtlback"><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
       <div className="dtl">
         <div className="dtl-top col">
-          <div className="dtlmap"><RealMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
+          <div className="dtlmap"><RealMap points={pts} height={200} km={j.distance_km} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
           <div className="row" style={{ gap: 14 }}><span className="ringav"><Avatar user={d} size={50} /></span>
             <div style={{ flex: 1, minWidth: 0 }}><div className="row wrap" style={{ gap: 8 }}><span className={`pill ${j.status === 'open' ? 't' : 'a'}`}>{j.status}</span><span className="pill b">{VEHICLES[j.vehicle_type]}</span>{d.verification_level === 'identity' && <span className="pill t">ID checked</span>}</div>
               <h1 className="dtlh">{j.origin.city} → {j.destination.city}</h1>

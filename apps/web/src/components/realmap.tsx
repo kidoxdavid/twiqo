@@ -23,7 +23,7 @@ export function roadKm(points: MapPoint[]) {
 }
 
 /** Real street map from our own tile file (no outside map company). City-level pins only; exact addresses are never plotted. */
-export function RealMap({ points, height = 200, circle = false, showKm = true }: { points: MapPoint[]; height?: number; circle?: boolean; showKm?: boolean }) {
+export function RealMap({ points, height = 200, circle = false, showKm = true, km: kmIn }: { points: MapPoint[]; height?: number; circle?: boolean; showKm?: boolean; km?: number }) {
   const el = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState<boolean | null>(null);
   useEffect(() => { let on = true; haveTiles().then((v) => on && setOk(v)); return () => { on = false; }; }, []);
@@ -32,12 +32,10 @@ export function RealMap({ points, height = 200, circle = false, showKm = true }:
     if (!ok || !el.current) return;
     let map: import('maplibre-gl').Map | undefined, dead = false;
     (async () => {
-      const [maplibregl, { Protocol }, { layers, namedFlavor }] = await Promise.all([import('maplibre-gl'), import('pmtiles'), import('@protomaps/basemaps'), import('maplibre-gl/dist/maplibre-gl.css')]);
+      const { mapLib } = await import('./maplibre-loader'); const { maplibregl, baseLayers } = mapLib();
       if (dead || !el.current) return;
-      const proto = new Protocol();
-      maplibregl.addProtocol('pmtiles', proto.tile);
       // Place names are drawn by us as pins, so the base map needs no fonts or sprites.
-      const base = layers('protomaps', namedFlavor('light'), { lang: 'en' }).filter((l) => l.type !== 'symbol');
+      const base = baseLayers();
       const m = map = new maplibregl.Map({
         container: el.current, attributionControl: { compact: true },
         style: { version: 8, sources: { protomaps: { type: 'vector', url: `pmtiles://${location.origin}${TILES}`, attribution: '© <a href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' } }, layers: base },
@@ -62,14 +60,14 @@ export function RealMap({ points, height = 200, circle = false, showKm = true }:
           m.addLayer({ id: 'area', type: 'circle', source: 'area', paint: { 'circle-radius': 38, 'circle-color': '#2563EB', 'circle-opacity': 0.12, 'circle-stroke-color': '#2563EB', 'circle-stroke-width': 1.5 } });
         }
       });
-      if (points.length > 1) m.fitBounds(bounds, { padding: 44, duration: 0, maxZoom: 12 });
+      if (points.length > 1) m.fitBounds(bounds, { padding: { top: 56, bottom: 64, left: 60, right: 64 }, duration: 0, maxZoom: 12 });
       else m.jumpTo({ center: [points[0].lng, points[0].lat], zoom: 9 });
     })().catch(() => setOk(false));
     return () => { dead = true; map?.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ok, key, circle]);
   if (ok === false) return <RouteMap points={points} height={height} />;
-  const km = points.length > 1 ? roadKm(points) : 0;
+  const km = kmIn ?? (points.length > 1 ? roadKm(points) : 0);
   return (
     <div className="rmwrap" style={{ height }}>
       <div ref={el} className="rmmap" role="img" aria-label={`Map from ${points[0]?.label} to ${points[points.length - 1]?.label}`} />
@@ -92,10 +90,9 @@ export function HomeMap({ cities, onPick, height = 190 }: { cities: CityCount[];
     if (!ok || !el.current || !cities.length) return;
     let map: import('maplibre-gl').Map | undefined, dead = false;
     (async () => {
-      const [maplibregl, { Protocol }, { layers, namedFlavor }] = await Promise.all([import('maplibre-gl'), import('pmtiles'), import('@protomaps/basemaps'), import('maplibre-gl/dist/maplibre-gl.css')]);
+      const { mapLib } = await import('./maplibre-loader'); const { maplibregl, baseLayers } = mapLib();
       if (dead || !el.current) return;
-      maplibregl.addProtocol('pmtiles', new Protocol().tile);
-      const base = layers('protomaps', namedFlavor('light'), { lang: 'en' }).filter((l) => l.type !== 'symbol');
+      const base = baseLayers();
       const m = map = new maplibregl.Map({
         container: el.current, attributionControl: { compact: true },
         style: { version: 8, sources: { protomaps: { type: 'vector', url: `pmtiles://${location.origin}${TILES}`, attribution: '© <a href="https://openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors' } }, layers: base },
