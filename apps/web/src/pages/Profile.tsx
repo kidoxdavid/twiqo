@@ -8,7 +8,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { FeedListing, ListingCard, PostCard, useRequireAuth } from '../components/cards';
 import { useToast } from '../components/Toast';
-import { Avatar, ImageUploader, Menu, ReportDialog, State, Verified, ago, errMsg, type Uploaded } from '../components/ui';
+import { Avatar, ImageUploader, Menu, ReportDialog, State, UpdateHabitCard, Verified, ago, errMsg, type Uploaded } from '../components/ui';
 import { JourneyCard, ServiceCard, RequestCard, Stars } from '../components/transport';
 
 export function Profile() {
@@ -35,6 +35,7 @@ export function Profile() {
           {!self && me && <Menu items={[{ label: u.viewer.blocked ? 'Unblock' : 'Block', onClick: async () => { try { await api(`/blocks/${u.id}`, { method: u.viewer.blocked ? 'DELETE' : 'POST' }); toast(u.viewer.blocked ? 'Unblocked' : 'Blocked'); refresh(); if (!u.viewer.blocked) nav('/'); } catch (e) { toast(errMsg(e), 'err'); } } }, { label: 'Report', onClick: () => setReport(true) }]} />}
         </div>
         {u.bio && <p style={{ margin: '10px 0', lineHeight: 1.5 }}>{u.bio}</p>}
+        {u.driver_updates && u.driver_updates.delivered > 0 && <UpdateHabitCard d={u.driver_updates} />}
         <div className="stats">
           <div className="stat"><b>{u.counts.followers ?? '—'}</b><span>Followers</span></div><div className="stat"><b>{u.counts.following}</b><span>Following</span></div>
           <div className="stat"><b>{u.counts.posts}</b><span>Posts</span></div><div className="stat"><b>{u.counts.listings}</b><span>Listings</span></div>

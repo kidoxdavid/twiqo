@@ -1,4 +1,5 @@
 import { assertDriverAllowed, isTrustedDriver } from './trust.js';
+import { keepsPostedIdsSql } from '../lib/updates.js';
 import { queueSearchMatch } from './notifications.js';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -277,7 +278,8 @@ transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {
   if (q.max_price_cents !== undefined) where.push(`j.price_cents <= ${add(q.max_price_cents)}`);
   if (q.verified) where.push(`EXISTS (SELECT 1 FROM user_profiles vp WHERE vp.user_id=j.driver_id AND vp.identity_verified_at IS NOT NULL)`);
   if (q.insured) where.push(`EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id=j.driver_id AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date)`);
-  const order = { departure: 'j.departure_at, j.id', price: 'j.price_cents, j.id', newest: 'j.created_at DESC, j.id' }[q.sort]; const o = off(q.cursor);
+  const kp = `(j.driver_id IN (${await keepsPostedIdsSql()})) DESC`;   // tie-breaker only: same day or same price, drivers who keep senders posted first
+  const order = { departure: `date_trunc('day', j.departure_at), ${kp}, j.departure_at, j.id`, price: `j.price_cents, ${kp}, j.id`, newest: 'j.created_at DESC, j.id' }[q.sort]; const o = off(q.cursor);
   const { rows } = await pool.query(`SELECT j.id FROM journeys j WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ${q.limit + 1} OFFSET ${o}`, p);
   const ids = rows.slice(0, q.limit).map((r) => r.id); const map = await hydrateJourneys(ids, viewer);
   res.json({ items: ids.map((i) => map.get(i)), next_cursor: nextCursor(rows.length > q.limit, o, q.limit) });

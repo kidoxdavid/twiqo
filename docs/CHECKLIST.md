@@ -174,3 +174,14 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Manager (`/ads`) | ✅ | Spent, views, taps, pause, resume, stop, remove, duplicate. |
 | Not built | ⬜ | "Messages" metric (only views and taps), Home slot, custom ad notification texts, guests' taps are not counted or charged. |
 | Compact phone layout | ✅ | Tighter spacing, smaller headings and cards on screens under 900px; 44px touch targets and 16px inputs kept. |
+
+## Drivers who keep senders posted
+
+| Item | Status | Notes |
+|---|---|---|
+| "Keeps you posted" badge | ✅ | Computed on demand from real activity: at least 3 completed deliveries in 90 days and at least 2 driver posts (start, note or photo) on 80% of them. Shown on trip cards, service cards, the drivers directory and profiles. Thresholds are editable in Admin → Config (`updates.*`). |
+| Ranking tie-breaker | ✅ | Same price (price sort) or same day (departure sort): badge holders first. Never ahead of a cheaper or sooner trip. Drivers directory sorts by completed deliveries, then badge. |
+| Sender question | ✅ | "Did X keep you updated?" (Yes / Some / No) on the sender's review of the driver; feeds a 1–5 communication score shown once there are 3 answers. |
+| Reminders | ✅ | Push (and in-app) after 45 min without a driver post during a live delivery; at most 2 per delivery, 90 min apart, not between 22:00 and 07:00 (`updates.timezone`, default Toronto). Drivers can turn them off in Settings → Notifications. Email is off by default. |
+| Booking page for the driver | ✅ | "Keep <name> posted" box with one-tap notes when updates are stale; update counter. |
+| Known limits | 🟡 | Quiet hours use one time zone for everyone (Canada spans several). The score is aggregated only; individual answers are never shown. |

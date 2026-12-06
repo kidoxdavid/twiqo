@@ -1,6 +1,7 @@
 import { pool } from '../db/pool.js';
 import { mediaUrl, thumbUrl } from './views.js';
 import { videoUrls } from './video.js';
+import { updateHabits } from './updates.js';
 
 const av = (k: string | null) => (k ? thumbUrl(k) : null);
 
@@ -165,6 +166,8 @@ export async function hydrateJourneys(ids: string[], viewer: string | null) {
       proof: { route_completed: r.route_completed, insured: !!r.insured, you_follow: !!r.you_follow },
     });
   }
+  const habits = await updateHabits(rows.map((r) => r.driver_id));
+  for (const r of rows) { const v = out.get(r.id); if (v) v.driver = { ...v.driver, keeps_posted: !!habits.get(r.driver_id)?.keeps_posted }; }
   return out;
 }
 
@@ -188,5 +191,6 @@ export async function hydrateServices(ids: string[], viewer: string | null) {
     });
   }
   await markFeatured(out, 'transport_service');
+  { const habits = await updateHabits(rows.map((r) => r.provider_id)); for (const r of rows) { const v = out.get(r.id); if (v) v.provider = { ...v.provider, keeps_posted: !!habits.get(r.provider_id)?.keeps_posted }; } }
   return out;
 }

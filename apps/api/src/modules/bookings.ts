@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { bookingUpdateState } from '../lib/updates.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { PoolClient } from 'pg';
@@ -60,8 +61,9 @@ export async function bookingView(id: string, me: string) {
   if (b.status === 'completed' && !mine) actions.push('review');
   if (isShipper && b.payment_status === 'unpaid' && !['cancelled', 'completed'].includes(b.status)) actions.push('pay');
   const openDispute = (await pool.query(`SELECT id FROM disputes WHERE booking_id=$1 AND status='open'`, [id])).rows[0];
+  const upd = await bookingUpdateState(id, b.transporter_id);
   return {
-    id: b.id, status: b.status, payment_status: b.payment_status, dispute_id: openDispute?.id ?? null, agreed_cents: b.agreed_cents, currency: b.currency, created_at: b.created_at, my_role: isShipper ? 'shipper' : 'transporter',
+    id: b.id, status: b.status, payment_status: b.payment_status, dispute_id: openDispute?.id ?? null, updates: { count: upd.count, last_at: upd.last_at, stale: upd.stale }, agreed_cents: b.agreed_cents, currency: b.currency, created_at: b.created_at, my_role: isShipper ? 'shipper' : 'transporter',
     shipper: who(b, 's'), transporter: who(b, 't'), counterparty: isShipper ? who(b, 't') : who(b, 's'),
     shipment: { request_id: b.request_id, title: b.r_title, category: b.item_category, quantity: b.r_qty, weight_kg: Number(b.weight_kg), fragile: b.fragile, special_handling: b.special_handling,
       from: { city: b.origin_city, province: b.origin_province, area: b.pickup_area }, to: { city: b.dest_city, province: b.dest_province, area: b.delivery_area },
@@ -297,7 +299,7 @@ bookings.post('/orders/:id/cancel', requireAuth, wrap(async (req, res) => {
 }));
 
 // ------------------------------------------------------------------------------------------ reviews
-const reviewBody = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().trim().max(1000).optional() });
+const reviewBody = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().trim().max(1000).optional(), kept_updated: z.enum(['yes', 'some', 'no']).optional() });
 async function addReview(kind: 'booking' | 'order', id: string, me: string, b: z.infer<typeof reviewBody>) {
   await checkText(b.comment);
   await tx(async (c) => {
@@ -311,8 +313,10 @@ async function addReview(kind: 'booking' | 'order', id: string, me: string, b: z
       if (o.status !== 'completed') throw conflict('You can review once the order is complete');
       reviewee = me === o.buyer_id ? o.seller_id : o.buyer_id; role = me === o.buyer_id ? 'seller' : 'buyer';
     }
-    await c.query(`INSERT INTO reviews(booking_id,order_id,reviewer_id,reviewee_id,role,rating,comment) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [kind === 'booking' ? id : null, kind === 'order' ? id : null, me, reviewee, role, b.rating, b.comment ?? null])
+    // "Did the driver keep you updated?" is only asked of the sender about the transporter.
+    const kept = kind === 'booking' && role === 'transporter' ? b.kept_updated ?? null : null;
+    await c.query(`INSERT INTO reviews(booking_id,order_id,reviewer_id,reviewee_id,role,rating,comment,kept_updated) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [kind === 'booking' ? id : null, kind === 'order' ? id : null, me, reviewee, role, b.rating, b.comment ?? null, kept])
       .catch((e) => { if (e.code === '23505') throw conflict('You already reviewed this'); throw e; });
     // Blind reviews: neither side can see the other's until both have reviewed, or the reveal window passes (housekeeping).
     const both = (await c.query(`SELECT count(*)::int n FROM reviews WHERE ${kind === 'booking' ? 'booking_id' : 'order_id'}=$1 AND status='active'`, [id])).rows[0].n >= 2;

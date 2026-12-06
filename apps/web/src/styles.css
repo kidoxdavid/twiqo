@@ -745,3 +745,7 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
 .composer .upl .tile.pick{min-width:44px;min-height:44px;width:44px;height:44px}
 .composer .upl{gap:6px;flex-wrap:nowrap}
 @media(max-width:899px){.thread{height:calc(100dvh - 214px - env(safe-area-inset-bottom))}}
+.kp{display:inline-flex;align-items:center;gap:4px;background:#E6F6F4;color:#0F766E;font-weight:700;font-size:11.5px;line-height:1;padding:4px 9px;border-radius:99px;vertical-align:middle;white-space:nowrap}
+.kpbar{height:8px;border-radius:9px;background:#E1E8F5;margin-top:8px;overflow:hidden}.kpbar i{display:block;height:100%;background:#0F766E;border-radius:9px}
+.nudge{border-color:#13B9B0!important;background:#F1FBF9!important}
+.quick{display:flex;flex-wrap:wrap;gap:8px}.quick button{border:1.5px solid #D5DCEC;background:#fff;border-radius:99px;padding:0 14px;min-height:44px;font-weight:600;font-size:14px}.quick button.on{background:var(--navy);color:#fff;border-color:var(--navy)}

@@ -26,6 +26,7 @@ export const NOTIFICATION_TYPES: { type: string; label: string }[] = [
   { type: 'price_drop', label: 'Price drops on items I saved' },
   { type: 'safety_alert', label: 'Safety alerts from people I am moving with' },
   { type: 'document_review', label: 'Driver document reviews' },
+  { type: 'update_reminder', label: 'Reminders to post a delivery update' },
 ];
 
 /** Create a notification unless the recipient turned that type off or the pair is blocked. Returns true if stored. */

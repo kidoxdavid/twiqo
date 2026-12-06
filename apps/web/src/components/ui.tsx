@@ -12,6 +12,15 @@ export function Avatar({ user, size = 40 }: { user: { display_name?: string; use
   return <div className="av" style={{ width: size, height: size, fontSize: size * 0.4 }}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" /> : initial}</div>;
 }
 export const Verified = () => <Icon name="shield" className="vf" />;
+/** Earned from real activity: most recent deliveries had the driver posting updates. Never shown for a lapsed habit. */
+export const KeepsPosted = () => <span className="kp" title="This driver posted updates on most of their recent deliveries"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l5 5 11-11" /></svg>Keeps you posted</span>;
+export function UpdateHabitCard({ d }: { d: { keeps_posted: boolean; delivered: number; with_updates: number; comm_score: number | null } }) {
+  const pct = d.delivered ? Math.round((d.with_updates / d.delivered) * 100) : 0;
+  return <div className="card pad" style={{ margin: '0 0 10px' }}>
+    {d.keeps_posted ? <KeepsPosted /> : <b style={{ fontSize: 14 }}>Updates on deliveries</b>}
+    <div className="muted sm" style={{ marginTop: 8 }}>Posted updates on <b style={{ color: 'var(--ink)' }}>{d.with_updates} of {d.delivered}</b> recent deliveries.{d.comm_score !== null && <> Senders rated communication <b style={{ color: 'var(--ink)' }}>{d.comm_score}</b>.</>}</div>
+    <div className="kpbar" role="img" aria-label={`${pct} percent of recent deliveries had updates`}><i style={{ width: `${pct}%` }} /></div></div>;
+}
 
 export function State({ kind, title, text, action, h1 }: { kind: 'loading' | 'empty' | 'error'; title?: string; text?: string; action?: ReactNode; h1?: boolean }) {
   if (kind === 'loading') return <div className="col" style={{ padding: 16 }} aria-busy="true"><div className="skel" style={{ height: 120 }} /><div className="skel" style={{ height: 120 }} /><div className="skel" style={{ height: 120 }} /></div>;

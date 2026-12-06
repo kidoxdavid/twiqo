@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../components/Icon';
 import { RouteLine, fmtDate } from '../components/transport';
-import { Avatar, State, Verified, money } from '../components/ui';
+import { Avatar, KeepsPosted, State, Verified, money } from '../components/ui';
 import { CATEGORIES } from '../components/transport';
 
 /** Open requests for drivers: what people need moved, how many offers it already has, and how soon. */
@@ -66,7 +66,7 @@ export function DriversPage() {
           : items.length === 0 ? <State kind="empty" title="No drivers with a trip coming up" text="Post what you need moved and drivers will find you." action={<Link className="btn" to="/create/request">Post a request</Link>} />
           : items.map((d) => (
             <article key={d.id} className="card pad col dcard2" style={{ gap: 10 }}>
-              <div className="row"><Avatar user={d} size={52} /><div style={{ minWidth: 0 }}><b style={{ fontSize: 17 }}>{d.display_name} {d.trust.identity && <Verified />}</b><div className="sm muted"><Icon name="pin" className="xs" /> {[d.city, d.province].filter(Boolean).join(', ')}</div></div></div>
+              <div className="row"><Avatar user={d} size={52} /><div style={{ minWidth: 0 }}><b style={{ fontSize: 17 }}>{d.display_name} {d.trust.identity && <Verified />} {d.keeps_posted && <KeepsPosted />}</b><div className="sm muted"><Icon name="pin" className="xs" /> {[d.city, d.province].filter(Boolean).join(', ')}</div></div></div>
               <div><b>{d.next_trip.origin_city} to {d.next_trip.dest_city}</b><div className="sm muted">{fmtDate(d.next_trip.departure_at)} · from {money(d.next_trip.price_cents)}</div></div>
               <div className="row wrap">{d.trust.licence && <span className="pill t">Licence checked</span>}{d.trust.insurance && <span className="pill t">Insurance on file</span>}{d.trust.identity && <span className="pill b">ID checked</span>}</div>
               <div className="dstat"><div><b>{d.completed}</b><small>Moves</small></div><div><b>{d.rating_avg ?? '–'}</b><small>{d.rating_count ? `${d.rating_count} rating${d.rating_count === 1 ? '' : 's'}` : 'No ratings yet'}</small></div></div>

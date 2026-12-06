@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { updateHabits } from '../lib/updates.js';
+async function profileUpdates(id: string) { const h = (await updateHabits([id])).get(id); return h && (h.delivered > 0 || h.comm_score !== null) ? { keeps_posted: h.keeps_posted, delivered: h.delivered, with_updates: h.with_updates, comm_score: h.comm_score } : null; }
 import { z } from 'zod';
 import { pool, tx } from '../db/pool.js';
 import { HttpError, notFound, wrap, badRequest } from '../lib/errors.js';
@@ -37,6 +39,7 @@ users.get('/users/:username', optionalAuth, wrap(async (req, res) => {
     avatar_url: avatar(r.avatar_key), cover_url: r.cover_key ? mediaUrl(r.cover_key) : null,
     counts: { followers: own || priv.show_followers !== false ? r.follower_count : null, following: r.following_count, posts: r.post_count, listings: r.listing_count },
     viewer: viewer ? { is_self: own, following: r.i_follow, blocked: r.i_blocked } : null,
+    driver_updates: await profileUpdates(r.id),
   });
 }));
 

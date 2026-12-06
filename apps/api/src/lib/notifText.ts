@@ -43,9 +43,10 @@ export function describeNotification(n: N, l: 'en' | 'fr'): Out {
     case 'review_received': return d.hidden ? T([`${who} reviewed you`, 'Leave your review to see theirs. Both are revealed together.'], [`${who} vous a évalué`, 'Laissez votre évaluation pour voir la sienne. Les deux sont dévoilées ensemble.']) : T([`${who} reviewed you`, `${d.rating ?? ''} ★`], [`${who} vous a évalué`, `${d.rating ?? ''} ★`]);
     case 'document_review': { const ok = d.decision === 'approved'; return T([ok ? 'Document approved' : 'Document needs attention', String(d.note ?? (ok ? 'Your driver badge is updated.' : 'Open Settings → Driver verification for details.'))], [ok ? 'Document approuvé' : 'Document à corriger', String(d.note ?? (ok ? 'Votre badge de chauffeur est à jour.' : 'Ouvrez Paramètres → Vérification du chauffeur pour les détails.'))]); }
     case 'safety_alert': return T([`Safety alert from ${who}`, String(d.message ?? 'Open to see details.')], [`Alerte de sécurité de ${who}`, String(d.message ?? 'Ouvrez pour voir les détails.')]);
+    case 'update_reminder': { const w = d.shipper ? String(d.shipper) : null; return T([`${w ?? 'Your sender'} is waiting on "${d.title ?? 'your delivery'}"`, 'Post a quick update?'], [`${w ?? 'Votre expéditeur'} attend des nouvelles de « ${d.title ?? 'votre livraison'} »`, 'Publier une mise à jour rapide ?']); }
     default: return T(['New activity on twiqo', ''], ['Nouvelle activité sur twiqo', '']);
   }
 }
 /** Which notifications are emailed / pushed unless the person changes it. Social noise is off for email, on for nothing by default. */
 export const DEFAULT_EMAIL = new Set(['offer_received', 'offer_countered', 'offer_accepted', 'offer_rejected', 'booking_update', 'payment_update', 'dispute_update', 'saved_search_match', 'price_drop', 'referral_reward', 'subscription_update', 'group_invite', 'safety_alert', 'match', 'document_review']);
-export const DEFAULT_PUSH = new Set([...DEFAULT_EMAIL, 'reply', 'comment', 'follow', 'story_reply', 'event_reminder']);
+export const DEFAULT_PUSH = new Set([...DEFAULT_EMAIL, 'update_reminder', 'reply', 'comment', 'follow', 'story_reply', 'event_reminder']);

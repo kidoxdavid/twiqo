@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { updateHabits } from '../lib/updates.js';
 import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
@@ -70,11 +71,13 @@ browse.get('/drivers', optionalAuth, wrap(async (req, res) => {
      FROM journeys j JOIN users u ON u.id=j.driver_id JOIN user_profiles pr ON pr.user_id=j.driver_id
      WHERE ${where.join(' AND ')} ORDER BY j.driver_id, j.departure_at`, p);
   rows.sort((a, b) => (b.completed - a.completed) || (+a.departure_at - +b.departure_at));
+  const habits = await updateHabits(rows.map((r) => r.driver_id));
+  rows.sort((a, b) => (b.completed - a.completed) || (Number(!!habits.get(b.driver_id)?.keeps_posted) - Number(!!habits.get(a.driver_id)?.keeps_posted)) || (+a.departure_at - +b.departure_at));
   const page = rows.slice(o, o + q.limit);
   const items = await Promise.all(page.map(async (r) => {
     const t = await driverTrust(r.driver_id);
     return {
-      id: r.driver_id, username: r.username, display_name: r.display_name, city: r.city, province: r.province, rating_avg: r.rating_avg === null ? null : Number(r.rating_avg), rating_count: r.rating_count, completed: r.completed,
+      id: r.driver_id, username: r.username, display_name: r.display_name, city: r.city, province: r.province, rating_avg: r.rating_avg === null ? null : Number(r.rating_avg), rating_count: r.rating_count, completed: r.completed, keeps_posted: !!habits.get(r.driver_id)?.keeps_posted,
       trust: { identity: t.identity, licence: t.licence, registration: t.registration, insurance: t.insurance },
       next_trip: { id: r.journey_id, origin_city: r.origin_city, dest_city: r.dest_city, departure_at: r.departure_at, price_cents: r.price_cents, price_type: r.price_type, vehicle_type: r.vehicle_type },
     };

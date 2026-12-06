@@ -91,7 +91,7 @@ export function BookingPage() {
   const { id } = useParams(); const nav = useNavigate(); const toast = useToast(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ['booking', id], queryFn: () => api(`/bookings/${id}`), refetchInterval: 20_000 });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['booking', id] }); qc.invalidateQueries({ queryKey: ['bookings'] }); };
-  const [cancel, setCancel] = useState(false); const [reason, setReason] = useState(''); const [stars, setStars] = useState(5); const [comment, setComment] = useState('');
+  const [cancel, setCancel] = useState(false); const [reason, setReason] = useState(''); const [stars, setStars] = useState(5); const [comment, setComment] = useState(''); const [kept, setKept] = useState<'yes' | 'some' | 'no' | ''>('');
   const recent = useQuery({ queryKey: ['recent-addr'], queryFn: () => api('/me/recent-addresses'), staleTime: 60_000 });
   const [upd, setUpd] = useState({ note: '', loc: '' }); const [updPhoto, setUpdPhoto] = useState<Uploaded[]>([]); const [addr, setAddr] = useState<any>(null); const [busy, setBusy] = useState(false);
   if (q.isLoading) return <main className="main"><State kind="loading" /></main>;
@@ -115,7 +115,12 @@ export function BookingPage() {
           {b.status === 'confirmed' ? <PinBox label="YOUR PICKUP PIN" pin={b.pins.pickup} hint="Read this to the driver when they collect your item." /> : <PinBox label="YOUR DELIVERY PIN" pin={b.pins.delivery} hint="Give this to the driver only when your item arrives." />}
           <div className="muted sm" style={{ textAlign: 'center' }}>Never share a PIN before the handover happens.</div></div>}
         {!ship && b.status === 'confirmed' && has('confirm_pickup') && <div className="card pad"><h2 className="sec">Confirm pickup</h2><PinForm id={b.id} kind="pickup" onDone={refresh} />{b.pin_locked_until && <div className="err" style={{ marginTop: 8 }}>PIN entry is locked until {fmtDateTime(b.pin_locked_until)}.</div>}</div>}
+        {!ship && has('post_update') && b.status === 'in_transit' && b.updates?.stale && <div className="card pad col nudge" role="status"><b>Keep {b.counterparty.display_name.split(' ')[0]} posted</b>
+          <div className="muted sm">{b.updates.last_at ? `Last update ${ago(b.updates.last_at) === 'now' ? 'just now' : `${ago(b.updates.last_at)} ago`}.` : 'No updates yet.'} A short note or photo helps them relax.</div>
+          <div className="quick">{['On my way', 'Taking a break', 'Running late', 'Almost there'].map((t) => <button key={t} type="button" className={upd.note === t ? 'on' : ''} onClick={() => setUpd({ ...upd, note: upd.note === t ? '' : t })}>{t}</button>)}</div>
+          <button className="btn" disabled={busy} onClick={async () => { if (await call('transit', { note: upd.note || undefined, location_label: upd.loc || undefined, photo_media_id: updPhoto[0]?.id }, 'Update shared')) { setUpd({ note: '', loc: '' }); setUpdPhoto([]); } }}>Post update</button></div>}
         {!ship && has('post_update') && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>Share an update</h2>
+          {b.status === 'in_transit' && b.updates && <div className="muted sm">{b.updates.count} update{b.updates.count === 1 ? '' : 's'} posted so far.</div>}
           <input className="input" aria-label="Where are you?" placeholder="Where are you? e.g. Winnipeg, MB" value={upd.loc} onChange={(e) => setUpd({ ...upd, loc: e.target.value })} />
           <input className="input" aria-label="Note" placeholder="Note for the shipper (optional)" value={upd.note} onChange={(e) => setUpd({ ...upd, note: e.target.value })} />
           <ImageUploader value={updPhoto} onChange={setUpdPhoto} max={1} />
@@ -143,8 +148,10 @@ export function BookingPage() {
 
         {has('review') && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>How was {b.counterparty.display_name}?</h2><div className="muted sm">Reviews are revealed together: yours is shown once they review you too, or after 7 days.</div>
           <div className="row" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setStars(n)} style={{ fontSize: 30, color: n <= stars ? 'var(--amber)' : '#D5DCEC' }}>★</button>)}</div>
+          {ship && <div className="col" style={{ gap: 6 }} role="radiogroup" aria-label={`Did ${b.counterparty.display_name.split(' ')[0]} keep you updated?`}><b className="sm">Did {b.counterparty.display_name.split(' ')[0]} keep you updated?</b>
+            <div className="quick">{([['yes', 'Yes'], ['some', 'Some'], ['no', 'No']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kept === k} className={kept === k ? 'on' : ''} onClick={() => setKept(kept === k ? '' : k)}>{l}</button>)}</div></div>}
           <textarea className="input" aria-label="Review" placeholder="Share a few words (optional)" value={comment} onChange={(e) => setComment(e.target.value)} style={{ minHeight: 70 }} />
-          <button className="btn" disabled={busy} onClick={() => call('reviews', { rating: stars, comment: comment || undefined }, 'Thanks for your review')}>Submit review</button></div>}
+          <button className="btn" disabled={busy} onClick={() => call('reviews', { rating: stars, comment: comment || undefined, kept_updated: ship && kept ? kept : undefined }, 'Thanks for your review')}>Submit review</button></div>}
         {b.review.mine && <div className="card pad sm"><b>Your review:</b> {'★'.repeat(b.review.mine.rating)} {b.review.mine.comment}{b.review.theirs && <div style={{ marginTop: 6 }}><b>Their review of you:</b> {'★'.repeat(b.review.theirs.rating)} {b.review.theirs.comment}</div>}</div>}
 
         <h2 className="sec" style={{ margin: '6px 0 0' }}>Timeline</h2>

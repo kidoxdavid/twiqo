@@ -6,7 +6,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from './Icon';
 import { useToast } from './Toast';
-import { Avatar, Modal, State, Verified, ago, errMsg, money } from './ui';
+import { Avatar, Modal, State, Verified, ago, errMsg, money, KeepsPosted } from './ui';
 
 export const VEHICLES: Record<string, string> = { car: 'Car', suv: 'SUV', pickup_truck: 'Pickup truck', cargo_van: 'Cargo van', box_truck: 'Box truck', trailer: 'Trailer', other: 'Other' };
 export const CATEGORIES: Record<string, string> = { furniture: 'Furniture', appliances: 'Appliances', boxes: 'Boxes', tires: 'Tires', bikes: 'Bikes', equipment: 'Equipment', building_materials: 'Building materials', vehicle_parts: 'Vehicle parts', electronics: 'Electronics', other: 'Other' };
@@ -107,7 +107,7 @@ export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: stri
       <div className="jcover" aria-hidden="true"><Icon name="truck" /></div>
       <div className="jbody">
       <div className="row"><span className="ringav"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={42} /></span>
-        <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.verification_level === 'identity' && <Verified />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
+        <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.verification_level === 'identity' && <Verified />} {j.driver.keeps_posted && <KeepsPosted />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
         <span className="sp" />{match ? <span className={`pill ${match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a'}`}>{match.score}%</span> : j.status === 'full' ? <span className="pill a">Full</span> : null}</div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>
       {(j.proof?.route_completed > 0 || j.proof?.you_follow || j.proof?.insured) && <div className="proofline">{j.proof.you_follow ? <><Icon name="user" />You follow {j.driver.display_name}</> : j.proof.route_completed > 0 ? <><Icon name="check" />{j.proof.route_completed} deliver{j.proof.route_completed === 1 ? 'y' : 'ies'} completed on this route</> : <><Icon name="shield" />Insured driver</>}</div>}
@@ -138,7 +138,7 @@ export function ServiceCard({ s, match, to }: { s: any; match?: Match; to?: stri
   const unit = { flat: '', hourly: '/hr', per_km: '/km' }[s.pricing_model as string];
   return (
     <Link to={to ?? `/s/${s.id}`} className="card pad" style={{ display: 'block', margin: '0 16px 12px' }}>
-      <div className="row"><Avatar user={{ display_name: s.provider.display_name, avatar_url: s.provider.avatar_url }} size={42} /><div><div style={{ fontWeight: 700, fontSize: 14 }}>{s.title}</div><div className="row sm muted" style={{ gap: 6 }}>{s.business?.name ?? s.provider.display_name} · <Stars avg={s.provider.rating_avg} count={s.provider.rating_count} completed={s.provider.completed} /></div></div><span className="sp" />{match && <span className={`pill ${match.level === 'great' ? 't' : 'b'}`}>{match.score}%</span>}</div>
+      <div className="row"><Avatar user={{ display_name: s.provider.display_name, avatar_url: s.provider.avatar_url }} size={42} /><div><div style={{ fontWeight: 700, fontSize: 14 }}>{s.title} {s.provider.keeps_posted && <KeepsPosted />}</div><div className="row sm muted" style={{ gap: 6 }}>{s.business?.name ?? s.provider.display_name} · <Stars avg={s.provider.rating_avg} count={s.provider.rating_count} completed={s.provider.completed} /></div></div><span className="sp" />{match && <span className={`pill ${match.level === 'great' ? 't' : 'b'}`}>{match.score}%</span>}</div>
       <div className="row wrap sm" style={{ marginTop: 10 }}>{s.featured && <span className="pill a">Featured</span>}<span className="pill b">{VEHICLES[s.vehicle_type]}</span><span className="pill t">{s.area.city} · {s.service_radius_km} km{s.intercity ? ' + beyond' : ''}</span><span className="pill">up to {s.capacity_kg} kg</span>{s.helps_loading && <span className="pill">Helps load</span>}</div>
       {match && <MatchBox m={match} />}
       <div className="row" style={{ marginTop: 12 }}><div><b style={{ fontSize: 18 }}>{s.price_type === 'fixed' ? '' : 'From '}{money(s.price_cents)}{unit}</b><div className="muted sm">{s.price_type === 'fixed' ? 'Fixed price' : 'Negotiable'}</div></div><span className="sp" /><span className="btn sm">View</span></div>

@@ -9,12 +9,13 @@ import './delivery.js';
 import { removeVoice } from './voice.js';
 import { sendDigests } from './delivery.js';
 import { refundPayment } from '../modules/payments.js';
+import { sendUpdateNudges } from './updates.js';
 import { settleEndedAds } from '../modules/ads.js';
 import { paymentProvider } from './payments.js';
 
 /** Idempotent housekeeping. Runs on an interval today; move to a queue worker when one exists. */
 export async function runHousekeeping() {
-  const out = { offers: 0, listings: 0, journeys: 0, requests: 0, bookings: 0, stories: 0, reminders: 0, boosts: 0, abandoned_payments: 0, retried_refunds: 0, pruned_events: 0, digests: 0, reviews_revealed: 0, docs_expired: 0, voice_expired: 0, ads_settled: 0 };
+  const out = { offers: 0, listings: 0, journeys: 0, requests: 0, bookings: 0, stories: 0, reminders: 0, boosts: 0, abandoned_payments: 0, retried_refunds: 0, pruned_events: 0, digests: 0, reviews_revealed: 0, docs_expired: 0, voice_expired: 0, ads_settled: 0, update_reminders: 0 };
   out.offers = await expireOffers();
 
   const l = await pool.query(`UPDATE listings SET status='expired' WHERE status='active' AND expires_at < now() RETURNING id`);
@@ -74,6 +75,7 @@ export async function runHousekeeping() {
   for (const m of oldVoice) { await removeVoice(m.audio_key).catch(() => undefined); await pool.query('UPDATE messages SET audio_key = NULL WHERE id=$1', [m.id]); }
   out.voice_expired = oldVoice.length;
   out.ads_settled = await settleEndedAds();
+  out.update_reminders = await sendUpdateNudges();
   out.digests = await sendDigests();
   out.reviews_revealed = (await pool.query(`UPDATE reviews SET revealed_at = now() WHERE revealed_at IS NULL AND created_at < now() - ($1 || ' days')::interval`, [String(await setting('reviews.reveal_after_days', 7))])).rowCount ?? 0;
   out.pruned_events = (await pool.query(`DELETE FROM analytics_events WHERE created_at < now() - interval '180 days'`)).rowCount ?? 0;
