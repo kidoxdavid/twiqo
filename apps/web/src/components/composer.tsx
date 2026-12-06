@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -77,6 +78,43 @@ export function DriverTicket() {
         <g fill="rgba(255,255,255,.75)">{[[32,26,3,3,6,8],[62,34,3,2,8,9],[104,30,2,3,8,8],[193,20,3,4,6,8],[260,24,3,4,8,8],[292,38,4,1,7,8]].flatMap(([x,y,c,r,gx,gy]) => Array.from({ length: c * r }, (_, i) => <rect key={`${x}-${i}`} x={x + (i % c) * gx} y={y + Math.floor(i / c) * gy} width="3" height="4" rx=".6" />))}</g>
         <g fill="rgba(11,59,54,.35)"><circle cx="86" cy="50" r="5" /><rect x="85" y="50" width="2" height="6" /><circle cx="246" cy="51" r="4" /><rect x="245" y="51" width="2" height="5" /></g>
       </svg>
+    </section>
+  );
+}
+
+
+/** For senders: an airmail letter. What and where are typed on the address lines; the next screen shows what we understood. */
+export function SenderLetter() {
+  const nav = useNavigate();
+  const [item, setItem] = useState(''); const [to, setTo] = useState('');
+  const go = (e?: React.FormEvent) => {
+    e?.preventDefault(); const i = item.trim(); const d = to.trim();
+    const text = i && d ? `${i} to ${d}` : i;
+    nav(text.length >= 3 ? `/new?text=${encodeURIComponent(text)}` : '/create/request');
+  };
+  const perf = (w: number, h: number) => { const dots: React.ReactElement[] = []; const n = Math.round(w / 9); const m = Math.round(h / 9);
+    for (let i = 0; i <= n; i++) { const x = (i * w) / n; dots.push(<circle key={`a${i}`} cx={x} cy={0} r={3} />, <circle key={`b${i}`} cx={x} cy={h} r={3} />); }
+    for (let j = 0; j <= m; j++) { const y = (j * h) / m; dots.push(<circle key={`c${j}`} cx={0} cy={y} r={3} />, <circle key={`d${j}`} cx={w} cy={y} r={3} />); }
+    return dots; };
+  return (
+    <section className="air" aria-labelledby="airh">
+      <form onSubmit={go}>
+        <div className="airin">
+          <div className="airaddr">
+            <h2 id="airh" className="airttl">AIR MAIL · FREE TO POST</h2>
+            <div className="airln"><label htmlFor="airi">ITEM</label><input id="airi" value={item} onChange={(e) => setItem(e.target.value)} placeholder="Sofa, tires, boxes…" maxLength={300} autoComplete="off" /></div>
+            <div className="airln"><label htmlFor="airt">TO</label><input id="airt" value={to} onChange={(e) => setTo(e.target.value)} placeholder="Where?" maxLength={120} autoComplete="off" /></div>
+          </div>
+          <svg className="airstamp" viewBox="-6 -6 74 86" aria-hidden="true" focusable="false">
+            <defs><mask id="stmask"><rect x="-6" y="-6" width="74" height="86" fill="#fff" /><g fill="#000">{perf(62, 74)}</g></mask></defs>
+            <rect x="0" y="0" width="62" height="74" fill="#fff" mask="url(#stmask)" /><rect x="6" y="6" width="50" height="62" fill="#0F766E" />
+            <g transform="translate(18,18) scale(1.1)" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round"><path d="M12 2l10 5v10l-10 5-10-5V7z" /><path d="M2 7l10 5 10-5M12 12v10" /></g>
+            <text x="31" y="64" textAnchor="middle" fontSize="7" fontWeight="800" fill="#fff" letterSpacing=".8">FREE</text>
+          </svg>
+          <span className="airpm" aria-hidden="true"><span>TWIQO</span><span>POSTED</span><span>★</span></span>
+        </div>
+        <button className="airsend">Send it</button>
+      </form>
     </section>
   );
 }

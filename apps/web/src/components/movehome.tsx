@@ -157,3 +157,17 @@ export function DeliveryCard({ l }: { l: any }) {
     </div>
   );
 }
+
+
+/** A few open requests near the member, so a driver has something to act on right under the ticket. Hidden when there are none. */
+export function RequestsNearYou() {
+  const q = useQuery({ queryKey: ['home-requests'], queryFn: () => api('/browse/requests', { query: { tab: 'for_you' } }), staleTime: 60_000 });
+  const items: any[] = (q.data?.items ?? []).slice(0, 3);
+  if (q.isLoading || items.length === 0) return null;
+  return (
+    <section aria-labelledby="rny">
+      <div className="secrow"><h2 className="sec" id="rny">Requests near you</h2><Link to="/browse" className="more">{t('common.see_all')}</Link></div>
+      <div className="rnylist">{items.map((r) => <Link key={r.id} to={`/r/${r.id}`} className="rnyrow card"><span className="rnyic"><Icon name="box" /></span><span className="rnyx"><b>{r.title}</b><small>{r.origin.city} to {r.destination.city}{r.offer_count ? ` · ${r.offer_count} offer${r.offer_count === 1 ? '' : 's'}` : ' · No offers yet'}</small></span>{r.budget_cents !== null && <b className="rnyp">${Math.round(r.budget_cents / 100)}</b>}</Link>)}</div>
+    </section>
+  );
+}

@@ -10,9 +10,9 @@ import { JourneyCard, RequestCard, ServiceCard } from '../components/transport';
 import { StoryTray } from '../components/stories';
 import { AdSlot } from '../components/ads';
 import { PeopleToFollow } from '../components/growth';
-import { DriverTicket, HomeComposer } from '../components/composer';
+import { DriverTicket, HomeComposer, SenderLetter } from '../components/composer';
 import { CategoryRow } from '../components/shell2';
-import { ActiveMoves, DriversNearYou, HowStrip, NewMemberCard, ShopStrip } from '../components/movehome';
+import { ActiveMoves, DriversNearYou, HowStrip, NewMemberCard, RequestsNearYou, ShopStrip } from '../components/movehome';
 import { Icon } from '../components/Icon';
 import { ClipStrip, ThisWeek } from '../components/discover';
 
@@ -31,9 +31,10 @@ export function Home() {
     <main className="main homewide">
       <h1 className="sr-only">twiqo: move, buy and sell across Canada</h1>
       <CategoryRow />
-      <div className="topband">{me && <StoryTray />}{me ? <DriverTicket /> : <HomeComposer guest />}</div>
+      <div className="topband">{me && <StoryTray />}{me ? <><DriverTicket /><SenderLetter /></> : <HomeComposer guest />}</div>
       {me ? <><ActiveMoves /><NewMemberCard /></> : <HowStrip />}
       <DriversNearYou />
+      {me && <RequestsNearYou />}
       <ClipStrip title={t('discover.watch_shop')} />
       <ShopStrip />
       <ThisWeek />

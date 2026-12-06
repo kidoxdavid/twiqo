@@ -193,3 +193,4 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 |---|---|---|
 | Choose "Just me" or "A registered business" before Stripe | Done, tested | Sets Stripe's business type at account creation, so individuals skip business questions. Fixed once the account exists; switching later needs a new account. |
 | Home driver ticket (replaces the sender box for signed-in people; From/To carry into the trip form) | Done | Guests still see the sender box. Senders post from the button lower on Home and from Move. |
+| Home sender airmail letter (item and destination go into the request check screen) and "Requests near you" list | Done | Signed-in people only; guests keep the plain sender box. |
