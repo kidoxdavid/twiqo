@@ -7,6 +7,7 @@ import { Comments, shareLink, useRequireAuth, useToggle } from '../components/ca
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { CATEGORIES, CityInput, JourneyCard, MatchCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
+import { RealMap } from '../components/realmap';
 import { BoostButton } from '../components/payments';
 import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, RouteAlert } from '../components/tools';
@@ -97,7 +98,7 @@ export function JourneyPage() {
     <main className="main dtlpage"><div className="dtlback"><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
       <div className="dtl">
         <div className="dtl-top col">
-          <div className="dtlmap"><RouteMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
+          <div className="dtlmap"><RealMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
           <div className="row" style={{ gap: 14 }}><span className="ringav"><Avatar user={d} size={50} /></span>
             <div style={{ flex: 1, minWidth: 0 }}><div className="row wrap" style={{ gap: 8 }}><span className={`pill ${j.status === 'open' ? 't' : 'a'}`}>{j.status}</span><span className="pill b">{VEHICLES[j.vehicle_type]}</span>{d.verification_level === 'identity' && <span className="pill t">ID checked</span>}</div>
               <h1 className="dtlh">{j.origin.city} → {j.destination.city}</h1>
@@ -170,7 +171,7 @@ export function RequestPage() {
     <main className="main dtlpage"><div className="dtlback"><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
       <div className="dtl">
         <div className="dtl-top col">
-          <div className="dtlmap"><RouteMap points={pts} height={200} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
+          <div className="dtlmap"><RealMap points={pts} height={200} circle={false} /><span className="mapnote">Approximate route. Exact addresses are shared after booking.</span></div>
           <div className="row" style={{ gap: 14 }}><span className="ringav"><Avatar user={rq} size={50} /></span>
             <div style={{ flex: 1, minWidth: 0 }}><div className="row wrap" style={{ gap: 8 }}><span className={`pill ${r.status === 'open' ? 't' : 'a'}`}>{r.status}</span><span className="pill b">{CATEGORIES[r.item_category]}</span>{r.visibility === 'private' && <span className="pill">Private</span>}</div>
               <h1 className="dtlh">{r.title}</h1>

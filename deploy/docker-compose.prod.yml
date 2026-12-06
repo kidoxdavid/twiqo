@@ -35,5 +35,5 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env.production (certificate expiry notices go here)}
-    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy_data:/data, caddy_config:/config]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, ./maps:/srv/maps:ro, caddy_data:/data, caddy_config:/config]
 volumes: { dbdata: {}, uploads: {}, private: {}, caddy_data: {}, caddy_config: {} }

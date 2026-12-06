@@ -11,8 +11,16 @@ www.twiqo.ca {
 twiqo.ca {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
+	# Our own map tiles (one big file, read in small pieces via HTTP range requests). Put canada.pmtiles in deploy/maps/.
+	handle_path /maps/* {
+		root * /srv/maps
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+	handle {
 	# flush_interval -1 keeps the live-updates stream (/api/events) from being buffered
 	reverse_proxy web:80 {
 		flush_interval -1
+	}
 	}
 }

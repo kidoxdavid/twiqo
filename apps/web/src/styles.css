@@ -838,3 +838,14 @@ small{font-size:12px}
 .airrt{width:84px;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}.airstamp{width:40px}
 .airpm{right:28px;top:2px;width:44px;height:44px;font-size:6px;border-width:2px}
 .airsend{width:100%;margin:0;min-height:44px;border-radius:11px}
+
+/* Real map (self-hosted tiles) */
+.rmwrap{position:relative;border-radius:18px;overflow:hidden;background:#E8EEF5;isolation:isolate}
+.rmmap{position:absolute;inset:0}
+.rmload{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted,#6b7a90)}
+.rmkm{position:absolute;left:10px;bottom:24px;background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#14213D;box-shadow:0 1px 4px rgba(0,0,0,.2);z-index:2}
+.rmpin{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rmpin i{width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);background:#F5A623;order:2}
+.rmpin.a i{background:#0F766E}.rmpin.b i{background:#2563EB}
+.rmpin b{order:1;background:#fff;border-radius:8px;padding:2px 7px;font-size:12px;font-weight:700;color:#14213D;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
+.maplibregl-ctrl-group button{width:36px;height:36px}
