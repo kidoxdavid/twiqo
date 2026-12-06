@@ -47,20 +47,24 @@ export function Menu({ items }: { items: { label: string; onClick: () => void }[
 
 export interface Uploaded { id: string; url: string; thumb_url: string }
 export function ImageUploader({ value, onChange, max = 10 }: { value: Uploaded[]; onChange: (v: Uploaded[]) => void; max?: number }) {
-  const toast = useToast(); const [busy, setBusy] = useState(false); const input = useRef<HTMLInputElement>(null);
+  const toast = useToast(); const [busy, setBusy] = useState(false); const input = useRef<HTMLInputElement>(null); const cam = useRef<HTMLInputElement>(null);
   async function pick(files: FileList | null) {
     if (!files) return; setBusy(true);
     const added: Uploaded[] = [];
     for (const f of Array.from(files).slice(0, max - value.length)) {
       try { const fd = new FormData(); fd.append('file', f); added.push(await api('/media', { form: fd })); } catch (e) { toast(errMsg(e), 'err'); }
     }
-    onChange([...value, ...added]); setBusy(false); if (input.current) input.current.value = '';
+    onChange([...value, ...added]); setBusy(false); if (input.current) input.current.value = ''; if (cam.current) cam.current.value = '';
   }
   return (
     <div className="upl">
       {value.map((m) => <div className="tile" key={m.id}><img src={m.thumb_url} alt="" /><button type="button" aria-label="Remove photo" onClick={() => onChange(value.filter((x) => x.id !== m.id))}>✕</button></div>)}
-      {value.length < max && <button type="button" className="tile" onClick={() => input.current?.click()} disabled={busy} aria-label="Add photos">{busy ? '…' : <Icon name="camera" />}</button>}
+      {value.length < max && <>
+        <button type="button" className="tile pick" onClick={() => cam.current?.click()} disabled={busy} aria-label="Take a photo with the camera">{busy ? '…' : <><Icon name="camera" /><span>Camera</span></>}</button>
+        <button type="button" className="tile pick" onClick={() => input.current?.click()} disabled={busy} aria-label="Choose from your photo library"><Icon name="plus" /><span>Library</span></button>
+      </>}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => pick(e.target.files)} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files)} />
     </div>
   );
 }

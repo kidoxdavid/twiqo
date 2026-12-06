@@ -739,3 +739,9 @@ input[type=range]{width:100%;accent-color:#0F766E;min-height:32px}
   .mvform .field:has(input[type=date]){grid-column:1/-1}
 }
 @media(max-width:899px){section[style*="padding"]>.hscroll{padding-left:0;padding-right:0}}
+
+.upl .tile.pick{flex-direction:column;gap:4px;min-width:84px;min-height:84px;font-size:12px;font-weight:600;color:var(--ink2)}
+.composer .upl .tile.pick span{display:none}
+.composer .upl .tile.pick{min-width:44px;min-height:44px;width:44px;height:44px}
+.composer .upl{gap:6px;flex-wrap:nowrap}
+@media(max-width:899px){.thread{height:calc(100dvh - 214px - env(safe-area-inset-bottom))}}
