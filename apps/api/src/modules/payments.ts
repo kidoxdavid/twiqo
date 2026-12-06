@@ -72,10 +72,11 @@ payments.get('/payments/account', requireAuth, wrap(async (req, res) => {
 payments.post('/payments/account/onboarding', requireAuth, wrap(async (req, res) => {
   if ((await setting('payments.enabled', true)) !== true) throw new HttpError(503, 'Payments are switched off right now', 'payments_disabled');
   const me = req.user!.id; const prov = paymentProvider();
+  const { business_type } = z.object({ business_type: z.enum(['individual', 'company']).optional() }).parse(req.body ?? {});
   let a = (await pool.query('SELECT provider_account_id FROM payment_accounts WHERE user_id=$1', [me])).rows[0];
   if (!a) {
     const email = (await pool.query('SELECT email FROM users WHERE id=$1', [me])).rows[0].email as string;
-    const created = await prov.createAccount({ userId: me, email });
+    const created = await prov.createAccount({ userId: me, email, businessType: business_type });
     await pool.query(`INSERT INTO payment_accounts(user_id, provider, provider_account_id) VALUES ($1,$2,$3) ON CONFLICT (user_id) DO NOTHING`, [me, prov.name, created.accountId]);
     a = (await pool.query('SELECT provider_account_id FROM payment_accounts WHERE user_id=$1', [me])).rows[0];
     if (prov instanceof StripePaymentProvider) await prov.setPayoutDelay(a.provider_account_id, Number(await setting('payments.payout_delay_days', 7))).catch((e) => console.error('payout delay not applied', e.message));

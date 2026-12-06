@@ -186,3 +186,9 @@ See [`STRATEGY.md`](STRATEGY.md) for the reasoning, scoring and roadmap.
 | Reminders | ✅ | Push (and in-app) after 45 min without a driver post during a live delivery; at most 2 per delivery, 90 min apart, not between 22:00 and 07:00 (`updates.timezone`, default Toronto). Drivers can turn them off in Settings → Notifications. Email is off by default. |
 | Booking page for the driver | ✅ | "Keep <name> posted" box with one-tap notes when updates are stale; update counter. |
 | Known limits | 🟡 | Quiet hours use one time zone for everyone (Canada spans several). The score is aggregated only; individual answers are never shown. |
+
+## Payout setup
+
+| Item | Status | Notes |
+|---|---|---|
+| Choose "Just me" or "A registered business" before Stripe | Done, tested | Sets Stripe's business type at account creation, so individuals skip business questions. Fixed once the account exists; switching later needs a new account. |

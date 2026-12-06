@@ -12,7 +12,7 @@ const STATUS_TEXT: Record<string, string> = { succeeded: 'Paid', partially_refun
 
 // ------------------------------------------------------------------------------------------------ /settings/payments
 export function PaymentsSettings() {
-  const toast = useToast(); const qc = useQueryClient(); const nav = useNavigate(); const [sp] = useSearchParams(); const [busy, setBusy] = useState(false); const [role, setRole] = useState<'all' | 'payer' | 'payee'>('all');
+  const toast = useToast(); const qc = useQueryClient(); const nav = useNavigate(); const [sp] = useSearchParams(); const [busy, setBusy] = useState(false); const [bt, setBt] = useState<'individual' | 'company'>('individual'); const [role, setRole] = useState<'all' | 'payer' | 'payee'>('all');
   const acct = useQuery({ queryKey: ['pay-account'], queryFn: () => api('/payments/account') });
   const earn = useQuery({ queryKey: ['pay-earnings'], queryFn: () => api('/payments/earnings') });
   const list = useQuery({ queryKey: ['payments', role], queryFn: () => api('/payments', { query: { role } }) });
@@ -21,7 +21,7 @@ export function PaymentsSettings() {
   const a = acct.data;
   async function onboard() {
     setBusy(true);
-    try { const r = await api('/payments/account/onboarding', { method: 'POST', body: {} }); window.location.href = r.url; } catch (e) { toast(errMsg(e), 'err'); setBusy(false); }
+    try { const r = await api('/payments/account/onboarding', { method: 'POST', body: a?.status === 'not_started' ? { business_type: bt } : {} }); window.location.href = r.url; } catch (e) { toast(errMsg(e), 'err'); setBusy(false); }
   }
   async function fakeComplete() { try { await api('/payments/fake/onboarding/complete', { body: {} }); qc.invalidateQueries(); toast('Test account is ready'); } catch (e) { toast(errMsg(e), 'err'); } }
   async function dashboard() { try { const r = await api('/payments/account/dashboard', { body: {} }); window.open(r.url, '_blank', 'noopener'); } catch (e) { toast(errMsg(e), 'err'); } }
@@ -33,7 +33,13 @@ export function PaymentsSettings() {
           <div className="row"><h2 className="sec" style={{ margin: 0 }}>Get paid by card</h2><span className="sp" />{a && <span className={`pill ${a.status === 'active' ? 't' : a.status === 'incomplete' ? 'a' : ''}`}>{a.status === 'active' ? 'Ready' : a.status === 'incomplete' ? 'Setup unfinished' : 'Not set up'}</span>}</div>
           {acct.isLoading ? <State kind="loading" /> : <>
             <div className="sm">Sellers and drivers can accept card payments from buyers and shippers. Payouts go to your bank through Stripe, usually after a short delay so refunds and problems can be handled first.</div>
-            {a?.status !== 'active' && <button className="btn" disabled={busy} onClick={onboard}>{a?.status === 'incomplete' ? 'Continue setup with Stripe' : 'Set up payouts with Stripe'}</button>}
+            {a?.status === 'not_started' && <div className="col" role="radiogroup" aria-label="Which describes you?"><b>Which describes you?</b><div className="muted sm">Pick one and we will take you straight to the right form at Stripe.</div>
+              {([['individual', 'Just me', 'Most drivers', 'You drive or sell as yourself, even if you do it for money. No business name or registration number needed.', 'your legal name, birthday, home address, phone, SIN and bank account.'],
+                ['company', 'A registered business', '', 'You have a company name and a business number, for example a moving company or an incorporated shop.', 'business name and number, who owns it, plus the details above for the owner.']] as const).map(([k, t, tag, d, need]) =>
+                <button type="button" key={k} role="radio" aria-checked={bt === k} onClick={() => setBt(k)} className="card pad col" style={{ textAlign: 'left', minHeight: 44, borderWidth: 2, borderColor: bt === k ? 'var(--teal, #0F766E)' : undefined, background: bt === k ? '#F0FAF8' : undefined }}>
+                  <span><b>{t}</b>{tag && <span className="pill t" style={{ marginLeft: 6 }}>{tag}</span>}</span><span className="sm">{d}</span><span className="sm"><b>Stripe will ask for:</b> {need}</span></button>)}
+              <div className="muted sm">Not sure? Choose Just me. You can ask us to switch it later if that is wrong.</div></div>}
+            {a?.status !== 'active' && <button className="btn" disabled={busy} onClick={onboard}>{a?.status === 'incomplete' ? 'Continue setup with Stripe' : a?.status === 'not_started' ? 'Continue to Stripe' : 'Set up payouts with Stripe'}</button>}
             {a?.test_mode && a.status !== 'not_started' && a.status !== 'active' && <button className="btn teal" onClick={fakeComplete}>Test mode: mark my account ready</button>}
             {a?.test_mode && fakeReturn && <div className="muted sm">Test mode: you were returned from the pretend onboarding page.</div>}
             {a?.requirements_due?.length > 0 && a.status !== 'active' && <div className="muted sm">Stripe still needs: {a.requirements_due.map((r: string) => r.replace(/[._]/g, ' ')).join(', ')}.</div>}

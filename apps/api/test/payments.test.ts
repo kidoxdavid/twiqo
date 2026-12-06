@@ -373,6 +373,8 @@ describe('stripe adapter (mocked client)', () => {
   it('creates Express accounts for Canada and sends destination-charge parameters', async () => {
     expect(await stripe.createAccount({ userId: 'u1', email: 'a@b.c' })).toEqual({ accountId: 'acct_1' });
     expect(calls.find((c) => c[0] === 'accounts.create')[1]).toMatchObject({ type: 'express', country: 'CA', capabilities: { transfers: { requested: true }, card_payments: { requested: true } } });
+    await stripe.createAccount({ userId: 'u1', email: 'a@b.c', businessType: 'individual' });
+    expect(calls.filter((c) => c[0] === 'accounts.create').pop()[1]).toMatchObject({ business_type: 'individual' });
     await stripe.createPayment({ amountCents: 10000, currency: 'cad', feeCents: 1000, destinationAccountId: 'acct_9', idempotencyKey: 'pay:1', description: 'd', metadata: { twiqo_payment_id: 'p1' } });
     const [, params, opts] = calls.find((c) => c[0] === 'pi.create');
     expect(params).toMatchObject({ amount: 10000, currency: 'cad', application_fee_amount: 1000, transfer_data: { destination: 'acct_9' }, metadata: { twiqo_payment_id: 'p1' } });

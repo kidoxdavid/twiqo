@@ -33,7 +33,7 @@ export interface ProviderAccount { chargesEnabled: boolean; payoutsEnabled: bool
 export interface PaymentProvider {
   readonly name: 'stripe' | 'fake';
   publishableKey(): string | null;
-  createAccount(i: { userId: string; email: string }): Promise<{ accountId: string }>;
+  createAccount(i: { userId: string; email: string; businessType?: 'individual' | 'company' }): Promise<{ accountId: string }>;
   accountLink(accountId: string, returnUrl: string, refreshUrl: string): Promise<string>;
   getAccount(accountId: string): Promise<ProviderAccount>;
   dashboardLink(accountId: string): Promise<string | null>;
@@ -106,8 +106,8 @@ export class StripePaymentProvider implements PaymentProvider {
   constructor(private stripe: Stripe = new Stripe(config.STRIPE_SECRET_KEY!), private publishable = config.STRIPE_PUBLISHABLE_KEY ?? null,
     private secrets: string[] = [config.STRIPE_WEBHOOK_SECRET, config.STRIPE_CONNECT_WEBHOOK_SECRET].filter(Boolean) as string[]) {}
   publishableKey() { return this.publishable; }
-  async createAccount(i: { userId: string; email: string }) {
-    const a = await this.stripe.accounts.create({ type: 'express', country: 'CA', email: i.email, metadata: { twiqo_user_id: i.userId },
+  async createAccount(i: { userId: string; email: string; businessType?: 'individual' | 'company' }) {
+    const a = await this.stripe.accounts.create({ type: 'express', country: 'CA', email: i.email, ...(i.businessType ? { business_type: i.businessType } : {}), metadata: { twiqo_user_id: i.userId },
       capabilities: { card_payments: { requested: true }, transfers: { requested: true } } });
     return { accountId: a.id };
   }
