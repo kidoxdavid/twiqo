@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { RouteMap } from './transport';
 
+/** True while the browser window matches a media query (used to render one layout, not both). */
+export function useMedia(q: string) {
+  const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
+  useEffect(() => { const l = window.matchMedia(q); const f = () => setM(l.matches); f(); l.addEventListener('change', f); return () => l.removeEventListener('change', f); }, [q]);
+  return m;
+}
+
 export interface MapPoint { lat: number; lng: number; label?: string }
 
 const TILES = '/maps/canada.pmtiles';

@@ -12,7 +12,8 @@ import { AdSlot } from '../components/ads';
 import { PeopleToFollow } from '../components/growth';
 import { DriverTicket, HomeComposer, SenderLetter } from '../components/composer';
 import { CategoryRow } from '../components/shell2';
-import { ActiveMoves, DriversNearYou, HowStrip, NewMemberCard, RequestsNearYou, ShopStrip } from '../components/movehome';
+import { ActiveMoves, DriversNearYou, HomeMapCard, HowStrip, NewMemberCard, RequestsNearYou, ShopStrip } from '../components/movehome';
+import { useMedia } from '../components/realmap';
 import { Icon } from '../components/Icon';
 import { ClipStrip, ThisWeek } from '../components/discover';
 
@@ -27,17 +28,21 @@ export function Home() {
     getNextPageParam: (l) => l.next_cursor ?? undefined, enabled: !((tab === 'following' || tab === 'circles') && !me),
   });
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const desk = useMedia('(min-width:900px)');
   return (
     <main className="main homewide">
       <h1 className="sr-only">twiqo: move, buy and sell across Canada</h1>
       <CategoryRow />
-      <div className="topband">{me && <StoryTray />}{me ? <><DriverTicket /><SenderLetter /></> : <HomeComposer guest />}</div>
-      {me ? <><ActiveMoves /><NewMemberCard /></> : <HowStrip />}
-      <DriversNearYou />
-      {me && <RequestsNearYou />}
-      <ClipStrip title={t('discover.watch_shop')} />
-      <ShopStrip />
-      <ThisWeek />
+      <div className="topband">{me && <div className="hhead"><h2>Send anything.<br />Earn on any trip.</h2><p>Real people already driving your way. No outside delivery company.</p></div>}{me && <StoryTray />}{me ? <><DriverTicket /><SenderLetter /></> : <HomeComposer guest />}</div>
+      <div className="hgrid">
+        {desk && me && <aside className="hside" aria-label="Near you"><HomeMapCard /><RequestsNearYou /></aside>}
+        {me ? <><ActiveMoves /><NewMemberCard /></> : <HowStrip />}
+        <DriversNearYou withMap={!desk} />
+        {me && !desk && <RequestsNearYou />}
+        <ClipStrip title={t('discover.watch_shop')} />
+        <ShopStrip />
+        <ThisWeek />
+      </div>
       <div className="secrow" id="community"><div><div className="ey">Community</div><h2 className="sec" style={{ marginTop: 2 }}>{t('home.community')}</h2></div><span className="shortcuts"><Link to="/clips" className="more">Clips</Link><Link to="/search" className="more">People</Link></span></div>
       <div className="tabs feedtabs" role="tablist" aria-label="Feed">{tabs().map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       {me && tab === 'for_you' && <PeopleToFollow />}

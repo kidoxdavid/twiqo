@@ -7,7 +7,7 @@ import { Comments, shareLink, useRequireAuth, useToggle } from '../components/ca
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { CATEGORIES, CityInput, JourneyCard, MatchCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
-import { RealMap } from '../components/realmap';
+import { HomeMap, RealMap, useMedia, type CityCount } from '../components/realmap';
 import { BoostButton } from '../components/payments';
 import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, RouteAlert } from '../components/tools';
@@ -30,6 +30,8 @@ export function Move() {
     getNextPageParam: (l: any) => l.next_cursor ?? undefined,
   });
   const items = q.data?.pages.flatMap((p: any) => p.items) ?? [];
+  const desk = useMedia('(min-width:900px)');
+  const cityCounts = (() => { const by = new Map<string, CityCount>(); for (const x of items) { const o = x.origin; if (!o?.city) continue; const c = by.get(o.city) ?? { city: o.city, lat: o.lat, lng: o.lng, drivers: 0, requests: 0 }; c[tab === 'requests' ? 'requests' : 'drivers']++; by.set(o.city, c); } return [...by.values()].slice(0, 12); })();
   const search = (e: React.FormEvent) => { e.preventDefault(); const n = new URLSearchParams(sp); for (const [k, v] of [['from', from], ['to', to], ['date', date]]) v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
   return (
     <main className="main mvpage"><div className="mvcols"><div className="mvl">
@@ -50,7 +52,7 @@ export function Move() {
       <div className="mvactions">
         <Link className="btn mv-ghost" to="/create/request"><Icon name="box" />{t('move.post_request')}</Link><Link className="btn mv-ghost" to="/create/journey"><Icon name="route" />{t('move.offer_trip')}</Link><Link className="btn mv-ghost" to="/create/service"><Icon name="truck" />{t('move.offer_service')}</Link>
       </div>
-      </div><div className="mvr">
+      </div><div className="mvbody"><div className="mvr">
       {tab === 'journeys' && <div className="filters" role="group" aria-label="Filter drivers">
         <select aria-label="Vehicle" className={sp.get('vehicle') ? 'on' : ''} value={sp.get('vehicle') ?? ''} onChange={(e) => set('vehicle', e.target.value)}><option value="">Vehicle</option>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select aria-label="Highest price" className={sp.get('maxp') ? 'on' : ''} value={sp.get('maxp') ?? ''} onChange={(e) => set('maxp', e.target.value)}><option value="">Price</option>{[50, 100, 200, 500].map((n) => <option key={n} value={n}>Up to ${n}</option>)}</select>
@@ -63,7 +65,7 @@ export function Move() {
         ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
         : <>{tab === 'journeys' && <AdSlot slot="move" city={params.from} />}{tab === 'journeys' && items.some((x: any) => x.driver?.keeps_posted) && <div className="muted sm" style={{ padding: '0 20px 8px' }}>Same price and day? Drivers who keep senders posted are listed first.</div>}{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
           {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
-    </div></div>
+    </div>{desk && tab !== 'services' && cityCounts.length > 0 && <aside className="mvmap" aria-label="Map of results"><HomeMap height={420} cities={cityCounts} onPick={(c) => { const n = new URLSearchParams(sp); n.set('from', c.city); setFrom(c.city); setSp(n, { replace: true }); }} /></aside>}</div></div>
     </main>
   );
 }

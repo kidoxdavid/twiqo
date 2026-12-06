@@ -889,3 +889,60 @@ small{font-size:12px}
 .cfilt button.on{background:#14213D;color:#fff;border-color:#14213D}
 .composer .upl .tile.pick:first-of-type{display:none}
 .composer .upl .tile.pick{border-radius:50%;background:#eef1f6;border:0}
+
+/* ===== Computer layout: one width, hero + main column + sidebar (final overrides) ===== */
+.hhead{display:none}
+@media(min-width:900px){
+  .top .in{max-width:1240px;padding-left:40px;padding-right:40px}
+  .main.wide,.main.homewide,.main.mvpage,.main.dtlpage{max-width:1240px;padding-left:40px;padding-right:40px}
+  .main.homewide .topband:has(.hhead){display:grid;grid-template-columns:minmax(0,1fr) 520px;grid-template-areas:"head ticket" "story letter";gap:14px 28px;padding:26px 30px;margin-top:14px;background:linear-gradient(120deg,#dff3f0,#e4edff);border:1px solid #cfe3e6;border-radius:24px;align-items:center}
+  .topband .hhead{display:block;grid-area:head;align-self:end}
+  .hhead h2{font-size:32px;line-height:1.12;letter-spacing:-.8px;margin:0}.hhead p{color:var(--ink2);margin:8px 0 0;font-size:15px}
+  .topband:has(.hhead)>.chips{grid-area:story;align-self:start}
+  .topband:has(.hhead)>.tkt{grid-area:ticket;flex:none;width:100%}.topband:has(.hhead)>.air{grid-area:letter;flex:none;width:100%}
+  .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 32px;align-items:start}
+  .hgrid:not(:has(.hside)){grid-template-columns:minmax(0,1fr)}
+  .hgrid>*{grid-column:1;min-width:0}
+  .hgrid>.hside{grid-column:2;grid-row:1/span 12;position:sticky;top:calc(var(--hdr,72px) + 20px);display:flex;flex-direction:column;gap:16px;margin-top:30px}
+  .hside .rmhome{margin:0}.hside .rnylist{padding:0}.hside .secrow{margin-top:0}
+  .main.homewide .hgrid .activesec{max-width:none}
+  .hgrid .dgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hgrid:not(:has(.hside)) .dgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hgrid .shopgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.hgrid:not(:has(.hside)) .shopgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .hside .rnyrow{padding:10px 12px}
+}
+@media(min-width:900px){
+  .main.homewide .topband:has(.hhead){grid-template-areas:"head ticket" "head letter";grid-template-rows:auto auto;padding:20px 26px}
+  .topband .hhead{grid-row:1/3;align-self:start}
+  .topband:has(.hhead)>.chips{grid-area:2/1;align-self:end}
+  .hgrid>.hside{margin-top:18px}
+}
+
+/* ===== Move on computer: filters across the top, results in two columns, map on the right ===== */
+@media(min-width:900px){
+  .mvcols{display:block}
+  .mvl{position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding-top:8px}
+  .mvl>*:nth-child(1){grid-area:1/1;padding:0!important}.mvl>*:nth-child(1) h1{padding:0!important;flex:none!important;margin-right:12px}
+  .mvl>*:nth-child(2){grid-area:2/1;padding:0!important}
+  .mvl>*:nth-child(3){grid-area:2/2;padding:0!important}
+  .mvl>*:nth-child(4){grid-area:3/1/4/3;margin-top:4px}
+  .mvl>*:nth-child(5){grid-area:4/1/5/3}
+  .mvl>*:nth-child(6){grid-area:1/2;display:flex;padding:0!important;gap:8px}.mvl>*:nth-child(6) .btn{min-height:40px;font-size:13px;grid-column:auto}
+  .mvl .mvform{margin:12px 0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 200px auto;gap:12px;align-items:end;padding:14px 16px}
+  .mvl .mvform>.row,.mvl .mvform>.muted{grid-column:1/-1}.mvl .mvform .muted.sm{display:block}
+  .mvl .mvform .mv-btn{min-height:50px;padding:0 22px;white-space:nowrap}
+  .mvbody{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 24px;align-items:start}
+  .mvbody:not(:has(.mvmap)){grid-template-columns:minmax(0,1fr)}
+  .mvr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;min-width:0}
+  .mvbody:not(:has(.mvmap)) .mvr{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mvr>*{grid-column:1/-1}.mvr>.jcard,.mvr>a.card,.mvr>article.card{grid-column:auto;margin:0!important}
+  .mvr .jcard{display:block!important}.mvr .jcover{display:none}
+  .mvmap{position:sticky;top:calc(var(--hdr,72px) + 20px)}.mvmap .rmhome{margin:0}
+}
+@media(min-width:900px){
+  .mvl .seg{margin:0;padding:0}
+  .mvr>.muted,.mvr>.filters{padding-left:0!important;padding-right:0!important}
+  .mvl>*:nth-child(3){justify-self:end}
+  .dtlmap>*:first-child:not(.rmwrap){max-height:300px}
+  .dtlmap .rmwrap{height:300px!important}
+  .dtlmap svg{height:300px;width:100%}
+}

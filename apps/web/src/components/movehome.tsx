@@ -113,23 +113,35 @@ export function DriverCard({ j }: { j: any }) {
   );
 }
 
-export function DriversNearYou() {
-  const nav = useNavigate();
-  const q = useQuery({ queryKey: ['home-journeys'], queryFn: () => api('/transport/journeys', { query: { limit: 6 } }), staleTime: 60_000 });
-  const mq = useQuery({ queryKey: ['home-mapdata'], staleTime: 120_000, queryFn: async () => {
+
+/** Cities with drivers leaving and open requests, for the Home maps. */
+function useMapCities() {
+  return useQuery({ queryKey: ['home-mapdata'], staleTime: 120_000, queryFn: async () => {
     const [j, r] = await Promise.all([api('/transport/journeys', { query: { limit: 50 } }), api('/transport/requests', { query: { limit: 50 } }).catch(() => ({ items: [] }))]);
     const by = new Map<string, CityCount>();
     const add = (o: any, k: 'drivers' | 'requests') => { if (!o?.city) return; const c = by.get(o.city) ?? { city: o.city, lat: o.lat, lng: o.lng, drivers: 0, requests: 0 }; c[k]++; by.set(o.city, c); };
     (j.items ?? []).forEach((x: any) => add(x.origin, 'drivers')); (r.items ?? []).forEach((x: any) => add(x.origin, 'requests'));
     return [...by.values()].sort((a, b) => b.drivers + b.requests - a.drivers - a.requests).slice(0, 8);
   } });
+}
+
+/** Home map as its own card (computer layout puts it in the sidebar). */
+export function HomeMapCard() {
+  const nav = useNavigate(); const mq = useMapCities();
+  return <HomeMap height={250} cities={mq.data ?? []} onPick={(c, k) => nav(`/move?${k === 'requests' ? 'tab=requests&' : ''}from=${encodeURIComponent(c.city)}`)} />;
+}
+
+export function DriversNearYou({ withMap = true }: { withMap?: boolean }) {
+  const nav = useNavigate();
+  const q = useQuery({ queryKey: ['home-journeys'], queryFn: () => api('/transport/journeys', { query: { limit: 6 } }), staleTime: 60_000 });
+  const mq = useMapCities();
   const items: any[] = q.data?.items ?? [];
   return (
     <section aria-labelledby="dgy">
       <div className="secrow"><h2 className="sec" id="dgy">{t('home.drivers')}</h2><Link to="/move" className="more">{t('common.see_all')}</Link></div>
       {q.isLoading ? <div className="muted sm" style={{ padding: '0 16px' }}>{t('common.loading')}</div>
         : items.length === 0 ? <div className="card pad" style={{ margin: '0 16px' }}><b>{t('home.no_drivers')}</b><div className="muted sm" style={{ margin: '4px 0 12px' }}>{t('home.no_drivers_d')}</div><Link className="btn mv-btn sm" to="/create/request">{t('hero.post_request')}</Link></div>
-        : <><HomeMap cities={mq.data ?? []} onPick={(c, k) => nav(`/move?${k === 'requests' ? 'tab=requests&' : ''}from=${encodeURIComponent(c.city)}`)} /><div className="hscroll dgrid">{items.map((j) => <DriverCard key={j.id} j={j} />)}</div></>}
+        : <>{withMap && <HomeMap cities={mq.data ?? []} onPick={(c, k) => nav(`/move?${k === 'requests' ? 'tab=requests&' : ''}from=${encodeURIComponent(c.city)}`)} />}<div className="hscroll dgrid">{items.map((j) => <DriverCard key={j.id} j={j} />)}</div></>}
     </section>
   );
 }
