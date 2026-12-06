@@ -27,7 +27,7 @@ export function Market() {
   return (
     <main className="main wide">
       <h1 className="page" style={{ paddingBottom: 2 }}>{t('market.title')}</h1>
-      <p className="muted" style={{ padding: '0 16px 12px', fontSize: 13.5 }}>{t('market.sub')}</p>
+      <p className="muted" style={{ padding: '0 16px 12px', fontSize: 13 }}>{t('market.sub')}</p>
       <form className="row" style={{ padding: '0 16px 12px' }} role="search" aria-label="Search the market" onSubmit={(e) => { e.preventDefault(); const v = (new FormData(e.currentTarget).get('q') as string).trim(); if (v) track('search', undefined, { q_len: v.length }); set('q', v); }}>
         <div className="searchbox" style={{ display: 'flex', maxWidth: 'none' }}><Icon name="search" /><input name="q" aria-label="Search listings" placeholder={t('market.search')} defaultValue={get('q')} key={get('q')} autoFocus={!!get('focus')} /></div>
         <button type="button" className="btn soft" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}><Icon name="filter" />{t('market.filters')}</button>
@@ -78,7 +78,7 @@ export function ListingDetail() {
         </div>
         <div className="col">
           <div className="row wrap"><span className="pill b">{l.category.name}</span>{l.featured && <span className="pill a">Featured</span>}{l.status !== 'active' && <span className="pill a">{l.status === 'pending_review' ? 'Under review' : l.status}</span>}</div>
-          <h1 style={{ fontSize: 24, letterSpacing: -0.5, fontWeight: 800 }}>{l.title}</h1>
+          <h1 style={{ fontSize: 22, letterSpacing: -0.5, fontWeight: 800 }}>{l.title}</h1>
           <div className="price">{money(l.price_cents, l.price_type)} {l.price_type === 'negotiable' && <span className="pill t" style={{ verticalAlign: 'middle' }}>Negotiable</span>}</div>
           <div className="muted sm">{CONDITIONS[l.condition]} · {l.location.city}, {l.location.province} · Listed {ago(l.created_at)} ago · Quantity {l.quantity}</div>
           <div className="row wrap">{l.fulfillment.pickup && <span className="pill">Pickup</span>}{l.fulfillment.delivery && <span className="pill t">Delivery available</span>}{l.fulfillment.shipping && <span className="pill">Shipping</span>}</div>

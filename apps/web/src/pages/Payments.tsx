@@ -27,7 +27,7 @@ export function PaymentsSettings() {
   async function dashboard() { try { const r = await api('/payments/account/dashboard', { body: {} }); window.open(r.url, '_blank', 'noopener'); } catch (e) { toast(errMsg(e), 'err'); } }
   const fakeReturn = sp.get('fake_onboarding');
   return (
-    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>Payments &amp; payouts</h1></div>
+    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>Payments &amp; payouts</h1></div>
       <div className="col" style={{ padding: '0 16px' }}>
         <div className="card pad col">
           <div className="row"><h2 className="sec" style={{ margin: 0 }}>Get paid by card</h2><span className="sp" />{a && <span className={`pill ${a.status === 'active' ? 't' : a.status === 'incomplete' ? 'a' : ''}`}>{a.status === 'active' ? 'Ready' : a.status === 'incomplete' ? 'Setup unfinished' : 'Not set up'}</span>}</div>
@@ -75,7 +75,7 @@ export function DisputePage() {
   const d = q.data; const open = d.status === 'open';
   const send = async () => { setBusy(true); try { await api(`/disputes/${id}/messages`, { body: { body: text.trim() } }); setText(''); q.refetch(); } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); } };
   return (
-    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>Problem report</h1><span className="sp" /><span className={`pill ${open ? 'a' : 't'}`}>{d.status}</span></div>
+    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>Problem report</h1><span className="sp" /><span className={`pill ${open ? 'a' : 't'}`}>{d.status}</span></div>
       <div className="col" style={{ padding: '0 16px' }}>
         <div className="card pad col" style={{ gap: 6 }}><b>{d.subject.title}</b><div className="muted sm">{DISPUTE_REASONS[d.reason] ?? d.reason} · opened by {d.opened_by.is_me ? 'you' : `@${d.opened_by.username}`} {ago(d.created_at)} ago</div>
           <div style={{ whiteSpace: 'pre-wrap' }}>{d.description}</div>

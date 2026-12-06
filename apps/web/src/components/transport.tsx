@@ -59,7 +59,7 @@ export interface Match { score: number; level: string; reasons: string[]; warnin
 export function MatchBox({ m }: { m: Match }) {
   const tone = m.level === 'great' ? 't' : m.level === 'good' ? 'b' : 'a';
   return (
-    <div style={{ background: m.level === 'possible' ? '#FEF6E4' : '#EAF8F7', borderRadius: 12, padding: '9px 11px', marginTop: 10, fontSize: 12.5, lineHeight: 1.5 }} aria-label={`Match score ${m.score}`}>
+    <div style={{ background: m.level === 'possible' ? '#FEF6E4' : '#EAF8F7', borderRadius: 12, padding: '9px 11px', marginTop: 10, fontSize: 13, lineHeight: 1.5 }} aria-label={`Match score ${m.score}`}>
       <div className="row"><b>Why this match</b><span className="sp" /><span className={`pill ${tone}`}>{m.score}% match</span></div>
       <div style={{ height: 6, borderRadius: 4, background: 'rgba(0,0,0,.08)', margin: '6px 0', overflow: 'hidden' }}><i style={{ display: 'block', height: '100%', width: `${m.score}%`, background: m.level === 'possible' ? 'var(--amber)' : 'var(--teal)' }} /></div>
       <ul style={{ paddingLeft: 16, color: '#0B6F69' }}>{m.reasons.slice(0, 5).map((r) => <li key={r}>{r}</li>)}</ul>
@@ -216,7 +216,7 @@ export function OfferCard({ o, compact, onChanged }: { o: any; compact?: boolean
           <div className="muted sm">{sub.type === 'listing' ? `${o.quantity > 1 ? `${o.quantity} × ` : ''}asking ${money(sub.asking_cents * o.quantity)}` : `${sub.request.from} → ${sub.request.to} · ${sub.request.weight_kg * sub.request.quantity} kg${sub.journey ? ' · journey' : sub.service ? ` · ${sub.service.title}` : ''}`}</div>
         </div>
       </div>
-      <div className="row"><div style={{ fontSize: 28, fontWeight: 800, letterSpacing: -0.6 }}>{money(o.amount_cents)}</div><span className="sp" />{o.status === 'pending' && <span className="muted sm">expires {ago(o.expires_at) === 'now' ? 'soon' : new Date(o.expires_at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric' })}</span>}</div>
+      <div className="row"><div style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.6 }}>{money(o.amount_cents)}</div><span className="sp" />{o.status === 'pending' && <span className="muted sm">expires {ago(o.expires_at) === 'now' ? 'soon' : new Date(o.expires_at).toLocaleString('en-CA', { month: 'short', day: 'numeric', hour: 'numeric' })}</span>}</div>
       {o.message && <div className="sm" style={{ background: 'var(--cloud)', borderRadius: 12, padding: '8px 10px' }}>“{o.message}”</div>}
       {o.bundle && o.bundle.count > 1 && !compact && <BundleActions o={o} onDone={done} />}
       {o.can_respond && !counter && <div className="row"><button className="btn teal" style={{ flex: 1 }} disabled={busy} onClick={async () => { const r = await act('accept', {}, 'Connection confirmed'); if (r?.booking_id) nav(`/bookings/${r.booking_id}`); else if (r?.order_id) nav(`/orders/${r.order_id}`); }}>Accept</button><button className="btn ghost" style={{ flex: 1 }} disabled={busy} onClick={() => setCounter(true)}>Counter</button><button className="btn soft" disabled={busy} aria-label="Decline" onClick={() => act('reject', {}, 'Declined')}><Icon name="x" /></button></div>}

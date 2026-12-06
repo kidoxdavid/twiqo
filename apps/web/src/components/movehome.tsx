@@ -107,7 +107,7 @@ export function DriverCard({ j }: { j: any }) {
       <RouteLine from={j.origin.city} to={j.destination.city} />
       <div className="sm muted">{fmtDate(j.departure_at)} · {j.remaining_kg} kg {t('move.space_left')}</div>
       <div className="meter" aria-hidden="true"><b style={{ width: `${pct}%` }} /></div>
-      <div className="row"><b style={{ fontSize: 19 }}>{j.price_type === 'fixed' ? '' : `${t('move.from')} `}{money(j.price_cents)}</b></div>
+      <div className="row"><b style={{ fontSize: 18 }}>{j.price_type === 'fixed' ? '' : `${t('move.from')} `}{money(j.price_cents)}</b></div>
     </Link>
   );
 }

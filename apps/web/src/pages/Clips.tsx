@@ -51,7 +51,7 @@ function Clip({ p, active, muted, setMuted }: { p: any; active: boolean; muted: 
       </div>
       <div className="clip-cap">
         <ProductTag a={p.attachment?.listing || p.attachment?.journey || p.attachment?.request || p.attachment?.service ? p.attachment : null} />
-        <Link to={`/u/${p.author.username}`} style={{ fontWeight: 800, fontSize: 15 }}>@{p.author.username} {(p.business?.verified || p.author.verification_level === 'identity') && <Verified />}</Link>
+        <Link to={`/u/${p.author.username}`} style={{ fontWeight: 800, fontSize: 14 }}>@{p.author.username} {(p.business?.verified || p.author.verification_level === 'identity') && <Verified />}</Link>
         {p.group && <Link to={`/c/${p.group.slug}`} className="pill" style={{ marginLeft: 8, background: 'rgba(255,255,255,.2)', color: '#fff' }}>{p.group.name}</Link>}
         {p.body && <div style={{ fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>{p.body}</div>}
         <div className="sm" style={{ opacity: 0.75, marginTop: 4 }}>{p.view_count} views</div>

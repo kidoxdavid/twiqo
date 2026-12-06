@@ -158,7 +158,7 @@ export function FeedListing({ l }: { l: any }) {
       </div>
       <Link to={`/l/${l.id}`}>
         {l.images[0] && <div className="gallery g1" style={{ position: 'relative' }}><img src={l.images[0].url} alt="" loading="lazy" /><span className="tagover" style={{ left: 12, bottom: 12, fontSize: 13 }}>{money(l.price_cents, l.price_type)}{l.price_type === 'negotiable' ? ' · Negotiable' : ''}</span></div>}
-        <div style={{ margin: '10px 0 2px', fontWeight: 800, fontSize: 17 }}>{l.title}</div>
+        <div style={{ margin: '10px 0 2px', fontWeight: 800, fontSize: 18 }}>{l.title}</div>
         <div className="muted sm">{CONDITIONS[l.condition]}{l.fulfillment?.delivery ? ' · Delivery available' : ''}</div>
       </Link>
       <div className="actions">

@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast';
 import { State, ago, errMsg, cash } from '../components/ui';
 import { LanguageSwitch, t, useLocale } from '../i18n';
 
-const Head = ({ title }: { title: string }) => { const nav = useNavigate(); return <div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label={t('common.back')}><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>{title}</h1></div>; };
+const Head = ({ title }: { title: string }) => { const nav = useNavigate(); return <div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label={t('common.back')}><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>{title}</h1></div>; };
 
 // ------------------------------------------------------------------------------------------------ /settings/invite
 export function InvitePage() {
@@ -43,7 +43,7 @@ export function ProPage() {
   return <main className="main"><Head title={t('pro.title')} />
     <div className="col" style={{ padding: '0 16px' }}>
       <div className="card pad col"><div className="row"><b style={{ fontSize: 20 }}>{t('pro.title')}</b><span className="sp" />{s.active && <span className="pill t">{t('pro.active')}</span>}</div>
-        <div><b style={{ fontSize: 28 }}>{cash(s.price_cents)}</b> <span className="muted">{t('pro.price')}</span></div>
+        <div><b style={{ fontSize: 26 }}>{cash(s.price_cents)}</b> <span className="muted">{t('pro.price')}</span></div>
         <ul style={{ paddingLeft: 18, lineHeight: 1.6, margin: 0 }}>{s.benefits.map((b: string) => <li key={b}>{b}</li>)}</ul>
         {s.active && s.current_period_end && <div className="sm muted">{s.cancel_at_period_end ? t('pro.ends') : t('pro.renews')} {new Date(s.current_period_end).toLocaleDateString(undefined, { dateStyle: 'medium' })}</div>}
         {s.status === 'past_due' && <div className="err">Your last payment failed. Update your card in the billing portal to keep Business Pro.</div>}

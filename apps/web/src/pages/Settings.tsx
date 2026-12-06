@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast';
 import { State, ago, errMsg } from '../components/ui';
 import { t, useLocale, LanguageSwitch } from '../i18n';
 
-const Head = ({ title }: { title: string }) => { const nav = useNavigate(); return <div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label={t('common.back')}><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>{title}</h1></div>; };
+const Head = ({ title }: { title: string }) => { const nav = useNavigate(); return <div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label={t('common.back')}><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>{title}</h1></div>; };
 
 // ------------------------------------------------------------------------------------------------ /settings
 export function SettingsHub() {

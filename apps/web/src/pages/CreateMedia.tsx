@@ -60,7 +60,7 @@ export function CreateStory() {
       }}>
         <div className="tabs" style={{ padding: 0 }} role="tablist">{(['text', 'photo', 'video'] as const).map((k) => <button type="button" key={k} role="tab" aria-selected={kind === k} className={`tab ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{{ text: 'Text', photo: 'Photo', video: 'Video' }[k]}</button>)}</div>
         {kind === 'text' && <>
-          <div style={{ background: bg, color: '#fff', borderRadius: 20, minHeight: 240, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', fontSize: 24, fontWeight: 800, letterSpacing: -0.4, wordBreak: 'break-word' }}>{text || 'Type your story'}</div>
+          <div style={{ background: bg, color: '#fff', borderRadius: 20, minHeight: 240, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', fontSize: 22, fontWeight: 800, letterSpacing: -0.4, wordBreak: 'break-word' }}>{text || 'Type your story'}</div>
           <div className="field"><label htmlFor="st">Your story</label><textarea id="st" className="input" maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></div>
           <div className="row" role="radiogroup" aria-label="Background colour">{BGS.map((c) => <button type="button" key={c} role="radio" aria-checked={bg === c} aria-label={`Colour ${c}`} onClick={() => setBg(c)} style={{ width: 34, height: 34, borderRadius: '50%', background: c, border: bg === c ? '3px solid var(--navy)' : '3px solid transparent' }} />)}</div></>}
         {kind === 'photo' && <div className="field"><label>Photo</label><ImageUploader value={photo} onChange={setPhoto} max={1} /></div>}

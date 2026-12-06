@@ -70,7 +70,7 @@ export function StoryViewer({ username, onClose }: { username: string; onClose: 
         onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
         {s.kind === 'photo' && <img src={s.image_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
         {s.kind === 'video' && <VideoPlayer video={{ id: s.id, status: 'ready', duration_s: s.video.duration_s, width: null, height: null, urls: s.video.urls }} autoPlay muted={false} loop={false} fit="contain" onPlaying={() => {}} />}
-        {s.kind === 'text' && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 36, textAlign: 'center', fontSize: 28, fontWeight: 800, lineHeight: 1.25, letterSpacing: -0.5, wordBreak: 'break-word' }}>{s.text}</div>}
+        {s.kind === 'text' && <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 36, textAlign: 'center', fontSize: 26, fontWeight: 800, lineHeight: 1.25, letterSpacing: -0.5, wordBreak: 'break-word' }}>{s.text}</div>}
         {s.kind === 'video' && <VideoEnd id={s.id} onEnd={next} />}
         <div style={{ position: 'absolute', top: 0, left: 0, right: 0, padding: '10px 12px 24px', background: 'linear-gradient(rgba(0,0,0,.55),transparent)' }}>
           <div className="row" style={{ gap: 4 }}>{items.map((x, k) => <i key={x.id} style={{ flex: 1, height: 3, borderRadius: 2, background: 'rgba(255,255,255,.35)', overflow: 'hidden' }}><b style={{ display: 'block', height: '100%', background: '#fff', width: `${k < i ? 100 : k === i ? progress * 100 : 0}%` }} /></i>)}</div>

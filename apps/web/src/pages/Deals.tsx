@@ -68,8 +68,8 @@ function Stepper({ status }: { status: string }) {
 }
 
 function PinBox({ label, pin, hint }: { label: string; pin: string; hint: string }) {
-  return <div style={{ textAlign: 'center' }}><div className="muted" style={{ fontWeight: 700, letterSpacing: 0.8, fontSize: 11.5 }}>{label}</div>
-    <div className="row" style={{ justifyContent: 'center', gap: 8, margin: '8px 0 4px' }} aria-label={`${label}: ${pin.split('').join(' ')}`}>{pin.split('').map((d, i) => <span key={i} style={{ width: 50, height: 60, borderRadius: 14, background: 'var(--cloud)', border: '1.5px solid var(--line)', fontSize: 28, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{d}</span>)}</div>
+  return <div style={{ textAlign: 'center' }}><div className="muted" style={{ fontWeight: 700, letterSpacing: 0.8, fontSize: 12 }}>{label}</div>
+    <div className="row" style={{ justifyContent: 'center', gap: 8, margin: '8px 0 4px' }} aria-label={`${label}: ${pin.split('').join(' ')}`}>{pin.split('').map((d, i) => <span key={i} style={{ width: 50, height: 60, borderRadius: 14, background: 'var(--cloud)', border: '1.5px solid var(--line)', fontSize: 26, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{d}</span>)}</div>
     <div className="muted sm">{hint}</div></div>;
 }
 
@@ -78,7 +78,7 @@ function PinForm({ id, kind, onDone }: { id: string; kind: 'pickup' | 'deliver';
   return (
     <form className="col" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setErr(null); try { const gps = await tryPosition(); await api(`/bookings/${id}/${kind}`, { body: { pin, photo_media_id: photo[0]?.id, ...(gps ?? {}) } }); toast(kind === 'pickup' ? 'Pickup confirmed' : 'Delivery confirmed'); setPin(''); onDone(); } catch (x) { setErr(errMsg(x)); } finally { setBusy(false); } }}>
       <div className="field"><label htmlFor={`pin-${kind}`}>{kind === 'pickup' ? 'Ask the shipper for the pickup PIN' : 'Ask the receiver for the delivery PIN'}</label>
-        <input id={`pin-${kind}`} className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} style={{ fontSize: 24, letterSpacing: 12, textAlign: 'center', fontWeight: 800 }} placeholder="••••" /></div>
+        <input id={`pin-${kind}`} className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={4} pattern="\d{4}" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} style={{ fontSize: 22, letterSpacing: 12, textAlign: 'center', fontWeight: 800 }} placeholder="••••" /></div>
       <div className="field"><label>Photo evidence (optional)</label><ImageUploader value={photo} onChange={setPhoto} max={1} /></div>
       <div className="muted sm">If you allow it, your phone's location is saved with this confirmation. Only you and the other person can see it.</div>
       {err && <div className="err" role="alert">{err}</div>}
@@ -99,10 +99,10 @@ export function BookingPage() {
   const b = q.data; const ship = b.my_role === 'shipper'; const has = (a: string) => b.actions.includes(a); const a = addr ?? b.address;
   const call = async (path: string, body: unknown = {}, ok = 'Updated') => { setBusy(true); try { await api(`/bookings/${id}/${path}`, { body }); toast(ok); refresh(); return true; } catch (e) { toast(errMsg(e), 'err'); return false; } finally { setBusy(false); } };
   return (
-    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav('/bookings')} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>Your move</h1><span className="sp" /><span className={`pill ${b.status === 'completed' ? 't' : b.status === 'cancelled' ? 'r' : 'b'}`}>{b.status.replace('_', ' ')}</span></div>
+    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav('/bookings')} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>Your move</h1><span className="sp" /><span className={`pill ${b.status === 'completed' ? 't' : b.status === 'cancelled' ? 'r' : 'b'}`}>{b.status.replace('_', ' ')}</span></div>
       <div className="col" style={{ padding: '0 16px' }}>
         <div className="card pad col" style={{ gap: 8 }}>
-          <div className="row"><Link to={`/r/${b.shipment.request_id}`} style={{ fontWeight: 800, fontSize: 17, flex: 1 }}>{b.shipment.title}</Link><b style={{ fontSize: 18 }}>{money(b.agreed_cents)}</b></div>
+          <div className="row"><Link to={`/r/${b.shipment.request_id}`} style={{ fontWeight: 800, fontSize: 18, flex: 1 }}>{b.shipment.title}</Link><b style={{ fontSize: 18 }}>{money(b.agreed_cents)}</b></div>
           <RouteLine from={b.shipment.from.city} to={b.shipment.to.city} />
           <div className="muted sm">{b.shipment.quantity > 1 ? `${b.shipment.quantity} × ` : ''}{b.shipment.weight_kg} kg · pickup {windowText(b.shipment.pickup_from, b.shipment.pickup_to)}{b.carrier?.departure_at ? ` · departs ${fmtDateTime(b.carrier.departure_at)}` : ''}</div>
           <div className="row"><Link to={`/u/${b.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={b.counterparty} size={36} /><div><b className="sm">{b.counterparty.display_name}</b><div className="muted sm">{ship ? 'Your transporter' : 'Shipper'}</div></div></Link><Link className="btn sm soft" to={`/messages/new?to=${b.counterparty.id}&subject_type=${b.carrier?.type ?? 'transport_request'}&subject_id=${b.carrier?.id ?? b.shipment.request_id}`}><Icon name="chat" />Message</Link></div>
@@ -147,7 +147,7 @@ export function BookingPage() {
         </div>}
 
         {has('review') && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>How was {b.counterparty.display_name}?</h2><div className="muted sm">Reviews are revealed together: yours is shown once they review you too, or after 7 days.</div>
-          <div className="row" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setStars(n)} style={{ fontSize: 30, color: n <= stars ? 'var(--amber)' : '#D5DCEC' }}>★</button>)}</div>
+          <div className="row" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setStars(n)} style={{ fontSize: 32, color: n <= stars ? 'var(--amber)' : '#D5DCEC' }}>★</button>)}</div>
           {ship && <div className="col" style={{ gap: 6 }} role="radiogroup" aria-label={`Did ${b.counterparty.display_name.split(' ')[0]} keep you updated?`}><b className="sm">Did {b.counterparty.display_name.split(' ')[0]} keep you updated?</b>
             <div className="quick">{([['yes', 'Yes'], ['some', 'Some'], ['no', 'No']] as const).map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={kept === k} className={kept === k ? 'on' : ''} onClick={() => setKept(kept === k ? '' : k)}>{l}</button>)}</div></div>}
           <textarea className="input" aria-label="Review" placeholder="Share a few words (optional)" value={comment} onChange={(e) => setComment(e.target.value)} style={{ minHeight: 70 }} />
@@ -177,7 +177,7 @@ export function OrderPage() {
   const o = q.data; const has = (a: string) => o.actions.includes(a);
   const call = async (path: string, body: unknown = {}, ok = 'Updated') => { setBusy(true); try { await api(`/orders/${id}/${path}`, { body }); toast(ok); qc.invalidateQueries(); q.refetch(); } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); } };
   return (
-    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav('/bookings')} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>{o.my_role === 'buyer' ? 'Your purchase' : 'Your sale'}</h1><span className="sp" /><span className={`pill ${o.status === 'completed' ? 't' : o.status === 'cancelled' ? 'r' : 'b'}`}>{o.status}</span></div>
+    <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav('/bookings')} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>{o.my_role === 'buyer' ? 'Your purchase' : 'Your sale'}</h1><span className="sp" /><span className={`pill ${o.status === 'completed' ? 't' : o.status === 'cancelled' ? 'r' : 'b'}`}>{o.status}</span></div>
       <div className="col" style={{ padding: '0 16px' }}>
         <Link to={`/l/${o.listing.id}`} className="attach"><div className="th">{o.listing.image_url && <img src={o.listing.image_url} alt="" />}</div><div className="tx"><b>{o.listing.title}</b><span className="muted sm">{o.quantity > 1 ? `${o.quantity} × ` : ''}agreed {money(o.total_cents)}</span></div></Link>
         <div className="card pad row"><Link to={`/u/${o.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={o.counterparty} size={42} /><div><b>{o.counterparty.display_name}</b><div className="muted sm">{o.my_role === 'buyer' ? 'Seller' : 'Buyer'}</div></div></Link>{o.my_role === 'buyer' && <Link className="btn sm soft" to={`/messages/new?to=${o.counterparty.id}&listing=${o.listing.id}`}><Icon name="chat" />Message</Link>}</div>
@@ -189,7 +189,7 @@ export function OrderPage() {
         {has('complete') && <button className="btn" disabled={busy} onClick={() => call('complete', {}, 'Order completed')}>Mark as completed</button>}
         {has('cancel') && <button className="btn ghost" disabled={busy} onClick={() => confirm('Cancel this order? The item goes back on sale.') && call('cancel', {}, 'Order cancelled')}>Cancel order</button>}
         {has('review') && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>Review {o.counterparty.display_name}</h2>
-          <div className="row" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} stars`} onClick={() => setStars(n)} style={{ fontSize: 30, color: n <= stars ? 'var(--amber)' : '#D5DCEC' }}>★</button>)}</div>
+          <div className="row" role="radiogroup" aria-label="Rating">{[1, 2, 3, 4, 5].map((n) => <button key={n} role="radio" aria-checked={stars === n} aria-label={`${n} stars`} onClick={() => setStars(n)} style={{ fontSize: 32, color: n <= stars ? 'var(--amber)' : '#D5DCEC' }}>★</button>)}</div>
           <textarea className="input" aria-label="Review" value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Optional" style={{ minHeight: 70 }} /><button className="btn" disabled={busy} onClick={() => call('reviews', { rating: stars, comment: comment || undefined }, 'Thanks for your review')}>Submit review</button></div>}
         {o.review.mine && <div className="card pad sm"><b>Your review:</b> {'★'.repeat(o.review.mine.rating)} {o.review.mine.comment}</div>}
       </div>

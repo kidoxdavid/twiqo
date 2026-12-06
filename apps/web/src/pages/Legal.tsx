@@ -41,7 +41,7 @@ const DOCS: Record<string, Doc> = {
 export function LegalPage() {
   const { doc } = useParams(); const nav = useNavigate(); const d = DOCS[doc ?? 'terms'];
   if (!d) return <main className="main"><div className="state">Document not found</div></main>;
-  return <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 20, fontWeight: 800 }}>{d.title}</h1></div>
+  return <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>{d.title}</h1></div>
     <div className="col" style={{ padding: '0 16px', lineHeight: 1.6 }}>
       <div className="card pad sm" role="note" style={{ background: '#FFF6E0' }}><b>Draft for legal review.</b> This text was written as a starting point and has not been reviewed by a lawyer. It must be reviewed and adapted for Canadian law (including Quebec's French-language requirements) before twiqo launches publicly.</div>
       {d.body.map((x, i) => (i % 2 === 0 ? <h2 key={i} className="sec" style={{ margin: '8px 0 0' }}>{x as string}</h2> : <p key={i} style={{ margin: 0 }}>{x as string}</p>))}

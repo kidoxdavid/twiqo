@@ -33,7 +33,7 @@ export function Move() {
   return (
     <main className="main mvpage"><div className="mvcols"><div className="mvl">
       <div className="row" style={{ padding: '0 16px' }}><h1 className="page" style={{ padding: '6px 0 4px', flex: 1 }}>Move</h1>{me && <><Link className="btn sm soft" to="/bookings">My moves</Link><Link className="btn sm soft" to="/offers">Offers</Link></>}</div>
-      <p className="muted" style={{ padding: '0 16px 8px', fontSize: 13.5 }}>{t('move.sub')}</p>
+      <p className="muted" style={{ padding: '0 16px 8px', fontSize: 13 }}>{t('move.sub')}</p>
       <div style={{ padding: '0 16px 10px' }}><HowLink /></div>
       <div className="seg" role="tablist" aria-label="Move">
         {(['journeys', 'requests', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{t(`move.tab.${k}`)}</button>)}
@@ -229,9 +229,9 @@ export function ServicePage() {
   return (
     <main className="main"><div style={{ padding: '0 16px 8px' }}><button className="row muted" onClick={() => nav(-1)}><Icon name="back" />Back</button></div>
       <div className="col" style={{ padding: '0 16px' }}>
-        <div><div className="row wrap"><span className={`pill ${s.status === 'active' ? 't' : 'a'}`}>{s.status}</span>{s.featured && <span className="pill a">Featured</span>}<span className="pill b">{VEHICLES[s.vehicle_type]}</span></div><h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5, margin: '8px 0 2px' }}>{s.title}</h1>
+        <div><div className="row wrap"><span className={`pill ${s.status === 'active' ? 't' : 'a'}`}>{s.status}</span>{s.featured && <span className="pill a">Featured</span>}<span className="pill b">{VEHICLES[s.vehicle_type]}</span></div><h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, margin: '8px 0 2px' }}>{s.title}</h1>
           <div className="muted sm">Serves {s.area.city} and {s.service_radius_km} km around{s.intercity ? ', and can deliver beyond' : ''}</div></div>
-        <div className="row"><div className="price" style={{ fontSize: 28 }}>{s.price_type === 'fixed' ? '' : 'From '}{money(s.price_cents)}</div><span className="muted sm">{unit} · {s.price_type === 'fixed' ? 'fixed' : 'negotiable'}</span></div>
+        <div className="row"><div className="price" style={{ fontSize: 26 }}>{s.price_type === 'fixed' ? '' : 'From '}{money(s.price_cents)}</div><span className="muted sm">{unit} · {s.price_type === 'fixed' ? 'fixed' : 'negotiable'}</span></div>
         <Person u={s.provider} role={s.business ? s.business.name : 'Provider'} />
         <div className="card pad row wrap sm"><span className="pill">up to {s.capacity_kg} kg</span>{s.max_dimensions_cm.length && <span className="pill">{s.max_dimensions_cm.length}×{s.max_dimensions_cm.width}×{s.max_dimensions_cm.height} cm</span>}{s.helps_loading && <span className="pill t">Helps load &amp; unload</span>}{s.item_restrictions.map((r: string) => <span key={r} className="pill a">No {r.replace('_', ' ')}</span>)}</div>
         {s.description && <p style={{ lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{s.description}</p>}

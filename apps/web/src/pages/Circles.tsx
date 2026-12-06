@@ -101,7 +101,7 @@ export function CirclePage() {
     <main className="main">
       <div style={{ height: 130, background: c.cover_url ? `center/cover url(${c.cover_url})` : cover(c.name) }} />
       <div className="col" style={{ padding: '14px 16px 0' }}>
-        <div className="row"><h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.5, flex: 1 }}>{c.name}</h1>
+        <div className="row"><h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.5, flex: 1 }}>{c.name}</h1>
           {me && st !== 'banned' && <Menu items={[...(st === 'active' && role !== 'owner' ? [{ label: 'Leave circle', onClick: () => act(() => api(`/circles/${slug}/leave`, { method: 'POST', body: {} }), 'You left the circle') }] : []), { label: 'Report circle', onClick: () => setReport(true) }]} />}</div>
         <div className="row wrap sm"><span className="pill">{c.member_count} member{c.member_count === 1 ? '' : 's'}</span>{c.category && <span className="pill b">{c.category}</span>}{c.location && <span className="pill">{c.location.city}, {c.location.province}</span>}<span className="pill">{c.visibility === 'private' ? 'Private' : 'Public'}</span>{role && <span className="pill t">You are {role}</span>}</div>
         {c.description && <p style={{ lineHeight: 1.5 }}>{c.description}</p>}

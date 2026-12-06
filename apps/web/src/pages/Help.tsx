@@ -73,7 +73,7 @@ export function HelpPage() {
         : list.items.map((qa) => <Item key={qa.q} qa={qa} open={openQ === qa.q} onToggle={() => setOpenQ(openQ === qa.q ? null : qa.q)} />)}</div>
     </div>
     <aside className="helpside">
-      <div className="card pad col"><b style={{ fontSize: 17 }}>Still stuck?</b><p className="muted sm" style={{ margin: 0 }}>A real person reads every message. We aim to reply within one business day.</p><a className="btn mv-btn" href={`mailto:${SUPPORT_EMAIL}`}>Email support</a><div className="muted sm" style={{ textAlign: 'center' }}>{SUPPORT_EMAIL}</div></div>
+      <div className="card pad col"><b style={{ fontSize: 18 }}>Still stuck?</b><p className="muted sm" style={{ margin: 0 }}>A real person reads every message. We aim to reply within one business day.</p><a className="btn mv-btn" href={`mailto:${SUPPORT_EMAIL}`}>Email support</a><div className="muted sm" style={{ textAlign: 'center' }}>{SUPPORT_EMAIL}</div></div>
       <div className="card pad helpwarn"><b>In an emergency</b><p>Call 911. Then use Report on the booking so our team can act.</p></div>
       <div className="card pad col"><b>Policies</b>{[['terms', 'Terms of service'], ['privacy', 'Privacy policy'], ['prohibited', 'Prohibited items'], ['guidelines', 'Community guidelines'], ['refunds', 'Refunds & disputes']].map(([k, l]) => <Link key={k} to={`/legal/${k}`} className="hlink">{l}</Link>)}<div className="muted sm">Privacy questions: {PRIVACY_EMAIL}</div></div>
     </aside></div>
