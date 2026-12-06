@@ -856,3 +856,36 @@ small{font-size:12px}
 .rmc.d{background:#0F766E}.rmc.r{background:#2563EB}
 .rmleg{position:absolute;left:10px;bottom:22px;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;color:#44506a;z-index:2;display:flex;gap:6px;align-items:center}
 .rmleg i{width:9px;height:9px;border-radius:50%;display:inline-block}.rmleg i.d{background:#0F766E}.rmleg i.r{background:#2563EB;margin-left:4px}
+
+/* Chat revamp */
+.chhd{display:flex;align-items:center;gap:8px;padding:2px 12px 8px}
+.chback{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.chwho{display:flex;align-items:center;gap:10px;min-width:0}.chwho>div{min-width:0}
+.chnm{font-size:16px;font-weight:800;line-height:1.15;margin:0}
+.chsub{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.chview{font-size:13px;font-weight:700;background:#eef1f6;border-radius:999px;padding:0 14px;height:36px;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
+.chday{align-self:center;font-size:12px;color:#6b7a90;background:#e6ebf3;border-radius:999px;padding:3px 10px;margin:4px 0}
+.thread .msgs{background:#f4f7fb}
+.msg{font-size:15px;padding:9px 13px}
+.msg.out{background:#0F766E}
+.quick{display:flex;gap:8px;padding:6px 12px;overflow-x:auto;background:#fff;border-top:1px solid var(--line);scrollbar-width:none}
+.quick button{flex:none;height:36px;padding:0 12px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;font-size:13px;white-space:nowrap}
+.composer{padding:8px 10px;gap:8px;align-items:flex-end}
+.composer input.input{flex:1;height:44px;font-size:16px}
+.composer .csend,.vmic{width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+.vmic{background:#0F766E;color:#fff}
+.vslot{display:contents}.vslot.hide{display:none}
+.composer.vact{display:block;padding:12px}.composer.vact .vslot{display:block}
+.vrec{display:flex;flex-direction:column;gap:10px;width:100%}
+.vrow{display:flex;align-items:center;gap:10px}
+.vdot{width:12px;height:12px;border-radius:50%;background:#d92d20;animation:pulse 1s infinite;flex:none}
+.vtime{font-size:18px}.vhint{font-size:12px;color:var(--ink2)}
+.vwave{flex:1;height:28px;background:repeating-linear-gradient(90deg,#f1a29b 0 2px,transparent 2px 5px)}
+.vaud{width:100%;height:44px}
+.vbig{flex:1;height:48px;border-radius:24px;font-size:16px;font-weight:800;border:0}
+.vbig.no{background:#fdecea;color:#b42318}.vbig.go{background:#0F766E;color:#fff}.vbig.dark{background:#14213D;color:#fff}.vbig:disabled{opacity:.6}
+.cfilt{display:flex;gap:8px;padding:0 16px 10px}
+.cfilt button{height:36px;padding:0 14px;border:1px solid #cfd8e6;border-radius:999px;background:#fff;font-size:13px;font-weight:600}
+.cfilt button.on{background:#14213D;color:#fff;border-color:#14213D}
+.composer .upl .tile.pick:first-of-type{display:none}
+.composer .upl .tile.pick{border-radius:50%;background:#eef1f6;border:0}
