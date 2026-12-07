@@ -46,6 +46,8 @@ const SafetySettings = lazy(() => import('./pages/Settings').then((m) => ({ defa
 const TripPage = lazy(() => import('./pages/Trip').then((m) => ({ default: m.TripPage })));
 import { NewRequest } from './pages/NewRequest';
 import { DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
+const AdsLibrary = lazy(() => import('./pages/Ads').then((m) => ({ default: m.AdsLibrary })));
+const AdResults = lazy(() => import('./pages/Ads').then((m) => ({ default: m.AdResults })));
 const NewAd = lazy(() => import('./pages/Ads').then((m) => ({ default: m.NewAd })));
 const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
@@ -187,7 +189,7 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/ads" element={<Navigate to="/growth?tab=ads" replace />} />
-            <Route path="/ads/new" element={<NewAd />} />
+            <Route path="/ads/new" element={<NewAd />} /><Route path="/ads/library" element={<AdsLibrary />} /><Route path="/ads/:id" element={<Private><AdResults /></Private>} />
             <Route path="/legal/:doc" element={<LegalPage />} />
             <Route path="/settings/invite" element={<Private><InvitePage /></Private>} />
             <Route path="/settings/pro" element={<Private><ProPage /></Private>} />

@@ -12,7 +12,7 @@ import { AdSlot } from '../components/ads';
 import { PeopleToFollow } from '../components/growth';
 import { DriverTicket, HomeComposer, SenderLetter } from '../components/composer';
 import { CategoryRow } from '../components/shell2';
-import { ActiveMoves, DriversNearYou, HomeMapCard, HowStrip, NewMemberCard, RequestsNearYou, ShopStrip } from '../components/movehome';
+import { ActiveMoves, NeedsAttention, DriversNearYou, HomeMapCard, HowStrip, NewMemberCard, RequestsNearYou, ShopStrip } from '../components/movehome';
 import { useMedia } from '../components/realmap';
 import { Icon } from '../components/Icon';
 import { ClipStrip, ThisWeek } from '../components/discover';
@@ -58,7 +58,7 @@ export function Home() {
             : <><div className="feedcols"><AdSlot slot="feed" />{items.map((it: any) => it.type === 'post' ? <PostCard key={`p${it.id}`} p={it} onRemoved={() => qc.invalidateQueries({ queryKey: ['feed'] })} /> : it.type === 'journey' ? <div key={`j${it.id}`} style={{ margin: '0 0 12px' }}><JourneyCard j={it} /></div> : it.type === 'transport_request' ? <div key={`r${it.id}`}><RequestCard r={it} /></div> : it.type === 'transport_service' ? <div key={`s${it.id}`}><ServiceCard s={it} /></div> : <FeedListing key={`l${it.id}`} l={it} />)}</div>
               {q.hasNextPage && <div style={{ textAlign: 'center', padding: 16 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : 'Load more'}</button></div>}</>}
         </div>
-        {desk && <aside className="b1side" aria-label="Near you"><RequestsNearYou /><div className="card pad b1clips"><b>Stories &amp; clips</b><span className="muted sm">Short videos from people near you.</span><Link to="/clips" className="btn sm teal">Watch clips</Link></div></aside>}
+        {desk && <aside className="b1side" aria-label="Near you"><NeedsAttention /><RequestsNearYou /><div className="card pad b1clips"><b>Stories &amp; clips</b><span className="muted sm">Short videos from people near you.</span><Link to="/clips" className="btn sm teal">Watch clips</Link></div></aside>}
       </div>
       {!desk && me && <RequestsNearYou />}
     </main>

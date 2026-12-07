@@ -7,6 +7,7 @@ import { OfferCard, RouteLine, fmtDate, fmtDateTime, windowText } from '../compo
 import { Icon, Ticks } from '../components/Icon';
 import { t, useLocale } from '../i18n';
 import { SafetyPanel, tryPosition } from '../components/safety';
+import { RealMap } from '../components/realmap';
 import { PaymentPanel, ReportProblem, PayDialog } from '../components/payments';
 import { Avatar, ImageUploader, Modal, State, ago, errMsg, money, type Uploaded } from '../components/ui';
 
@@ -113,6 +114,21 @@ function PayoutCard({ b }: { b: any }) {
     <div className="muted sm">Paid out after the sender confirms delivery, or automatically 48 hours after.</div></div>;
 }
 
+const HEAD: Record<string, string> = { confirmed: 'is booked, waiting for pickup', pickup_confirmed: 'has been picked up', in_transit: 'is on its way', delivered: 'has been delivered' };
+/** The sender's "where is my stuff?" card: plain status, an approximate position when the driver shares it, and the latest driver notes. */
+function TrackingCard({ b }: { b: any }) {
+  const live = useQuery({ queryKey: ['bkloc', b.id], queryFn: () => api(`/bookings/${b.id}/location`), refetchInterval: 20_000, enabled: ['pickup_confirmed', 'in_transit'].includes(b.status) });
+  const pos = live.data?.latest ? { lat: Math.round(live.data.latest.lat * 100) / 100, lng: Math.round(live.data.latest.lng * 100) / 100 } : null;   // rounded to ~1 km: an area, not a doorstep
+  const notes: any[] = (b.timeline ?? []).filter((e: any) => e.note).slice(-2).reverse();
+  return <div className="card pad col b7track" aria-label="Tracking" style={{ gap: 10 }}>
+    <div className="row"><b style={{ fontSize: 17, flex: 1 }}>{b.shipment.title} {HEAD[b.status] ?? ''}</b></div>
+    <RouteLine from={b.shipment.from.city} to={b.shipment.to.city} />
+    {pos ? <><RealMap points={[pos]} circle height={170} showKm={false} /><div className="muted sm"><span className="pill">Approximate</span> Last shared {ago(live.data.latest.recorded_at)} ago. Exact addresses stay private.</div></>
+      : ['pickup_confirmed', 'in_transit'].includes(b.status) ? <div className="muted sm">{b.counterparty.display_name.split(' ')[0]} has not shared a location. Updates they post appear here.</div> : null}
+    {notes.length > 0 && <div className="col" style={{ gap: 4 }}>{notes.map((e: any) => <div key={e.id} className="sm"><b>{fmtDateTime(e.created_at)}</b> · {e.note}</div>)}</div>}
+  </div>;
+}
+
 export function BookingPage() {
   const { id } = useParams(); const nav = useNavigate(); const toast = useToast(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ['booking', id], queryFn: () => api(`/bookings/${id}`), refetchInterval: 20_000 });
@@ -133,6 +149,7 @@ export function BookingPage() {
           <div className="muted sm">{b.shipment.quantity > 1 ? `${b.shipment.quantity} × ` : ''}{b.shipment.weight_kg} kg · pickup {windowText(b.shipment.pickup_from, b.shipment.pickup_to)}{b.carrier?.departure_at ? ` · departs ${fmtDateTime(b.carrier.departure_at)}` : ''}</div>
           <div className="row"><Link to={`/u/${b.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={b.counterparty} size={36} /><div><b className="sm">{b.counterparty.display_name}</b><div className="muted sm">{ship ? 'Your transporter' : 'Shipper'}</div></div></Link><Link className="btn sm soft" to={`/messages/new?to=${b.counterparty.id}&subject_type=${b.carrier?.type ?? 'transport_request'}&subject_id=${b.carrier?.id ?? b.shipment.request_id}`}><Icon name="chat" />Message</Link></div>
         </div>
+        {ship && ['confirmed', 'pickup_confirmed', 'in_transit', 'delivered'].includes(b.status) && <TrackingCard b={b} />}
         {b.status !== 'cancelled' && <div className="card pad"><Stepper status={b.status} funds={b.funds} five={!!b.funds || b.pay_required} /></div>}
         {ship && ['completed', 'cancelled'].includes(b.status) && <Link className="btn mv-btn" to={`/create/request?again=${b.id}`}><Icon name="box" />Book again</Link>}
         {b.cancel && <div className="card pad" style={{ background: '#FFE9EC' }}><b>Cancelled by {b.cancel.by}</b><div className="sm">{b.cancel.reason}</div></div>}

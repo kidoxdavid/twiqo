@@ -30,9 +30,9 @@ export function PaymentsSettings() {
     <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>Payments &amp; payouts</h1></div>
       <div className="col" style={{ padding: '0 16px' }}>
         <div className="card pad col">
-          <div className="row"><h2 className="sec" style={{ margin: 0 }}>Get paid by card</h2><span className="sp" />{a && <span className={`pill ${a.status === 'active' ? 't' : a.status === 'incomplete' ? 'a' : ''}`}>{a.status === 'active' ? 'Ready' : a.status === 'incomplete' ? 'Setup unfinished' : 'Not set up'}</span>}</div>
+          <div className="row"><h2 className="sec" style={{ margin: 0 }}>{a?.status === 'active' ? 'Card payouts' : 'Get paid by card'}</h2><span className="sp" />{a && <span className={`pill ${a.status === 'active' ? 't' : a.status === 'incomplete' ? 'a' : ''}`}>{a.status === 'active' ? 'Ready' : a.status === 'incomplete' ? 'Setup unfinished' : 'Not set up'}</span>}</div>
           {acct.isLoading ? <State kind="loading" /> : <>
-            <div className="sm">Sellers and drivers can accept card payments from buyers and shippers. Payouts go to your bank through Stripe, usually after a short delay so refunds and problems can be handled first.</div>
+            <div className="sm">{a?.status === 'active' ? 'Payouts go to your bank through Stripe, a short time after delivery so refunds and problems can be handled first.' : 'Sellers and drivers can accept card payments from buyers and shippers. Payouts go to your bank through Stripe, usually after a short delay so refunds and problems can be handled first.'}</div>
             {a?.status === 'not_started' && <div className="col" role="radiogroup" aria-label="Which describes you?"><b>Which describes you?</b><div className="muted sm">Pick one and we will take you straight to the right form at Stripe.</div>
               {([['individual', 'Just me', 'Most drivers', 'You drive or sell as yourself, even if you do it for money. No business name or registration number needed.', 'your legal name, birthday, home address, phone, SIN and bank account.'],
                 ['company', 'A registered business', '', 'You have a company name and a business number, for example a moving company or an incorporated shop.', 'business name and number, who owns it, plus the details above for the owner.']] as const).map(([k, t, tag, d, need]) =>
@@ -43,13 +43,13 @@ export function PaymentsSettings() {
             {a?.test_mode && a.status !== 'not_started' && a.status !== 'active' && <button className="btn teal" onClick={fakeComplete}>Test mode: mark my account ready</button>}
             {a?.test_mode && fakeReturn && <div className="muted sm">Test mode: you were returned from the pretend onboarding page.</div>}
             {a?.requirements_due?.length > 0 && a.status !== 'active' && <div className="muted sm">Stripe still needs: {a.requirements_due.map((r: string) => r.replace(/[._]/g, ' ')).join(', ')}.</div>}
-            {a?.status === 'active' && !a.test_mode && <button className="btn ghost" onClick={dashboard}>Open my Stripe dashboard</button>}
+            {a?.status === 'active' && !a.test_mode && <button className="btn ghost" onClick={dashboard}>Manage in Stripe</button>}
             {a?.test_mode && <div className="muted sm">Test mode is on, so no real money moves.</div>}
             <div className="muted sm">Card payments are optional: you can always agree to be paid in cash or by e-transfer instead. Taxes (GST/HST/PST) on sales are your responsibility and are not calculated here yet.</div></>}
         </div>
 
         <h2 className="sec" style={{ margin: '6px 0 0' }}>Earnings</h2>
-        {earn.isLoading ? <State kind="loading" /> : earn.data && <div className="kpis"><div className="kpi"><span>Received</span><b>{cash(earn.data.gross_cents)}</b></div><div className="kpi"><span>twiqo fees</span><b>{cash(earn.data.fee_cents)}</b></div><div className="kpi"><span>Refunded</span><b>{cash(earn.data.refunded_cents)}</b></div><div className="kpi"><span>Your net</span><b>{cash(earn.data.net_cents)}</b></div></div>}
+        {earn.isLoading ? <State kind="loading" /> : earn.data && <div className="kpis b7earn"><div className="kpi b7lead"><span>Your net</span><b>{cash(earn.data.net_cents)}</b><small className="muted">after fees and refunds</small></div><div className="kpi"><span>Received</span><b>{cash(earn.data.gross_cents)}</b></div><div className="kpi"><span>twiqo fees</span><b>{cash(earn.data.fee_cents)}</b></div><div className="kpi"><span>Refunded</span><b>{cash(earn.data.refunded_cents)}</b></div></div>}
         {earn.data?.payouts?.length > 0 && <div className="card pad col sm">{earn.data.payouts.map((p: any) => <div key={p.id} className="row"><span>{p.arrival_date ? new Date(p.arrival_date).toLocaleDateString('en-CA') : ago(p.created_at)}</span><span className="sp" /><span className="pill">{p.status}</span><b>{cash(p.amount_cents)}</b></div>)}</div>}
         {earn.data && <div className="muted sm">{earn.data.note}</div>}
 

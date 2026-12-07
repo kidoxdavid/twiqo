@@ -176,7 +176,7 @@ ads.get('/ads/serve', optionalAuth, wrap(async (req, res) => {
   const a = rows[0]; if (!a) return void res.json({ ad: null });
   const cpm = await num('ads.cpm_cents', 600);
   await tx(async (c) => {
-    await c.query(`INSERT INTO ad_events(ad_id,kind,viewer_key) VALUES ($1,'impression',$2)`, [a.id, key]);
+    await c.query(`INSERT INTO ad_events(ad_id,kind,viewer_key,slot) VALUES ($1,'impression',$2,$3)`, [a.id, key, q.slot]);
     await c.query(`UPDATE ad_campaigns SET impressions = impressions + 1, spent_cents = spent_cents + $2 WHERE id=$1`, [a.id, cpm / 1000]);
     await c.query(`UPDATE ad_campaigns SET status='ended', ended_reason='budget', updated_at=now() WHERE id=$1 AND status='active' AND spent_cents >= budget_cents`, [a.id]);
   });
@@ -193,6 +193,39 @@ ads.get('/ads/serve', optionalAuth, wrap(async (req, res) => {
     image_url: img ? mediaUrl(img.key) : null, video: vid, to, message_to: `/messages/new?to=${o.id}${a.kind === 'trip' ? `&subject_type=journey&subject_id=${a.journey_id}` : a.kind === 'service' ? `&subject_type=service&subject_id=${a.service_id}` : ''}`,
     advertiser: { id: o.id, username: o.username, display_name: o.display_name, avatar_url: o.avatar_key ? thumbUrl(o.avatar_key) : null, verified: o.verification_level === 'identity', rating_avg: o.rating_avg === null ? null : Number(o.rating_avg), completed: o.completed },
   } });
+}));
+
+/** Public ads library: every ad that is running now, plus those that ended in the last 90 days. No sign-in needed, for transparency. */
+const LIBRARY_DAYS = 90;
+ads.get('/ads/library', wrap(async (req, res) => {
+  const q = z.object({ city: z.string().trim().max(80).optional(), q: z.string().trim().max(80).optional(), limit: z.coerce.number().int().min(1).max(100).default(40) }).parse(req.query);
+  const like = q.q ? `%${q.q.replace(/[%_\\]/g, '')}%` : null;
+  const { rows } = await pool.query(
+    `SELECT a.*, pr.display_name, pr.verification_level, u.username,
+            (a.status='active' AND a.starts_on <= current_date AND a.ends_on >= current_date AND a.spent_cents < a.budget_cents) AS running
+     FROM ad_campaigns a JOIN users u ON u.id=a.owner_id AND u.status='active' JOIN user_profiles pr ON pr.user_id=u.id
+     WHERE a.status IN ('active','ended') AND a.starts_on <= current_date
+       AND (a.status='active' OR a.updated_at > now() - ($1 || ' days')::interval)
+       AND ($2::text IS NULL OR lower(a.city) = lower($2))
+       AND ($3::text IS NULL OR a.headline ILIKE $3 OR pr.display_name ILIKE $3 OR a.city ILIKE $3)
+     ORDER BY running DESC, a.starts_on DESC LIMIT $4`, [String(LIBRARY_DAYS), q.city ?? null, like, q.limit]);
+  const vids = await adVideos(rows);
+  res.json({ retention_days: LIBRARY_DAYS, items: rows.map((r) => ({ id: r.id, kind: r.kind, headline: r.headline, body: r.body, city: r.city, radius_km: r.radius_km, starts_on: r.starts_on, ends_on: r.ends_on, running: r.running,
+    format: vids.has(r.id) ? 'video' : r.image_media_id ? 'image' : 'text', advertiser: { username: r.username, display_name: r.display_name, verified: r.verification_level === 'identity' } })) });
+}));
+
+/** Results for one ad, for its owner: totals, per-day views and taps, and where it showed. */
+ads.get('/ads/:id/stats', requireAuth, wrap(async (req, res) => {
+  const id = uuid.parse(req.params.id); await settleEndedAds();
+  const a = (await pool.query(`SELECT * FROM ad_campaigns WHERE id=$1 AND owner_id=$2 AND status <> 'canceled'`, [id, req.user!.id])).rows[0];
+  if (!a) throw notFound('Ad');
+  const daily = (await pool.query(
+    `SELECT d::date AS day, count(e.id) FILTER (WHERE e.kind='impression')::int AS views, count(e.id) FILTER (WHERE e.kind='click')::int AS taps
+     FROM generate_series($2::date, LEAST($3::date, current_date), '1 day') d
+     LEFT JOIN ad_events e ON e.ad_id=$1 AND e.created_at::date = d::date GROUP BY d ORDER BY d`, [id, a.starts_on, a.ends_on])).rows;
+  const slots = (await pool.query(`SELECT coalesce(slot,'feed') AS slot, count(*)::int AS views FROM ad_events WHERE ad_id=$1 AND kind='impression' GROUP BY 1 ORDER BY 2 DESC`, [id])).rows;
+  const m = mine(a); const vids = await adVideos([a]);
+  res.json({ ad: { ...m, video: vids.get(a.id) ?? null }, daily, slots, tap_rate: m.impressions ? Math.round((m.clicks / m.impressions) * 1000) / 10 : null });
 }));
 
 /** A tap on an ad. Only signed-in members are counted, once per ten minutes each, never for the advertiser, and charged at the per-tap rate. */

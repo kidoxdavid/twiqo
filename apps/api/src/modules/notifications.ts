@@ -133,3 +133,20 @@ registerJob('price_drop', async ({ id, old_cents, new_cents }: { id: string; old
   const savers = (await pool.query(`SELECT s.user_id FROM saved_items s WHERE s.target_type='listing' AND s.target_id=$1 AND s.user_id <> $2`, [id, l.seller_id])).rows;
   for (const s of savers) await notify(pool, { userId: s.user_id, type: 'price_drop', actorId: l.seller_id, targetType: 'listing', targetId: id, data: { title: l.title, old_cents, new_cents }, dedupeKey: `${id}:${new_cents}` });
 });
+
+// ---- "Needs attention" for the signed-in member: offers to answer, deliveries to confirm, orders to finish, identity to verify ----
+notifications.get('/me/attention', requireAuth, wrap(async (req, res) => {
+  const me = req.user!.id;
+  const r = (await pool.query(
+    `SELECT
+      (SELECT count(*)::int FROM offers o WHERE o.status IN ('pending','countered') AND o.proposer_id <> $1 AND (o.customer_id=$1 OR o.provider_id=$1) AND (o.expires_at IS NULL OR o.expires_at > now())) AS offers_waiting,
+      (SELECT count(*)::int FROM bookings b WHERE b.shipper_id=$1 AND b.status='delivered') AS to_confirm,
+      (SELECT count(*)::int FROM bookings b WHERE (b.shipper_id=$1 OR b.transporter_id=$1) AND b.status IN ('confirmed','pickup_confirmed','in_transit')) AS moves_active,
+      (SELECT count(*)::int FROM orders o WHERE o.seller_id=$1 AND o.status='agreed') AS orders_open,
+      (SELECT (verification_level IS DISTINCT FROM 'identity') FROM user_profiles WHERE user_id=$1) AS needs_identity`, [me])).rows[0];
+  const items: { key: string; label: string; to: string }[] = [];
+  if (r.offers_waiting) items.push({ key: 'offers', label: `${r.offers_waiting} offer${r.offers_waiting === 1 ? '' : 's'} waiting for your reply`, to: '/offers' });
+  if (r.to_confirm) items.push({ key: 'confirm', label: `${r.to_confirm} deliver${r.to_confirm === 1 ? 'y' : 'ies'} to confirm`, to: '/bookings' });
+  if (r.orders_open) items.push({ key: 'orders', label: `${r.orders_open} order${r.orders_open === 1 ? '' : 's'} to complete`, to: '/bookings' });
+  res.json({ items, moves_active: r.moves_active, needs_identity: !!r.needs_identity });
+}));

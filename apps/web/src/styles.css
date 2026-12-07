@@ -1191,3 +1191,15 @@ small{font-size:12px}
 @media (max-width:899px){.b6why{order:-1}.b6cols{display:flex;flex-direction:column}.b6cols .b6why{order:2}}
 .b6hub>.row{margin-bottom:12px}.b6hub .b6need{margin-top:4px}
 @media (max-width:899px){.b6hub>.row>.row{flex-basis:100%}}
+
+/* ---- Batch 7 ---- */
+.b7kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px 16px}.b7kpis small{display:block;font-size:12px}
+.b7steprow{justify-content:space-between;margin-top:12px}.b7steprow .btn{min-width:120px}
+@media(min-width:900px){.b7kpis{grid-template-columns:repeat(4,1fr)}.b7res,.b7lib{max-width:900px;margin:0 auto}}
+.b7nrow{flex-direction:column;align-items:stretch!important;gap:8px}.b7nmain{display:flex;gap:12px;align-items:flex-start;color:inherit}.b7nbtn{align-self:flex-start;margin-left:52px}
+.b7verify{display:flex;gap:10px;align-items:flex-start;background:#FFF4DC;border:1.5px solid #F5D58A;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.45}.b7verify a{font-weight:800;color:var(--blue);text-decoration:underline}
+.b7need{border-left:4px solid var(--amber);gap:4px}.b7needrow{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--line);font-weight:700;font-size:14px;color:var(--navy)}
+.b7earn .b7lead{grid-column:1/-1;background:#EEF4FF;border-color:#CFE0FF}.b7earn .b7lead b{font-size:34px}.b7lead small{display:block;font-size:12px;margin-top:2px}
+@media(min-width:900px){.b7earn{grid-template-columns:repeat(4,1fr)}.b7earn .b7lead{grid-column:auto}}
+.b7authsw{margin-bottom:4px}.b7authside{display:none}
+@media(min-width:900px){.b7auth{display:grid!important;grid-template-columns:1fr 1fr;max-width:none!important;padding:0!important;min-height:calc(100vh - 80px);align-items:stretch}.b7authside{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:60px;background:linear-gradient(135deg,#14213D,#246BFD);color:#fff}.b7authside .logo{font-size:34px;font-weight:800}.b7authside h2{font-size:38px;line-height:1.1}.b7authside ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px;font-size:17px}.b7authmain{display:flex;flex-direction:column;justify-content:center;max-width:440px;width:100%;margin:0 auto;padding:24px}}

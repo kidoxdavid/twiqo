@@ -31,3 +31,29 @@ describe('Batch 6 business hub and admin queue', () => {
     const t = r.body.queue.map((x: any) => +new Date(x.created_at)); expect([...t].sort((a, b) => a - b)).toEqual(t);
   });
 });
+
+describe('Batch 7 ads results and library', () => {
+  it('library is public; stats are owner-only', async () => {
+    const lib = await api().get('/api/ads/library');
+    expect(lib.status).toBe(200); expect(lib.body.retention_days).toBe(90); expect(Array.isArray(lib.body.items)).toBe(true);
+    const u = await makeUser('adst'); const other = await makeUser('adst2');
+    const ad = (await pool.query(`INSERT INTO ad_campaigns(owner_id,kind,headline,body,city,province,area,radius_km,audience,budget_cents,starts_on,ends_on,status,impressions,clicks)
+      VALUES ($1,'availability','Stats test ad','', 'Calgary','AB', ST_SetSRID(ST_MakePoint(-114.07,51.05),4326)::geography, 40,'nearby',2500,current_date,current_date + 2,'active',10,1) RETURNING id`, [u.id])).rows[0].id;
+    await pool.query(`INSERT INTO ad_events(ad_id,kind,viewer_key,slot) VALUES ($1,'impression','k1','feed'),($1,'impression','k2','move'),($1,'click','k1',NULL)`, [ad]);
+    const r = await api().get(`/api/ads/${ad}/stats`).set(auth(u));
+    expect(r.status).toBe(200); expect(r.body.daily.length).toBeGreaterThanOrEqual(1);
+    expect(r.body.slots.map((x: any) => x.slot).sort()).toEqual(['feed', 'move']); expect(r.body.tap_rate).toBe(10);
+    expect((await api().get(`/api/ads/${ad}/stats`).set(auth(other))).status).toBe(404);
+    const lib2 = await api().get('/api/ads/library').query({ q: 'Stats test' });
+    expect(lib2.body.items.some((x: any) => x.id === ad)).toBe(true);
+  });
+});
+
+describe('Batch 7 needs-attention for members', () => {
+  it('lists offers waiting and signals identity not verified', async () => {
+    const u = await makeUser('att7');
+    const r = await api().get('/api/me/attention').set(auth(u));
+    expect(r.status).toBe(200); expect(Array.isArray(r.body.items)).toBe(true); expect(r.body.needs_identity).toBe(true);
+    expect((await api().get('/api/me/attention')).status).toBe(401);
+  });
+});

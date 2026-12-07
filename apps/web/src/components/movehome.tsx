@@ -192,3 +192,16 @@ export function RequestsNearYou() {
     </section>
   );
 }
+
+
+/** Home right column: what needs the member right now. Renders nothing when nothing does. */
+export function NeedsAttention() {
+  const { me } = useAuth();
+  const q = useQuery({ queryKey: ['attention'], queryFn: () => api('/me/attention'), enabled: !!me, staleTime: 30_000 });
+  if (!me || !q.data) return null;
+  const items: { key: string; label: string; to: string }[] = [...q.data.items];
+  if (q.data.needs_identity && items.length < 3) items.push({ key: 'id', label: 'Verify your identity for paid trips', to: '/driver/go-live' });
+  if (!items.length) return null;
+  return <section className="card pad col b7need" aria-label="Needs attention"><b>Needs attention · {items.length}</b>
+    {items.map((i) => <Link key={i.key} to={i.to} className="b7needrow"><span>{i.label}</span><Icon name="chev" className="xs" /></Link>)}</section>;
+}

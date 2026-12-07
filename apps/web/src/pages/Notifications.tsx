@@ -21,6 +21,7 @@ const text = (n: any) => {
     case 'review_received': return <><b>{who}</b> left you a {n.data?.rating}★ review</>;
     case 'group_invite': return <><b>{who}</b> invited you to join <b>{n.data?.name}</b></>;
     case 'group_activity': return <>{({ join_request: <><b>{who}</b> asked to join <b>{n.data?.name}</b></>, approved: <>You're in! <b>{n.data?.name}</b> approved your request</>, role: <>You are now {n.data?.role} of <b>{n.data?.name}</b></>, new_event: <>New event in <b>{n.data?.name}</b>: {n.data?.title}</>, cancelled: <>Event cancelled: {n.data?.title}</> } as Record<string, import('react').ReactNode>)[n.data?.event] ?? <>Activity in a circle</>}</>;
+    case 'payment_update': return <>Payment update on your {n.target_type === 'order' ? 'order' : n.target_type === 'ad' ? 'ad' : 'move'}</>;
     case 'event_reminder': return <>Coming up: <b>{n.data?.title}</b></>;
     default: return <>New activity on twiqo</>;
   }
@@ -29,7 +30,7 @@ const href = (n: any) => (n.target_type === 'group' ? `/c/${n.data?.slug ?? ''}`
 
 const GROUP = (n: any): 'moves' | 'market' | 'community' | 'account' => (['booking_update', 'match', 'journey_posted'].includes(n.type) || n.target_type === 'booking' ? 'moves' : ['offer_received', 'offer_countered', 'offer_accepted', 'offer_rejected'].includes(n.type) || n.target_type === 'order' ? 'market' : ['group_invite', 'group_activity', 'event_reminder', 'follow', 'comment', 'reply'].includes(n.type) ? 'community' : 'account');
 const ICON: Record<string, [string, string]> = { moves: ['truck', '#13B9B0'], market: ['bag', '#246BFD'], community: ['users', '#8E6CF5'], account: ['shield', '#0E8F66'] };
-const ACTION = (n: any) => (n.type === 'offer_received' || n.type === 'offer_countered' ? 'Review offer' : n.type === 'offer_accepted' ? 'View booking' : null);
+const ACTION = (n: any): string | null => (n.type === 'offer_received' || n.type === 'offer_countered' ? 'Review offer' : n.type === 'offer_accepted' ? 'View booking' : n.type === 'payment_update' ? 'View payment' : n.type === 'booking_update' ? (n.target_type === 'order' ? 'View order' : 'Track move') : null);
 const FILTERS: [string, string][] = [['all', 'All'], ['moves', 'Moves'], ['market', 'Market'], ['community', 'Community'], ['account', 'Account']];
 
 export function Notifications() {
@@ -39,9 +40,10 @@ export function Notifications() {
   const items: any[] = (q.data?.items ?? []).filter((n: any) => f === 'all' || GROUP(n) === f);
   const start = new Date(); start.setHours(0, 0, 0, 0);
   const today = items.filter((n) => new Date(n.created_at) >= start); const earlier = items.filter((n) => new Date(n.created_at) < start);
-  const Row = ({ n }: { n: any }) => { const [ic, col] = ICON[GROUP(n)]; const act = ACTION(n); return <Link to={href(n)} className="b1nrow" style={{ background: n.read_at ? undefined : '#EEF4FF' }}>
-    <span className="b1nic" style={{ background: `${col}22`, color: col }}><Icon name={ic as any} /></span>
-    <div style={{ flex: 1, minWidth: 0 }}><div>{text(n)}</div><div className="muted sm">{ago(n.created_at)}{act && <span className="b1nact">{act}</span>}</div></div>{!n.read_at && <span className="b1ndot" aria-label="Unread" />}</Link>; };
+  const Row = ({ n }: { n: any }) => { const [ic, col] = ICON[GROUP(n)]; const act = ACTION(n); return <div className="b1nrow b7nrow" style={{ background: n.read_at ? undefined : '#EEF4FF' }}>
+    <Link to={href(n)} className="b7nmain"><span className="b1nic" style={{ background: `${col}22`, color: col }}><Icon name={ic as any} /></span>
+    <div style={{ flex: 1, minWidth: 0 }}><div>{text(n)}</div><div className="muted sm">{ago(n.created_at)}</div></div>{!n.read_at && <span className="b1ndot" aria-label="Unread" />}</Link>
+    {act && <Link to={href(n)} className="btn sm b7nbtn">{act}</Link>}</div>; };
   return (
     <main className="main b1alerts"><div className="row" style={{ padding: '0 16px' }}><h1 className="page" style={{ padding: '6px 0 12px', flex: 1 }}>Alerts</h1>{q.data?.items.some((n: any) => !n.read_at) && <button className="btn sm ghost" onClick={() => api('/notifications/read', { method: 'POST' }).then(() => { qc.invalidateQueries({ queryKey: ['notifications'] }); qc.invalidateQueries({ queryKey: ['unread'] }); })}>Mark all read</button>}</div>
       <div className="chips b1cchips" role="group" aria-label="Alert type">{FILTERS.map(([k, l]) => <button key={k} className={`chip ${f === k ? 'on' : ''}`} aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>
