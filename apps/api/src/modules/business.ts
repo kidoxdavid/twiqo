@@ -4,7 +4,7 @@ import { pool, tx } from '../db/pool.js';
 import { forbidden, notFound, wrap, conflict } from '../lib/errors.js';
 import { optionalAuth, requireAuth } from '../lib/auth.js';
 import { checkText } from '../lib/policy.js';
-import { mediaUrl } from '../lib/views.js';
+import { mediaUrl, thumbUrl } from '../lib/views.js';
 
 export const business = Router();
 
@@ -44,6 +44,18 @@ business.post('/businesses', requireAuth, wrap(async (req, res) => {
     return r.rows[0];
   });
   res.status(201).json(row);
+}));
+
+/** Discovery list for the Explore hub: active businesses, most followed first. */
+business.get('/businesses', optionalAuth, wrap(async (req, res) => {
+  const q = z.object({ limit: z.coerce.number().int().min(1).max(30).default(8), city: z.string().trim().max(60).optional() }).parse(req.query);
+  const { rows } = await pool.query(
+    `SELECT b.id, b.name, b.slug, b.category, b.city, b.province, b.follower_count, b.verification_status,
+       (SELECT storage_key FROM media_assets WHERE id=b.logo_media_id) AS logo_key,
+       (SELECT count(*) FROM listings l WHERE l.business_id=b.id AND l.status='active')::int AS listing_count
+     FROM businesses b WHERE b.status='active' AND ($2::text IS NULL OR b.city ILIKE $2)
+     ORDER BY b.follower_count DESC, b.created_at DESC LIMIT $1`, [q.limit, q.city ?? null]);
+  res.json({ items: rows.map((r) => ({ id: r.id, name: r.name, slug: r.slug, category: r.category, city: r.city, province: r.province, followers: r.follower_count, verified: r.verification_status === 'verified', listing_count: r.listing_count, logo_url: r.logo_key ? thumbUrl(r.logo_key) : null })) });
 }));
 
 business.get('/businesses/:slug', optionalAuth, wrap(async (req, res) => {

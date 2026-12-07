@@ -1,8 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { Icon } from './Icon';
+
+/** One search for everything: items, trips, requests, people, businesses. Desktop header only; phones get the search icon. */
+export function GlobalSearch() {
+  const nav = useNavigate(); const [sp] = useSearchParams(); const loc = useLocation(); const [v, setV] = useState(loc.pathname === '/search' ? sp.get('q') ?? '' : '');
+  return (
+    <form className="gs dskonly" role="search" aria-label="Search twiqo" onSubmit={(e) => { e.preventDefault(); const q = v.trim(); nav(q ? `/search?q=${encodeURIComponent(q)}` : '/search'); }}>
+      <Icon name="search" /><input value={v} onChange={(e) => setV(e.target.value)} placeholder="Search items, trips, people, businesses…" aria-label="Search twiqo" />
+    </form>
+  );
+}
 
 /** From / To / When in the header (laptop) or one tap-through pill (phone). Goes to Move with the route filled in. */
 export function RouteSearch() {

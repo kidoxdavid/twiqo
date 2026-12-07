@@ -266,7 +266,7 @@ transport.get('/transport/journeys/:id', optionalAuth, wrap(async (req, res) => 
 }));
 
 transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {
-  const q = browseBase.extend({ vehicle: z.enum(VEHICLES).optional(), min_capacity_kg: z.coerce.number().optional(), max_price_cents: z.coerce.number().int().min(0).optional(), verified: z.enum(['1', 'true']).optional(), insured: z.enum(['1', 'true']).optional(), mine: z.enum(['1', 'true']).optional(), driver: z.string().optional(), sort: z.enum(['departure', 'price', 'newest']).default('departure') }).parse(req.query);
+  const q = browseBase.extend({ vehicle: z.enum(VEHICLES).optional(), min_capacity_kg: z.coerce.number().optional(), max_price_cents: z.coerce.number().int().min(0).optional(), verified: z.enum(['1', 'true']).optional(), insured: z.enum(['1', 'true']).optional(), mine: z.enum(['1', 'true']).optional(), driver: z.string().optional(), q: z.string().trim().max(80).optional(), sort: z.enum(['departure', 'price', 'newest']).default('departure') }).parse(req.query);
   const viewer = req.user?.id ?? null; const p: unknown[] = [viewer]; const add = (v: unknown) => { p.push(v); return `$${p.length}`; };
   const where: string[] = [];
   if (q.mine) { if (!viewer) throw new HttpError(401, 'Sign in required', 'unauthorized'); where.push('j.driver_id = $1::uuid'); }
@@ -281,6 +281,7 @@ transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {
   if (q.min_capacity_kg) where.push(`j.remaining_kg >= ${add(q.min_capacity_kg)}`);
   if (q.driver) where.push(`j.driver_id = (SELECT id FROM users WHERE username = ${add(q.driver)})`);
   if (q.max_price_cents !== undefined) where.push(`j.price_cents <= ${add(q.max_price_cents)}`);
+  if (q.q) { const t = add(`%${q.q.replace(/[%_]/g, '')}%`); where.push(`(j.origin_city ILIKE ${t} OR j.dest_city ILIKE ${t} OR j.description ILIKE ${t})`); }
   if (q.verified) where.push(`EXISTS (SELECT 1 FROM user_profiles vp WHERE vp.user_id=j.driver_id AND vp.identity_verified_at IS NOT NULL)`);
   if (q.insured) where.push(`EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id=j.driver_id AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date)`);
   const kp = `(j.driver_id IN (${await keepsPostedIdsSql()})) DESC`;   // tie-breaker only: same day or same price, drivers who keep senders posted first

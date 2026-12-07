@@ -19,22 +19,28 @@ export function Market() {
   const [sp, setSp] = useSearchParams();
   const get = (k: string) => sp.get(k) ?? '';
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
-  const [showFilters, setShowFilters] = useState(false);
+  const [showFilters, setShowFilters] = useState(false); const [allCats, setAllCats] = useState(false); const { me } = useAuth();
   const cats = useQuery({ queryKey: ['cats'], queryFn: () => api('/categories'), staleTime: 300_000 });
-  const params = { q: get('q'), category: get('category'), min_price: get('min') ? Math.round(Number(get('min')) * 100) : undefined, max_price: get('max') ? Math.round(Number(get('max')) * 100) : undefined, condition: get('condition'), city: get('city'), radius_km: get('city') ? get('radius') || 25 : undefined, sort: get('sort') || 'newest' };
+  const params = { q: get('q'), category: get('category'), min_price: get('min') ? Math.round(Number(get('min')) * 100) : undefined, max_price: get('max') ? Math.round(Number(get('max')) * 100) : undefined, condition: get('condition'), city: get('city'), radius_km: get('city') ? get('radius') || 25 : undefined, sort: get('sort') || 'newest', delivery: get('delivery') ? '1' : undefined };
   const q = useInfiniteQuery({ queryKey: ['listings', params], initialPageParam: undefined as string | undefined, queryFn: ({ pageParam }) => api('/listings', { query: { ...params, cursor: pageParam, limit: 24 } }), getNextPageParam: (l) => l.next_cursor ?? undefined });
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const parents: any[] = (cats.data?.items ?? []).filter((c: any) => !c.parent_id && !c.is_restricted);
+  const ICON: Record<string, string> = { furniture: 'box', electronics: 'img', 'vehicles-parts': 'truck', vehicles: 'truck', 'sports-recreation': 'heart', 'clothing-fashion': 'user', 'baby-kids': 'users', 'books-education': 'list' };
+  const city = get('city') || me?.city || '';
   return (
     <main className="main wide">
-      <h1 className="page" style={{ paddingBottom: 2 }}>{t('market.title')}</h1>
-      <p className="muted" style={{ padding: '0 16px 12px', fontSize: 13 }}>{t('market.sub')}</p>
-      <form className="row" style={{ padding: '0 16px 12px' }} role="search" aria-label="Search the market" onSubmit={(e) => { e.preventDefault(); const v = (new FormData(e.currentTarget).get('q') as string).trim(); if (v) track('search', undefined, { q_len: v.length }); set('q', v); }}>
+      <div className="b1mhead"><div><h1 className="page" style={{ padding: 0 }}>{t('market.title')}</h1><p className="muted" style={{ fontSize: 13 }}>{t('market.sub')}</p></div><Link to="/create/listing" className="btn"><Icon name="plus" />Sell an item</Link></div>
+      <form className="row b1msearch" style={{ padding: '0 16px 12px' }} role="search" aria-label="Search the market" onSubmit={(e) => { e.preventDefault(); const v = (new FormData(e.currentTarget).get('q') as string).trim(); if (v) track('search', undefined, { q_len: v.length }); set('q', v); }}>
         <div className="searchbox" style={{ display: 'flex', maxWidth: 'none' }}><Icon name="search" /><input name="q" aria-label="Search listings" placeholder={t('market.search')} defaultValue={get('q')} key={get('q')} autoFocus={!!get('focus')} /></div>
-        <button type="button" className="btn soft" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}><Icon name="filter" />{t('market.filters')}</button>
+        <button type="button" className="btn soft" aria-expanded={showFilters} aria-label="Filters" onClick={() => setShowFilters(!showFilters)}><Icon name="filter" /><span className="b1flt">{t('market.filters')}</span></button>
       </form>
-      <div className="chips" role="group" aria-label="Categories">
+      <div className="chips b1catchips" role="group" aria-label="Categories">
         <button className={`chip ${!get('category') ? 'on' : ''}`} onClick={() => set('category', '')}>{t('common.all')}</button>
         {cats.data?.items.map((c: any) => <button key={c.id} className={`chip ${get('category') === c.slug ? 'on' : ''}`} onClick={() => set('category', c.slug)}>{c.name}</button>)}
+      </div>
+      <div className="b1cats" role="group" aria-label="Categories">
+        {(allCats ? parents : parents.slice(0, 5)).map((c: any) => <button key={c.id} className={`b1cat ${get('category') === c.slug ? 'on' : ''}`} onClick={() => set('category', get('category') === c.slug ? '' : c.slug)}><span className="b1ci"><Icon name={ICON[c.slug] ?? 'bag'} /></span>{c.name}</button>)}
+        {parents.length > 5 && <button className="b1cat" onClick={() => setAllCats(!allCats)} aria-expanded={allCats}><span className="b1ci"><Icon name="list" /></span>{allCats ? 'Show fewer' : `All ${parents.length} categories`}</button>}
       </div>
       {!get('q') && !get('category') && <Link to="/move" className="card mv-banner"><span className="trust"><Icon name="truck" /></span><span className="sp"><b>{t('market.banner')}</b><small>{t('market.banner_d')}</small></span><span className="link">{t('market.banner_cta')}<Icon name="chev" className="xs" /></span></Link>}
       {showFilters && (
@@ -47,8 +53,13 @@ export function Market() {
           <div className="field"><label htmlFor="so">Sort</label><select id="so" className="input" value={get('sort') || 'newest'} onChange={(e) => set('sort', e.target.value)}><option value="newest">Newest</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="distance" disabled={!get('city')}>Nearest{!get('city') ? ' (pick a city)' : ''}</option></select></div>
         </div>
       )}
-      {(get('q') || get('category') || get('city') || get('min') || get('max') || get('condition')) && <div className="row" style={{ padding: '0 16px 8px' }}><SaveSearchButton kind="listing" suggestedName={get('q') || cats.data?.items.find((c: any) => c.slug === get('category'))?.name || 'My search'} params={{ ...(get('q') ? { q: get('q') } : {}), ...(get('category') ? { category: get('category') } : {}), ...(params.min_price !== undefined ? { min_price: params.min_price } : {}), ...(params.max_price !== undefined ? { max_price: params.max_price } : {}), ...(get('condition') ? { condition: get('condition') } : {}), ...(get('city') ? { city: get('city'), radius_km: Number(get('radius') || 25) } : {}) }} /></div>}
-      {!get('q') && !get('category') && !get('city') && !get('min') && !get('max') && !get('condition') && <><DiscoverStrip /><RecommendedListings /></>}
+      {(get('q') || get('category') || get('city') || get('min') || get('max') || get('condition') || get('delivery')) && <div className="row" style={{ padding: '0 16px 8px' }}><SaveSearchButton kind="listing" suggestedName={get('q') || cats.data?.items.find((c: any) => c.slug === get('category'))?.name || 'My search'} params={{ ...(get('q') ? { q: get('q') } : {}), ...(get('category') ? { category: get('category') } : {}), ...(params.min_price !== undefined ? { min_price: params.min_price } : {}), ...(params.max_price !== undefined ? { max_price: params.max_price } : {}), ...(get('condition') ? { condition: get('condition') } : {}), ...(get('city') ? { city: get('city'), radius_km: Number(get('radius') || 25) } : {}) }} /></div>}
+      <div className="b1sort"><h2 className="sec">{get('q') ? `Results for “${get('q')}”` : 'Fresh near you'}</h2><div className="chips" role="group" aria-label="Sort and quick filters">
+        <button className={`chip ${(get('sort') || 'newest') === 'newest' ? 'on' : ''}`} onClick={() => set('sort', '')}>Newest</button>
+        {!!city && <button className={`chip ${get('sort') === 'distance' ? 'on' : ''}`} onClick={() => { const n = new URLSearchParams(sp); if (!get('city')) n.set('city', city); n.set('sort', 'distance'); setSp(n, { replace: true }); }}>Closest</button>}
+        <button className={`chip ${get('sort') === 'price_asc' ? 'on' : ''}`} onClick={() => set('sort', 'price_asc')}>Price: low</button>
+        <button className={`chip ${get('delivery') ? 'on' : ''}`} aria-pressed={!!get('delivery')} onClick={() => set('delivery', get('delivery') ? '' : '1')}>Can be delivered</button>
+      </div></div>
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
         ? <State kind="empty" title={t('market.none')} text={t('market.none_text')} action={<div className="row" style={{ justifyContent: 'center' }}><button className="btn ghost" onClick={() => setSp({}, { replace: true })}>{t('market.clear')}</button><Link className="btn" to="/create/listing">{t('market.sell')}</Link></div>} />
         : <><div className="grid">{items.map((l: any) => <ListingCard key={l.id} l={l} />)}</div>

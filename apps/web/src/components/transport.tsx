@@ -103,7 +103,7 @@ export function MatchCard({ j, match, requestId, movedBefore }: { j: any; match:
 
 /** A small decorative route sketch so trip cards read at a glance (the real map is on the detail page). */
 function RouteThumb() {
-  return <div className="jthumb" aria-hidden="true"><svg viewBox="0 0 360 80" preserveAspectRatio="none"><path d="M28 56 Q120 8 195 38 T332 24" fill="none" stroke="#1D5FE6" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" /><circle cx="28" cy="56" r="7" fill="#0F766E" stroke="#fff" strokeWidth="3" /><circle cx="332" cy="24" r="7" fill="#1D5FE6" stroke="#fff" strokeWidth="3" /></svg></div>;
+  return <div className="jthumb" aria-hidden="true"><svg viewBox="0 0 360 80" preserveAspectRatio="none"><path d="M28 56 Q120 8 195 38 T332 24" fill="none" stroke="#246BFD" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" /><circle cx="28" cy="56" r="7" fill="#0F766E" stroke="#fff" strokeWidth="3" /><circle cx="332" cy="24" r="7" fill="#246BFD" stroke="#fff" strokeWidth="3" /></svg></div>;
 }
 
 export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: string }) {

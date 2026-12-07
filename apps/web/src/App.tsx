@@ -8,13 +8,15 @@ import { useAuth } from './auth';
 import { Icon, Ticks } from './components/Icon';
 import { Modal, State, Avatar } from './components/ui';
 import { Drawer, ModeProvider, useMode } from './components/drawer';
-import { RouteSearch } from './components/shell2';
+import { GlobalSearch } from './components/shell2';
 import { AuthPage } from './pages/Auth';
 import { Home, PostPage } from './pages/Home';
+import { SearchAll } from './pages/SearchAll';
+import { ExploreHub } from './pages/ExploreHub';
 import { Welcome } from './pages/Welcome';
 import { Market, ListingDetail } from './pages/Market';
 import { CreateListing, CreatePost } from './pages/Create';
-import { Profile, EditProfile, Saved, SearchPeople } from './pages/Profile';
+import { Profile, EditProfile, Saved } from './pages/Profile';
 import { Inbox, Thread, NewThread } from './pages/Chat';
 import { Notifications } from './pages/Notifications';
 import { Move, JourneyPage, RequestPage, ServicePage } from './pages/Move';
@@ -77,7 +79,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     if (!me) return; let stored: string | null = null; try { stored = localStorage.getItem('twiqo.locale'); } catch { /* storage unavailable */ }
     if (!stored && me.locale && me.locale !== locale) setLocale(me.locale); else if (stored && me.locale !== locale) setLocale(locale, true);
   }, [me?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
- const nav = useNavigate(); const qc = useQueryClient(); const loc = useLocation();
+ const nav = useNavigate(); const qc = useQueryClient();
   const [create, setCreate] = useState(false); const [menu, setMenu] = useState(false); const [q, setQ] = useState(''); const { mode } = useMode();
   useEffect(() => { const el = document.querySelector('.top') as HTMLElement | null; if (!el) return; const set = () => document.documentElement.style.setProperty('--hdr', `${el.offsetHeight}px`); set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect(); }, []);
   const unread = useQuery({ queryKey: ['unread'], queryFn: () => api('/me/unread'), enabled: !!me, refetchInterval: 30_000 });
@@ -93,29 +95,31 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <header className="top"><div className="in">
         <Link to="/" className="brand" aria-label="twiqo home"><Ticks /><span className="wm">twiqo</span>{me && mode === 'driving' && <span className="drvchip">DRIVER</span>}</Link>
-        <nav className="navwrap" aria-label="Main">
-          <div className="nav">
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="home" />{t('nav.home')}</NavLink>
-            <NavLink to="/move" className={({ isActive }) => `mv ${isActive ? 'active' : ''}`}><Icon name="truck" />{t('nav.move')}</NavLink>
-            <a className="plus" href="#create" onClick={(e) => { e.preventDefault(); me ? setCreate(true) : nav('/login'); }}><span><Icon name="plus" /></span><span style={{ fontSize: 'inherit' }} className="lbl">{t('nav.create')}</span></a>
-            <NavLink to="/market" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="bag" />{t('nav.market')}</NavLink>
-            <NavLink to={me ? `/u/${me.username}` : '/login'} className={({ isActive }) => (isActive && loc.pathname.startsWith('/u/') ? 'active' : '')}><Icon name="user" />{me ? t('nav.me') : t('nav.signin')}</NavLink>
-          </div>
+        <nav className="dnav2 dskonly" aria-label="Main">
+          <NavLink to="/" end><Icon name="home" />{t('nav.home')}</NavLink>
+          <NavLink to="/market"><Icon name="bag" />{t('nav.market')}</NavLink>
+          <NavLink to="/move"><Icon name="truck" />{t('nav.move')}</NavLink>
+          <NavLink to="/explore"><Icon name="compass" />Explore</NavLink>
         </nav>
-        <RouteSearch />
+        <GlobalSearch />
         <div className="hr">
-          <Link to="/market" className="hl dskonly">{t('nav.market')}</Link>
-          <Link to="/create/request" className="hl dskonly">Post a request</Link>
-          <Link to="/create/journey" className="hl dskonly">Drive &amp; earn</Link>
           <button type="button" className="hl dskonly plusbtn" onClick={() => (me ? setCreate(true) : nav('/login'))}><Icon name="plus" />Create</button>
-          <Link to="/clips" className="iconbtn mobonly" aria-label="Clips"><Icon name="film" /></Link>
-          <Link to="/search" className="iconbtn mobonly" aria-label="Find people"><Icon name="users" /></Link>
-          {me && <><Link to="/messages" className="iconbtn" aria-label="Messages"><Icon name="chat" />{unread.data?.messages > 0 && <span className="badge">{unread.data.messages}</span>}</Link>
+          <Link to="/search" className="iconbtn mobonly" aria-label="Search"><Icon name="search" /></Link>
+          {me && <><Link to="/messages" className="iconbtn dskonly" aria-label="Messages"><Icon name="chat" />{unread.data?.messages > 0 && <span className="badge">{unread.data.messages}</span>}</Link>
             <Link to="/notifications" className="iconbtn" aria-label="Notifications"><Icon name="bell" />{unread.data?.notifications > 0 && <span className="badge">{unread.data.notifications}</span>}</Link></>}
           {!me && <Link to="/login" className="hl dskonly">{t('nav.signin')}</Link>}
           <button type="button" className="iconbtn menubtn" aria-label="Menu" aria-haspopup="dialog" onClick={() => setMenu(true)}>{me ? <Avatar user={me} size={34} /> : <Icon name="menu" />}</button>
         </div>
       </div></header>
+      <nav className="navwrap" aria-label="Main">
+        <div className="nav">
+          <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="home" />{t('nav.home')}</NavLink>
+          <NavLink to="/market" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="bag" />{t('nav.market')}</NavLink>
+          <a className="plus" href="#create" aria-label={t('nav.create')} onClick={(e) => { e.preventDefault(); me ? setCreate(true) : nav('/login'); }}><span><Icon name="plus" /></span><span className="lbl sr-only">{t('nav.create')}</span></a>
+          <NavLink to="/move" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="truck" />{t('nav.move')}</NavLink>
+          <NavLink to={me ? '/messages' : '/login'} className={({ isActive }) => `inb ${isActive ? 'active' : ''}`}><Icon name="chat" />Inbox{unread.data?.messages > 0 && <b className="nbadge">{unread.data.messages}</b>}</NavLink>
+        </div>
+      </nav>
       {children}
       <footer className="row wrap sm muted" style={{ justifyContent: 'center', gap: 14, padding: '18px 16px 90px' }}><Link to="/legal/terms">Terms</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/guidelines">Guidelines</Link><Link to="/legal/refunds">Refunds</Link><Link to="/legal/prohibited">Prohibited items</Link></footer>
       {create && <CreateSheet onClose={() => setCreate(false)} />}
@@ -192,7 +196,8 @@ export function App() {
             <Route path="/disputes/:id" element={<Private><DisputePage /></Private>} />
             <Route path="/settings/profile" element={<Private><EditProfile /></Private>} />
             <Route path="/saved" element={<Private><Saved /></Private>} />
-            <Route path="/search" element={<SearchPeople />} />
+            <Route path="/search" element={<SearchAll />} />
+            <Route path="/explore" element={<ExploreHub />} />
             <Route path="/b/:slug" element={<BusinessPage />} />
             <Route path="/business/new" element={<Private><CreateBusiness /></Private>} />
             <Route path="/messages" element={<Private><Inbox /></Private>} />
