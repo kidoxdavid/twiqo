@@ -17,7 +17,7 @@ import { Welcome } from './pages/Welcome';
 import { Market, ListingDetail } from './pages/Market';
 import { CreateListing, CreatePost } from './pages/Create';
 import { Profile, EditProfile, Saved } from './pages/Profile';
-import { Inbox, Thread, NewThread } from './pages/Chat';
+import { Inbox, Thread, ThreadRoute, NewThread } from './pages/Chat';
 import { Notifications } from './pages/Notifications';
 import { Move, JourneyPage, RequestPage, ServicePage } from './pages/Move';
 import { CreateRequest, CreateJourney, CreateService, EditRequest } from './pages/CreateTransport';
@@ -202,7 +202,7 @@ export function App() {
             <Route path="/business/new" element={<Private><CreateBusiness /></Private>} />
             <Route path="/messages" element={<Private><Inbox /></Private>} />
             <Route path="/messages/new" element={<Private><NewThread /></Private>} />
-            <Route path="/messages/:id" element={<Private><Thread /></Private>} />
+            <Route path="/messages/:id" element={<Private><ThreadRoute /></Private>} />
             <Route path="/notifications" element={<Private><Notifications /></Private>} />
             <Route path="/admin/*" element={<Private><Admin /></Private>} />
             <Route path="*" element={<main className="main"><State h1 kind="empty" title="Page not found" action={<Link className="btn" to="/">Back home</Link>} /></main>} />

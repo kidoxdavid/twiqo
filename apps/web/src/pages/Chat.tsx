@@ -8,33 +8,38 @@ import { Icon, Ticks } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { OfferCard } from '../components/transport';
 import { OffersList } from './Deals';
+import { useMedia } from '../components/realmap';
 import { Avatar, ImageUploader, ReportDialog, State, ago, errMsg, type Uploaded } from '../components/ui';
 
-export function Inbox() {
+export function Inbox({ activeId }: { activeId?: string } = {}) {
   const [sp, setSp] = useSearchParams(); const nav = useNavigate(); const tab = sp.get('tab') === 'offers' ? 'offers' : 'messages';
-  const [q, setQ] = useState(''); const [unreadOnly, setUnreadOnly] = useState(false);
+  const [q, setQ] = useState(''); const [kindF, setKindF] = useState<'all' | 'unread' | 'moves' | 'market'>('all'); const desk = useMedia('(min-width:1000px)');
   const c = useQuery({ queryKey: ['convs', q], queryFn: () => api('/conversations', { query: { q } }) });
   const waiting = useQuery({ queryKey: ['offers', 'received'], queryFn: () => api('/offers', { query: { role: 'received', state: 'active' } }) });
   const nOff = waiting.data?.items?.length ?? 0;
-  return (
-    <main className="main"><h1 className="page">Inbox</h1>
+  const listUi = (
+    <main className={desk ? 'main b1inlist' : 'main'}><h1 className="page">Inbox</h1>
       <div className="chips b1inbtabs" role="tablist" aria-label="Inbox"><button role="tab" aria-selected={tab === 'messages'} className={`chip ${tab === 'messages' ? 'on' : ''}`} onClick={() => setSp({}, { replace: true })}>Messages</button>
         <button role="tab" aria-selected={tab === 'offers'} className={`chip ${tab === 'offers' ? 'on' : ''}`} onClick={() => setSp({ tab: 'offers' }, { replace: true })}>Offers{nOff > 0 ? ` · ${nOff}` : ''}</button>
         <button role="tab" aria-selected={false} className="chip" onClick={() => nav('/notifications')}>Alerts</button></div>
       {tab === 'offers' ? <OffersList /> : <>
       <div style={{ padding: '0 16px 12px' }}><input className="input" aria-label="Search conversations" placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-      <div className="cfilt"><button className={!unreadOnly ? 'on' : ''} onClick={() => setUnreadOnly(false)}>All</button><button className={unreadOnly ? 'on' : ''} onClick={() => setUnreadOnly(true)}>Unread{c.data ? ` · ${c.data.items.filter((x: any) => x.unread > 0).length}` : ''}</button></div>
+      <div className="cfilt" role="group" aria-label="Filter conversations">{([['all', 'All'], ['unread', `Unread${c.data ? ` · ${c.data.items.filter((x: any) => x.unread > 0).length}` : ''}`], ['moves', 'Moves'], ['market', 'Market']] as const).map(([k, l]) => <button key={k} className={kindF === k ? 'on' : ''} aria-pressed={kindF === k} onClick={() => setKindF(k)}>{l}</button>)}</div>
       {c.isLoading ? <State kind="loading" /> : c.isError ? <State kind="error" /> : c.data.items.length === 0 ? <State kind="empty" title={q ? 'No matches' : 'No messages yet'} text={q ? undefined : 'Message a seller from any listing to start a conversation.'} action={!q && <Link className="btn" to="/market">Browse the market</Link>} />
-        : <div className="convs">{c.data.items.filter((x: any) => !unreadOnly || x.unread > 0).map((x: any) => (
-          <Link key={x.id} to={`/messages/${x.id}`}><Avatar user={x.other} size={48} />
+        : <div className="convs">{c.data.items.filter((x: any) => kindF === 'all' || (kindF === 'unread' ? x.unread > 0 : kindF === 'market' ? x.subject?.type === 'listing' : !!x.subject && x.subject.type !== 'listing')).map((x: any) => (
+          <Link key={x.id} to={`/messages/${x.id}`} className={x.id === activeId ? 'on' : undefined}><Avatar user={x.other} size={48} />
             <div style={{ flex: 1, minWidth: 0 }}><div className="row"><b>{x.other.display_name}</b><span className="sp" /><span className="muted sm">{ago(x.last_message_at)}</span></div>
-              {x.subject && <div className="sm" style={{ color: 'var(--blue)', fontWeight: 600 }}>Re: {x.subject.title}</div>}
+              {x.subject && <div className="sm" style={{ color: 'var(--blue)', fontWeight: 600 }}>{x.subject.title} · {x.subject.type === 'listing' ? 'Market' : 'Move'}</div>}
               <div className="last">{x.last_message ? (x.last_message.kind === 'image' ? '📷 Photo' : x.last_message.kind === 'voice' ? '🎤 Voice message' : x.last_message.body) : 'No messages yet'}</div></div>
             {x.unread > 0 && <span className="unread" aria-label={`${x.unread} unread`}>{x.unread}</span>}</Link>))}</div>}
       </>}
     </main>
   );
+  if (!desk || tab === 'offers') return listUi;
+  return <div className="b1inbox2">{listUi}<div className="b1inpane">{activeId ? <Thread key={activeId} embedded /> : <div className="b1inempty"><Icon name="chat" /><b>Choose a conversation</b><span className="muted sm">Your messages about items and moves appear here.</span></div>}</div></div>;
 }
+
+export function ThreadRoute() { const desk = useMedia('(min-width:1000px)'); const { id } = useParams(); return desk ? <Inbox activeId={id} /> : <Thread />; }
 
 export function NewThread() {
   const [sp] = useSearchParams(); const nav = useNavigate(); const toast = useToast(); const to = sp.get('to'); const listing = sp.get('listing'); const subjectType = listing ? 'listing' : sp.get('subject_type'); const subjectId = listing ?? sp.get('subject_id');
@@ -58,7 +63,7 @@ export function NewThread() {
   );
 }
 
-export function Thread() {
+export function Thread({ embedded }: { embedded?: boolean } = {}) {
   const { id } = useParams(); const { me } = useAuth(); const toast = useToast(); const qc = useQueryClient(); const nav = useNavigate();
   const convs = useQuery({ queryKey: ['convs', ''], queryFn: () => api('/conversations', { query: {} }) });
   const conv = convs.data?.items.find((c: any) => c.id === id);
@@ -79,7 +84,7 @@ export function Thread() {
   return (
     <main className="main" style={{ paddingBottom: 90 }}>
       <div className="chhd">
-        <button onClick={() => nav('/messages')} aria-label="Back to messages" className="chback"><Icon name="back" /></button>
+        {!embedded && <button onClick={() => nav('/messages')} aria-label="Back to messages" className="chback"><Icon name="back" /></button>}
         {conv && <Link to={`/u/${conv.other.username}`} className="chwho"><Avatar user={conv.other} size={40} /><div><h1 className="chnm">{conv.other.display_name}</h1><div className="chsub">{conv.subject ? conv.subject.title : 'twiqo member'}</div></div></Link>}
         <span className="sp" />
         {conv?.subject && conv.subject.type === 'listing' && <Link className="chview" to={`/l/${conv.subject.id}`}>View item</Link>}{conv?.subject && conv.subject.type === 'journey' && <Link className="chview" to={`/j/${conv.subject.id}`}>View trip</Link>}{conv?.subject && conv.subject.type === 'transport_request' && <Link className="chview" to={`/r/${conv.subject.id}`}>View request</Link>}

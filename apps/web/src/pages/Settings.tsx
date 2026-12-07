@@ -12,9 +12,23 @@ const Head = ({ title }: { title: string }) => { const nav = useNavigate(); retu
 
 // ------------------------------------------------------------------------------------------------ /settings
 export function SettingsHub() {
-  useLocale(); const { logout } = useAuth(); const nav = useNavigate(); const rows: [string, string, string][] = [['/settings/profile', 'Edit profile', 'Name, photo, bio and privacy'], ['/settings/security', 'Account security', 'Password, two-step verification, sessions, your data'], ['/settings/notifications', 'Notifications & saved searches', 'Push, email and alerts'],
-    ['/settings/verification', 'Verification', 'Verify your identity and driver documents'], ['/settings/safety', 'Safety', 'Emergency contacts for deliveries'], ['/settings/payments', 'Payments & payouts', 'Cards, payouts, receipts'], ['/settings/invite', 'Invite friends', 'Earn twiqo credit'], ['/settings/pro', 'Business Pro', 'Lower fees and deeper insights'], ['/legal/terms', 'Terms, privacy & policies', 'How twiqo works and how we protect you']];
-  return <main className="main"><Head title="Settings" /><div className="col" style={{ padding: '0 16px' }}>{rows.map(([to, a, b]) => <Link key={to} to={to} className="card pad row"><div style={{ flex: 1 }}><b>{a}</b><div className="muted sm">{b}</div></div><Icon name="back" className="flip" /></Link>)}<div className="card pad col" style={{ gap: 10 }}><b>{t('common.language')}</b><LanguageSwitch signedIn /></div><button className="btn soft" onClick={async () => { await logout(); nav('/login'); }}>{t('me.signout')}</button></div></main>;
+  useLocale(); const { logout } = useAuth(); const nav = useNavigate(); const [find, setFind] = useState('');
+  const rd = useQuery({ queryKey: ['driver-readiness'], queryFn: () => api('/me/driver-readiness'), staleTime: 60_000 });
+  const steps: any[] = (rd.data?.steps ?? []).filter((s: any) => s.key !== 'trip'); const started = steps.some((s: any) => s.state !== 'todo') || (rd.data?.awaiting_trips ?? 0) > 0;
+  const doneN = steps.filter((s: any) => s.state === 'done').length; const payoutTodo = started && steps.some((s: any) => s.key === 'payout_account' && s.state !== 'done');
+  const groups: [string, [string, string, string, string?, string?][]][] = [
+    ['Account', [['/settings/profile', 'Profile', 'Name, photo, bio and privacy'], ['/settings/security', 'Security', 'Password, two-step verification, sessions, your data'], ['/settings/notifications', 'Notifications', 'Push, email, alerts and saved searches']]],
+    ['Money', [['/settings/payments', 'Payments & payouts', 'Cards, payout account, receipts', payoutTodo ? 'Set up payouts' : undefined, 'a'], ['/settings/pro', 'Business Pro', 'Lower fees and deeper insights']]],
+    ['Driving & trust', [['/settings/verification', 'Verification', 'Identity, licence, registration, insurance', started && doneN < steps.length ? `${doneN} of ${steps.length}` : undefined, 't'], ['/settings/safety', 'Safety', 'Emergency contacts for deliveries']]],
+    ['Community & help', [['/settings/invite', 'Invite friends', 'Earn twiqo credit'], ['/legal/terms', 'Terms, privacy & policies', 'How twiqo works and how we protect you']]],
+  ];
+  const f = find.trim().toLowerCase();
+  return <main className="main"><Head title="Settings" /><div className="col" style={{ padding: '0 16px', gap: 12 }}>
+    <input className="input" aria-label="Search settings" placeholder="Search settings" value={find} onChange={(e) => setFind(e.target.value)} />
+    {groups.map(([g, rows]) => { const r = rows.filter(([, a, b]) => !f || `${a} ${b}`.toLowerCase().includes(f)); return r.length ? <div key={g} className="col" style={{ gap: 6 }}><div className="b1gl">{g.toUpperCase()}</div>
+      <div className="b1setg">{r.map(([to, a, b, badge, tone]) => <Link key={to} to={to} className="b1seti"><div style={{ flex: 1, minWidth: 0 }}><b>{a}</b><div className="muted sm">{b}</div></div>{badge && <span className={`pill ${tone === 'a' ? 'a' : 't'}`}>{badge}</span>}<Icon name="back" className="flip" /></Link>)}</div></div> : null; })}
+    {f && !groups.some(([, rows]) => rows.some(([, a, b]) => `${a} ${b}`.toLowerCase().includes(f))) && <div className="muted sm">No settings match “{find}”.</div>}
+    <div className="card pad col" style={{ gap: 10 }}><b>{t('common.language')}</b><LanguageSwitch signedIn /></div><button className="btn soft" onClick={async () => { await logout(); nav('/login'); }}>{t('me.signout')}</button></div></main>;
 }
 
 // ------------------------------------------------------------------------------------------------ /settings/notifications

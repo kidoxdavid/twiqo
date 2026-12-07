@@ -21,6 +21,7 @@ export function TrustCard({ username }: { username: string }) {
   ];
   if (d.replies) rows.push({ ok: true, icon: 'chat', title: t('trust.replies', { time: replyText(d.replies.median_minutes) }), sub: t('trust.replies_d') });
   if (d.on_time) rows.push({ ok: d.on_time.on_time === d.on_time.picked_up, icon: 'cal', title: t('trust.on_time', { a: d.on_time.on_time, b: d.on_time.picked_up }), sub: t('trust.on_time_d') });
+  rows.sort((a, b) => Number(b.ok) - Number(a.ok));   // what is checked first, what is missing last
   return (
     <section className="card pad trustcard" aria-labelledby="trust-h">
       <div className="row"><h2 className="sec" id="trust-h" style={{ margin: 0, flex: 1 }}>{t('trust.title')}</h2><span className="muted sm">{t('trust.only')}</span></div>

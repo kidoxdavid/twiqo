@@ -43,7 +43,7 @@ export function Profile() {
           <div className="stat"><b>{u.counts.posts}</b><span>Posts</span></div><div className="stat"><b>{u.counts.listings}</b><span>Listings</span></div>
         </div>
         <div className="row wrap">
-          {self ? <><Link className="btn ghost" style={{ flex: 1 }} to="/settings/profile">Edit profile</Link><Link className="btn soft" style={{ flex: 1 }} to="/settings">Settings</Link></>
+          {self ? <><Link className="btn ghost sm" to="/settings/profile">Edit profile</Link><Link className="btn soft sm" to="/settings">Settings</Link></>
             : <><button className={`btn ${u.viewer?.following ? 'soft' : ''}`} style={{ flex: 1 }} onClick={follow}>{u.viewer?.following ? 'Following' : 'Follow'}</button>
               <button className="btn ghost" style={{ flex: 1 }} onClick={() => guard(() => nav(`/messages/new?to=${u.id}`))}>Message</button></>}
         </div>
@@ -53,7 +53,7 @@ export function Profile() {
         </nav>}
         {self && biz.data?.items.length > 0 && <div className="row wrap" style={{ marginTop: 10 }}>{biz.data.items.map((b: any) => <Link key={b.id} to={`/b/${b.slug}`} className="pill b">{b.name} · {b.role.replace('_', ' ')}</Link>)}</div>}
       </div>
-      <div className="tabs" style={{ marginTop: 14 }}>{(['listings', 'reviews', 'posts', 'transport'] as const).map((t) => <button key={t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{{ posts: 'Posts', listings: `Items · ${u.counts.listings}`, transport: 'Transport', reviews: 'Reviews' }[t]}</button>)}</div>
+      <div className="chips b1cchips" role="tablist" style={{ marginTop: 14 }}>{(['listings', 'transport', 'posts', 'reviews'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{{ posts: 'Posts', listings: `Items · ${u.counts.listings}`, transport: 'Trips', reviews: 'Reviews' }[t]}</button>)}</div>
       {tab === 'posts' ? (posts.isLoading ? <State kind="loading" /> : posts.data?.items.length ? posts.data.items.map((x: any) => <PostCard key={x.id} p={x} onRemoved={() => posts.refetch()} />) : <State kind="empty" title="No posts yet" />)
         : tab === 'listings' ? (lists.isLoading ? <State kind="loading" /> : lists.data?.items.length ? <div className="grid">{lists.data.items.map((l: any) => <ListingCard key={l.id} l={l} />)}</div> : <State kind="empty" title="No listings yet" />)
         : tab === 'transport' ? (tr.isLoading ? <State kind="loading" /> : tr.isError ? <State kind="error" /> : <>

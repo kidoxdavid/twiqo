@@ -1141,3 +1141,28 @@ small{font-size:12px}
 .clip-cap b{white-space:normal!important}
 .clip-side{display:none}
 @media(min-width:1000px){.clips-wrap{gap:24px;align-items:stretch}.clip-side{display:flex;flex-direction:column;gap:12px;width:340px;padding:84px 0 24px;z-index:5}}
+
+/* Batch 5 — settings, inbox, alerts, profile */
+.b1gl{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ink2);margin:6px 2px 0}
+.b1setg{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.b1seti{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);min-height:56px}
+.b1seti:last-child{border-bottom:0}
+@media(min-width:900px){.main:has(.b1setg){max-width:760px;margin:0 auto}}
+.b1nrow{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:flex-start;min-height:56px}
+.b1nrow:last-child{border-bottom:0}
+.b1nic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.b1nact{margin-left:8px;color:var(--blue);font-weight:800}
+.b1ndot{width:9px;height:9px;border-radius:50%;background:var(--blue);margin-top:8px;flex:none}
+@media(min-width:900px){.b1alerts{max-width:760px;margin:0 auto}}
+.convs a.on{background:#EEF4FF}
+@media(min-width:1000px){
+  .b1inbox2{display:grid;grid-template-columns:380px minmax(0,1fr);max-width:1180px;margin:0 auto;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;min-height:calc(100dvh - 110px)}
+  .b1inbox2 .b1inlist{border-right:1px solid var(--line);max-height:calc(100dvh - 110px);overflow:auto;padding-bottom:0}
+  .b1inpane{background:var(--cloud);max-height:calc(100dvh - 110px);overflow:auto}
+  .b1inpane .main{padding-bottom:90px}
+  .b1inempty{height:100%;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--ink2)}
+}
+.cover{height:96px}
+@media(min-width:900px){.cover{height:130px}}
+.phead .row.wrap .btn.sm{min-height:36px}
+@media(min-width:1000px){.b1inbox2 .b1inlist .page{padding-left:16px!important}}
