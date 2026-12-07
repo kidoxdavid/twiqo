@@ -58,7 +58,9 @@ export function CreateListing() {
   const [media, setMedia] = useState<Uploaded[]>([]); const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const [fe, setFe] = useState<Record<string, string>>({});
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null); setFe({});
+    e.preventDefault(); setErr(null); setFe({});
+    if (!f.category_id) { setErr('Please choose a category for your listing.'); document.getElementById('c')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    setBusy(true);
     try {
       const l = await api('/listings', { body: {
         title: f.title.trim(), description: f.description, category_id: f.category_id, price_type: f.price_type, price_cents: f.price_type === 'free' ? 0 : Math.round(Number(f.price) * 100) || 0,
@@ -76,7 +78,7 @@ export function CreateListing() {
         <div className="field"><label>Photos</label><ImageUploader value={media} onChange={setMedia} max={10} /><span className="muted sm">Listings with clear photos sell faster. Location data in photos is removed.</span></div>
         <div className="field"><label htmlFor="t">Title</label><input id="t" className="input" value={f.title} maxLength={120} onChange={(e) => set('title', e.target.value)} required />{fe.title && <span className="err">{fe.title}</span>}</div>
         <CategoryAssist data={assist.data} current={f.category_id} onUse={(id) => set('category_id', id)} />
-        <div className="field"><label htmlFor="c">Category</label><select id="c" className="input" value={f.category_id} onChange={(e) => set('category_id', e.target.value)} required><option value="">Choose…</option>{cats.data?.items.map((c: any) => <optgroup key={c.id} label={c.name}><option value={c.id}>All {c.name}</option>{c.children.map((k: any) => <option key={k.id} value={k.id}>{k.name}</option>)}</optgroup>)}</select>
+        <div className="field"><label htmlFor="c">Category</label><select id="c" className="input" value={f.category_id} onChange={(e) => set('category_id', e.target.value)}><option value="">{cats.isLoading ? 'Loading…' : cats.data?.items.length ? 'Choose…' : 'No categories yet'}</option>{cats.data?.items.map((c: any) => <optgroup key={c.id} label={c.name}><option value={c.id}>All {c.name}</option>{c.children.map((k: any) => <option key={k.id} value={k.id}>{k.name}</option>)}</optgroup>)}</select>
           {cat?.is_restricted && <span className="pill a" style={{ alignSelf: 'flex-start' }}>Listings in this category are reviewed before going live</span>}</div>
         <div className="row wrap">
           <div className="field" style={{ flex: 1 }}><label htmlFor="pt">Price</label><select id="pt" className="input" value={f.price_type} onChange={(e) => set('price_type', e.target.value)}><option value="negotiable">Negotiable</option><option value="fixed">Fixed price</option><option value="free">Free</option></select></div>

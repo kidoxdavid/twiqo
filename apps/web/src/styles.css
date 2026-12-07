@@ -962,3 +962,8 @@ small{font-size:12px}
   .topband:has(.hhead)>.air{display:flex;flex-direction:column;justify-content:center}
 }
 .vdb{display:inline-flex;align-items:center;background:#DFF6F4;color:#0B8F88;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:800;vertical-align:middle;white-space:nowrap}
+/* phone polish from the full-page sweep: no iOS zoom on selects, comfortable taps */
+.dksel{font-size:16px}
+.helpsearch input{min-height:36px;font-size:16px}
+.clip-sound,.clip-follow,button[aria-label^="Follow "]{min-height:36px;min-width:36px}
+.main>.card:last-child{margin-bottom:8px}
