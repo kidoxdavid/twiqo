@@ -31,7 +31,7 @@ export function OffersList() {
 }
 
 // ------------------------------------------------------------------------------------------------ bookings
-const STEPS: [string, string][] = [['confirmed', 'Move confirmed'], ['pickup_confirmed', 'Pickup confirmed'], ['in_transit', 'In transit'], ['delivered', 'Delivery confirmed']];
+const STEPS: [string, string][] = [['confirmed', 'Confirmed'], ['pickup_confirmed', 'Pickup'], ['in_transit', 'In transit'], ['delivered', 'Delivered']];
 const ORDER = ['confirmed', 'pickup_confirmed', 'in_transit', 'delivered', 'completed'];
 
 export function Bookings() {

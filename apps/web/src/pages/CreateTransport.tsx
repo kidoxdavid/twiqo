@@ -211,23 +211,50 @@ export function CreateService() {
   const [f, setF] = useState({ title: '', city: me?.city ?? '', radius: '30', intercity: false, vehicle: 'pickup_truck', kg: '', len: '', wid: '', hei: '', loading: false, model: 'flat', price: '', ptype: 'negotiable', desc: '' });
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
   const s = useSubmit('/transport/services', (r) => (r.awaiting_verification ? '/driver/go-live?saved=1' : `/s/${r.id}`));
+  const [fe2, setFe2] = useState<Record<string, string>>({});
+  const E = (k: string) => (fe2[k] ? <span className="err b1err" role="alert">{fe2[k]}</span> : null);
+  const SS = ['Service', 'Vehicle & load', 'Price', 'Review'];
+  const w = useWizard(4, (i) => {
+    const e: Record<string, string> = {};
+    if (i === 0) { if (f.title.trim().length < 3) e.title = 'Give your service a name, for example “Pickup truck furniture delivery”.'; if (!f.city.trim()) e.city = 'Choose the city you are based in.'; }
+    if (i === 1 && !(Number(f.kg) > 0)) e.kg = 'Enter the most you can carry, in kg.';
+    if (i === 2 && !(Number(f.price) > 0)) e.price = 'Enter your price in dollars.';
+    setFe2(e);
+    if (Object.keys(e).length) { setTimeout(() => document.querySelector('.b1err')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30); return false; }
+    return true;
+  });
+  const publish = () => s.run({ title: f.title.trim(), description: f.desc, vehicle_type: f.vehicle, service_city: f.city, service_radius_km: parseInt(f.radius) || 1, intercity: f.intercity, capacity_kg: num(f.kg),
+    max_length_cm: num(f.len), max_width_cm: num(f.wid), max_height_cm: num(f.hei), helps_loading: f.loading, pricing_model: f.model, price_cents: cents(f.price), price_type: f.ptype }, 'Service published');
   return (
-    <main className="main"><h1 className="page">Offer a delivery service</h1>
-      <form className="card pad col" style={{ margin: '0 16px' }} onSubmit={(e) => { e.preventDefault(); s.run({ title: f.title.trim(), description: f.desc, vehicle_type: f.vehicle, service_city: f.city, service_radius_km: parseInt(f.radius) || 1, intercity: f.intercity, capacity_kg: num(f.kg),
-        max_length_cm: num(f.len), max_width_cm: num(f.wid), max_height_cm: num(f.hei), helps_loading: f.loading, pricing_model: f.model, price_cents: cents(f.price), price_type: f.ptype }, 'Service published'); }}>
-        <div className="field"><label htmlFor="t">Service name</label><input id="t" className="input" value={f.title} onChange={(e) => set('title', e.target.value)} required minLength={3} placeholder="e.g. Pickup truck furniture delivery" /></div>
-        <div className="row wrap"><div style={{ flex: 1, minWidth: 150 }}><CityInput id="sc" label="Based in" value={f.city} onChange={(v) => set('city', v)} required /></div><div className="field" style={{ width: 150 }}><label htmlFor="rd">Service radius (km)</label><input id="rd" className="input" inputMode="numeric" value={f.radius} onChange={(e) => set('radius', e.target.value.replace(/\D/g, ''))} required /></div></div>
-        <Check label="I also deliver beyond this area" v={f.intercity} on={(b) => set('intercity', b)} />
-        <div className="row wrap"><div className="field" style={{ flex: 1, minWidth: 150 }}><label htmlFor="vh">Vehicle</label><select id="vh" className="input" value={f.vehicle} onChange={(e) => set('vehicle', e.target.value)}>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div><div className="field" style={{ width: 140 }}><label htmlFor="kg">Max load (kg)</label><input id="kg" className="input" inputMode="numeric" value={f.kg} onChange={(e) => set('kg', e.target.value.replace(/\D/g, ''))} required /></div></div>
-        <div className="field"><label>Largest item, cm (optional)</label><div className="row">{[['len', 'length'], ['wid', 'width'], ['hei', 'height']].map(([k, l]) => <input key={k} className="input" aria-label={l} placeholder={l} inputMode="numeric" value={(f as any)[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />)}</div></div>
-        <Check label="I help load and unload" v={f.loading} on={(b) => set('loading', b)} />
-        <div className="row wrap"><div className="field" style={{ flex: 1, minWidth: 130 }}><label htmlFor="pm">Pricing</label><select id="pm" className="input" value={f.model} onChange={(e) => set('model', e.target.value)}><option value="flat">Flat price</option><option value="hourly">Per hour</option><option value="per_km">Per km</option></select></div>
-          <div className="field" style={{ flex: 1, minWidth: 130 }}><label htmlFor="pr">Price (CAD)</label><input id="pr" className="input" inputMode="decimal" value={f.price} onChange={(e) => set('price', e.target.value.replace(/[^\d.]/g, ''))} required /></div>
-          <div className="field" style={{ flex: 1, minWidth: 130 }}><label htmlFor="pt">Type</label><select id="pt" className="input" value={f.ptype} onChange={(e) => set('ptype', e.target.value)}><option value="negotiable">Negotiable</option><option value="fixed">Fixed</option></select></div></div>
-        <div className="field"><label htmlFor="ds">About your service</label><textarea id="ds" className="input" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
+    <main className="main b1sell"><StepBar step={w.step} names={SS} title="Offer a delivery service" />
+      <div className="b1sellgrid">
+      <form className="card pad col b1sellform" noValidate onSubmit={(e) => { e.preventDefault(); w.last ? publish() : w.next(); }}>
+        {w.step === 0 && <>
+          <div className="field"><label htmlFor="t">Service name</label><input id="t" className="input" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Pickup truck furniture delivery" />{E('title')}</div>
+          <div className="row wrap"><div style={{ flex: 1, minWidth: 150 }}><CityInput id="sc" label="Based in" value={f.city} onChange={(v) => set('city', v)} />{E('city')}</div><div className="field" style={{ width: 170 }}><label htmlFor="rd">Service radius (km)</label><input id="rd" className="input" inputMode="numeric" value={f.radius} onChange={(e) => set('radius', e.target.value.replace(/\D/g, ''))} /></div></div>
+          <Check label="I also deliver beyond this area" v={f.intercity} on={(b) => set('intercity', b)} />
+        </>}
+        {w.step === 1 && <>
+          <div className="field"><label>Vehicle</label><Pick label="Vehicle" value={f.vehicle} onChange={(v) => set('vehicle', v)} options={Object.entries(VEHICLES) as [string, string][]} /></div>
+          <div className="field" style={{ maxWidth: 200 }}><label htmlFor="kg">Max load (kg)</label><input id="kg" className="input" inputMode="numeric" value={f.kg} onChange={(e) => set('kg', e.target.value.replace(/\D/g, ''))} />{E('kg')}</div>
+          <div className="field"><label>Largest item, cm (optional)</label><div className="row">{[['len', 'length'], ['wid', 'width'], ['hei', 'height']].map(([k, l]) => <input key={k} className="input" aria-label={l} placeholder={l} inputMode="numeric" value={(f as any)[k]} onChange={(e) => set(k, e.target.value.replace(/\D/g, ''))} />)}</div></div>
+          <Check label="I help load and unload" v={f.loading} on={(b) => set('loading', b)} />
+        </>}
+        {w.step === 2 && <>
+          <div className="field"><label>Pricing</label><Pick label="Pricing model" value={f.model} onChange={(v) => set('model', v)} options={[['flat', 'Flat price'], ['hourly', 'Per hour'], ['per_km', 'Per km']]} /></div>
+          <div className="field" style={{ maxWidth: 220 }}><label htmlFor="pr">Price (CAD)</label><input id="pr" className="input" inputMode="decimal" value={f.price} onChange={(e) => set('price', e.target.value.replace(/[^\d.]/g, ''))} />{E('price')}</div>
+          <div className="field"><label>Price type</label><Pick label="Price type" value={f.ptype} onChange={(v) => set('ptype', v)} options={[['negotiable', 'Open to offers'], ['fixed', 'Fixed']]} /></div>
+        </>}
+        {w.step === 3 && <>
+          <div className="card pad col" style={{ gap: 4, background: 'var(--cloud)' }}><b>{f.title}</b><span className="sm">{f.city} · {f.radius} km{f.intercity ? ' + beyond' : ''}</span><span className="sm">{VEHICLES[f.vehicle]} · up to {f.kg} kg · ${f.price} {f.model === 'flat' ? 'flat' : f.model === 'hourly' ? 'per hour' : 'per km'} · {f.ptype === 'negotiable' ? 'open to offers' : 'fixed'}</span></div>
+          <div className="field"><label htmlFor="ds">About your service (optional)</label><textarea id="ds" className="input" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
+        </>}
         {s.err && <div className="err" role="alert">{s.err}</div>}
-        <button className="btn" disabled={s.busy}>{s.busy ? 'Publishing…' : 'Publish service'}</button>
+        <div className="b1sellnav">{w.step > 0 && <button type="button" className="btn ghost" onClick={w.back}>Back</button>}<button className="btn" style={{ flex: 1 }} disabled={s.busy}>{w.last ? (s.busy ? 'Publishing…' : 'Publish service') : `Continue to ${SS[w.step + 1].toLowerCase()}`}</button></div>
       </form>
+      <aside className="b1preview" aria-label="Your service so far"><div className="cap">Your service so far</div><div className="card pad col" style={{ gap: 4 }}><b>{f.title || 'Service name'}</b><span className="small muted">{f.city || 'City'} · {f.radius} km</span></div>
+        <div className="card pad tiny muted" style={{ lineHeight: 1.6 }}><b style={{ color: 'var(--navy)' }}>How getting paid works</b><br />The customer pays twiqo when you agree. You are paid after delivery is confirmed.</div></aside>
+      </div>
     </main>
   );
 }
