@@ -1,6 +1,6 @@
 import { PriceHint } from '../components/tools';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
@@ -147,6 +147,46 @@ export function CreateService() {
         <div className="field"><label htmlFor="ds">About your service</label><textarea id="ds" className="input" value={f.desc} onChange={(e) => set('desc', e.target.value)} /></div>
         {s.err && <div className="err" role="alert">{s.err}</div>}
         <button className="btn" disabled={s.busy}>{s.busy ? 'Publishing…' : 'Publish service'}</button>
+      </form>
+    </main>
+  );
+}
+
+/** Change an open request. Cities stay fixed (post a new request to change them); saving re-checks which drivers now fit. */
+export function EditRequest() {
+  const { id } = useParams(); const nav = useNavigate(); const toast = useToast(); const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['request-edit', id], queryFn: () => api(`/transport/requests/${id}`) });
+  const [f, setF] = useState<{ title: string; description: string; pf: string; pt: string; by: string; budget: string; vehicles: string[]; help: boolean; unhelp: boolean } | null>(null);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    const r = q.data; if (!r || f) return;
+    setF({ title: r.title, description: r.description ?? '', pf: r.pickup_from, pt: r.pickup_to, by: r.deliver_by ?? '', budget: r.budget_cents != null ? String(r.budget_cents / 100) : '', vehicles: r.preferred_vehicles ?? [], help: !!r.needs_loading_help, unhelp: !!r.needs_unloading_help });
+  }, [q.data]);   // eslint-disable-line
+  if (q.isLoading || !f) return <main className="main">{q.isError ? <p className="muted" style={{ padding: 16 }}>This request isn't available.</p> : <p className="muted" style={{ padding: 16 }}>Loading…</p>}</main>;
+  const r = q.data;
+  if (!r.viewer?.is_owner || r.status !== 'open') return <main className="main"><div className="card pad" style={{ margin: 16 }}><b>This request can no longer be edited</b><div className="muted sm" style={{ margin: '4px 0 12px' }}>Only open requests can be changed, by the person who posted them.</div><Link className="btn" to={`/r/${id}`}>Back to the request</Link></div></main>;
+  const set = (k: string, v: unknown) => setF((p) => (p ? { ...p, [k]: v } : p));
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); if (!f) return; setBusy(true); setErr(null);
+    try {
+      await api(`/transport/requests/${id}`, { method: 'PATCH', body: { title: f.title.trim(), description: f.description, pickup_from: f.pf, pickup_to: f.pt, ...(f.by ? { deliver_by: f.by } : {}), ...(f.budget.trim() ? { budget_cents: cents(f.budget) } : {}), preferred_vehicles: f.vehicles, needs_loading_help: f.help, needs_unloading_help: f.unhelp } });
+      qc.invalidateQueries(); toast('Request updated. Drivers whose trips fit have been told.'); nav(`/r/${id}`);
+    } catch (x) { setErr(errMsg(x)); setBusy(false); }
+  }
+  return (
+    <main className="main"><h1 className="page">Edit request</h1>
+      <form className="card pad col editreq" style={{ margin: '0 16px' }} onSubmit={save}>
+        <div className="field"><label htmlFor="et">What are you sending?</label><input id="et" className="input" value={f.title} onChange={(e) => set('title', e.target.value)} required minLength={3} maxLength={120} /></div>
+        <div className="field"><label htmlFor="ed">Details</label><textarea id="ed" className="input" rows={3} value={f.description} onChange={(e) => set('description', e.target.value)} maxLength={4000} /></div>
+        <div className="row" style={{ gap: 10 }}><div className="field" style={{ flex: 1 }}><label htmlFor="epf">Pickup from</label><input id="epf" type="date" className="input" value={f.pf} onChange={(e) => set('pf', e.target.value)} required /></div><div className="field" style={{ flex: 1 }}><label htmlFor="ept">Pickup until</label><input id="ept" type="date" className="input" value={f.pt} onChange={(e) => set('pt', e.target.value)} required /></div></div>
+        <div className="field"><label htmlFor="eby">Deliver by (optional)</label><input id="eby" type="date" className="input" value={f.by} onChange={(e) => set('by', e.target.value)} /></div>
+        <div className="field"><label htmlFor="eb">Budget ($)</label><input id="eb" className="input" inputMode="decimal" value={f.budget} onChange={(e) => set('budget', e.target.value.replace(/[^\d.]/g, ''))} placeholder="Open to offers" /></div>
+        <div className="field"><label>Vehicles that work</label><div className="row wrap" style={{ gap: 8 }}>{Object.entries(VEHICLES).map(([k, v]) => <button key={k} type="button" className={`chip ${f.vehicles.includes(k) ? 'on' : ''}`} aria-pressed={f.vehicles.includes(k)} onClick={() => set('vehicles', f.vehicles.includes(k) ? f.vehicles.filter((x) => x !== k) : [...f.vehicles, k])}>{v}</button>)}</div></div>
+        <div className="row wrap"><Check label="Need help loading" v={f.help} on={(b) => set('help', b)} /><Check label="Need help unloading" v={f.unhelp} on={(b) => set('unhelp', b)} /></div>
+        <div className="field"><label>From → To</label><div className="input" style={{ background: '#F4F7FB', color: 'var(--ink2)' }}>{r.origin.city} → {r.destination.city} · to change cities, post a new request</div></div>
+        <div className="note-ok" style={{ background: '#EAF8F7', borderRadius: 14, padding: '10px 12px', fontSize: 13, color: '#0b5b54' }}>When you save, drivers whose trips now fit are told about your request.</div>
+        {err && <div role="alert" className="muted sm" style={{ color: 'var(--red-text)' }}>{err}</div>}
+        <div className="row" style={{ gap: 10 }}><Link className="btn ghost" style={{ flex: 1 }} to={`/r/${id}`}>Cancel</Link><button className="btn mv-btn" style={{ flex: 2 }} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button></div>
       </form>
     </main>
   );

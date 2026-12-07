@@ -190,6 +190,7 @@ export function RequestPage() {
           <div className="col" style={{ gap: 10 }}>
             {!owner && r.status === 'open' && <button className="btn mv-btn" onClick={() => guard(() => setOffer(true))}>Offer to carry this</button>}
             {!owner && <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${r.requester.id}&subject_type=transport_request&subject_id=${r.id}`))}><Icon name="chat" />Message {rq.display_name.split(' ')[0]}</button>}
+            {owner && r.status === 'open' && <Link className="btn mv-btn" to={`/r/${r.id}/edit`}>✎ Edit request</Link>}
             {owner && r.status === 'open' && <button className="btn ghost" onClick={async () => { if (confirm('Cancel this request?')) { try { await api(`/transport/requests/${id}`, { method: 'DELETE' }); toast('Request cancelled'); qc.invalidateQueries(); nav('/move'); } catch (e) { toast(errMsg(e), 'err'); } } }}>Cancel request</button>}
           </div>
           <Actions type="transport_request" id={r.id} liked={r.viewer.liked} likes={r.counts.likes} saved={r.viewer.saved} title={r.title} owner={!!owner} path={`/r/${r.id}`} onReport={() => setReport(true)} />

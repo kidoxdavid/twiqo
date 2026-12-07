@@ -27,7 +27,7 @@ export async function ensureRoadRoute(table: Tbl, id: string): Promise<void> {
     if (!pts) return;
     const wps = (Array.isArray(pts.waypoints) ? pts.waypoints : []).filter((w: any) => typeof w?.lng === 'number' && typeof w?.lat === 'number').map((w: any) => [w.lng, w.lat]);
     const coordinates = [[pts.ox, pts.oy], ...wps, [pts.dx, pts.dy]];
-    const r = await fetch('https://api.openrouteservice.org/v2/directions/driving-car/geojson', {
+    const r = await fetch('https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson', {
       method: 'POST', headers: { Authorization: key, 'Content-Type': 'application/json', Accept: 'application/geo+json' },
       body: JSON.stringify({ coordinates, radiuses: coordinates.map(() => -1) }), signal: AbortSignal.timeout(15_000),
     });

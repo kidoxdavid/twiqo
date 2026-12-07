@@ -18,7 +18,7 @@ import { Profile, EditProfile, Saved, SearchPeople } from './pages/Profile';
 import { Inbox, Thread, NewThread } from './pages/Chat';
 import { Notifications } from './pages/Notifications';
 import { Move, JourneyPage, RequestPage, ServicePage } from './pages/Move';
-import { CreateRequest, CreateJourney, CreateService } from './pages/CreateTransport';
+import { CreateRequest, CreateJourney, CreateService, EditRequest } from './pages/CreateTransport';
 import { Offers, Bookings, BookingPage, OrderPage } from './pages/Deals';
 import { CreateClip, CreateStory } from './pages/CreateMedia';
 
@@ -164,6 +164,7 @@ export function App() {
             <Route path="/new" element={<Private><NewRequest /></Private>} />
             <Route path="/j/:id" element={<JourneyPage />} />
             <Route path="/r/:id" element={<RequestPage />} />
+            <Route path="/r/:id/edit" element={<Private><EditRequest /></Private>} />
             <Route path="/s/:id" element={<ServicePage />} />
             <Route path="/create/request" element={<Private><CreateRequest /></Private>} />
             <Route path="/create/journey" element={<Private><CreateJourney /></Private>} />
