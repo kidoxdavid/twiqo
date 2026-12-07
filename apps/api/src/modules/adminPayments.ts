@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { pool } from '../db/pool.js';
 import { wrap } from '../lib/errors.js';
 import { requireAuthStaff } from './disputes.js';
+import { releaseHeldPayment } from './payments.js';
+import { notFound, conflict } from '../lib/errors.js';
 
 export const adminPayments = Router();
 
@@ -14,6 +16,23 @@ adminPayments.get('/admin/payments', requireAuthStaff(), wrap(async (req, res) =
      FROM payments p JOIN users pu ON pu.id=p.payer_id LEFT JOIN users eu ON eu.id=p.payee_id
      WHERE ($1::text IS NULL OR p.status=$1) AND ($2::text IS NULL OR p.kind=$2) ORDER BY p.created_at DESC LIMIT $3`, [q.status ?? null, q.kind ?? null, q.limit]);
   res.json({ items: rows });
+}));
+
+/** Money twiqo is holding for drivers until delivery is confirmed. */
+adminPayments.get('/admin/payments/held', requireAuthStaff(), wrap(async (_req, res) => {
+  const { rows } = await pool.query(
+    `SELECT p.id, p.booking_id, p.amount_cents, p.fee_cents, p.refunded_cents, p.succeeded_at, p.hold_reason, b.status AS booking_status, b.delivered_at, pu.username AS payer, eu.username AS payee,
+            EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id=p.booking_id AND d.status='open') AS disputed
+     FROM payments p JOIN bookings b ON b.id=p.booking_id JOIN users pu ON pu.id=p.payer_id JOIN users eu ON eu.id=p.payee_id
+     WHERE p.funds_flow='held' AND p.released_at IS NULL AND p.status IN ('succeeded','partially_refunded') ORDER BY p.succeeded_at LIMIT 200`);
+  res.json({ items: rows, total_cents: rows.reduce((n, r) => n + r.amount_cents - r.fee_cents - r.refunded_cents, 0) });
+}));
+adminPayments.post('/admin/payments/:id/release', requireAuthStaff(), wrap(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id);
+  if (!(await pool.query(`SELECT 1 FROM payments WHERE id=$1 AND funds_flow='held'`, [id])).rowCount) throw notFound('Held payment');
+  const r = await releaseHeldPayment(id, { force: true, actor: req.user!.id });
+  if (r !== 'released') throw conflict(r === 'failed' ? 'The transfer failed. Try again shortly.' : 'This payment cannot be released right now (open dispute, already released, or driver payout account missing).');
+  res.json({ ok: true });
 }));
 
 /** Platform revenue: commissions and boost fees on money actually collected, net of the commission given back on refunds. */

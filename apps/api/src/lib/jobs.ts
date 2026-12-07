@@ -8,14 +8,14 @@ import './email.js';
 import './delivery.js';
 import { removeVoice } from './voice.js';
 import { sendDigests } from './delivery.js';
-import { refundPayment } from '../modules/payments.js';
+import { refundPayment, releaseDuePayments } from '../modules/payments.js';
 import { sendUpdateNudges } from './updates.js';
 import { settleEndedAds } from '../modules/ads.js';
 import { paymentProvider } from './payments.js';
 
 /** Idempotent housekeeping. Runs on an interval today; move to a queue worker when one exists. */
 export async function runHousekeeping() {
-  const out = { offers: 0, listings: 0, journeys: 0, requests: 0, bookings: 0, stories: 0, reminders: 0, boosts: 0, abandoned_payments: 0, retried_refunds: 0, pruned_events: 0, digests: 0, reviews_revealed: 0, docs_expired: 0, voice_expired: 0, ads_settled: 0, update_reminders: 0 };
+  const out = { offers: 0, listings: 0, journeys: 0, requests: 0, bookings: 0, stories: 0, reminders: 0, boosts: 0, abandoned_payments: 0, retried_refunds: 0, pruned_events: 0, digests: 0, reviews_revealed: 0, docs_expired: 0, voice_expired: 0, ads_settled: 0, update_reminders: 0, released: 0 };
   out.offers = await expireOffers();
 
   const l = await pool.query(`UPDATE listings SET status='expired' WHERE status='active' AND expires_at < now() RETURNING id`);
@@ -42,6 +42,7 @@ export async function runHousekeeping() {
   const hours = Number(await setting('booking.auto_complete_hours', 72));
   const bs = await pool.query(`SELECT id FROM bookings WHERE status='delivered' AND delivered_at < now() - ($1::int || ' hours')::interval AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id=bookings.id AND d.status='open')`, [hours]);
   for (const b of bs.rows) await tx((c) => completeBooking(c, b.id, null).then(() => undefined));
+  out.released = await releaseDuePayments();
   out.bookings = bs.rowCount ?? 0;
 
   out.stories = (await pool.query(`UPDATE stories SET status='expired' WHERE status='active' AND expires_at < now()`)).rowCount ?? 0;

@@ -45,6 +45,7 @@ export async function paymentView(id: string, viewer: string, staff = false) {
     subject: r.kind === 'ad' ? { type: 'ad', id: r.ad_id, title: `Ad: ${r.ad_headline}` } : r.kind === 'order' ? { type: 'order', id: r.order_id, title: r.order_title } : r.kind === 'booking' ? { type: 'booking', id: r.booking_id, title: r.booking_title } : { type: 'boost', id: r.boost_id, title: `${r.boost_placement === 'featured' ? 'Featured' : 'Sponsored'} ${String(r.boost_type).replace('_', ' ')}` },
     my_role: staff && !payer && !payee ? 'staff' : payer ? 'payer' : 'payee',
     ...(showFee ? { fee_cents: r.fee_cents, net_cents: r.kind === 'boost' || r.kind === 'ad' ? 0 : r.amount_cents - r.fee_cents } : {}),
+    ...(r.funds_flow === 'held' ? { funds: r.released_at ? 'released' : 'held', released_at: r.released_at } : {}),
     can_pay: payer && ['requires_payment'].includes(r.status), can_refund: (payee || staff) && ['succeeded', 'partially_refunded'].includes(r.status) && keep < r.amount_cents,
   };
 }
@@ -112,9 +113,10 @@ payments.post('/payments/checkout', requireAuth, wrap(async (req, res) => {
     if (!acct?.charges_enabled) throw new HttpError(409, kind === 'order' ? "The seller hasn't set up card payments yet. You can still pay them directly." : "The driver hasn't set up card payments yet. You can still pay them directly.", 'payee_not_ready');
     const scope = kind === 'order' ? 'product_sale' : 'transport_booking'; const base = await feeRule(c, scope);
     const disc = await proDiscountBps(s.payee, c as any); const rule = base && disc > 0 ? { ...base, percent_bps: Math.max(0, base.percent_bps - disc) } : base; const fee = computeFee(rule, s.amount);
+    const flow = kind === 'booking' && (await setting('payments.held_transport', true)) === true ? 'held' : 'direct';
     const row = (await c.query(
-      `INSERT INTO payments(kind,${kind}_id,payer_id,payee_id,amount_cents,fee_cents,fee_scope,fee_percent_bps,fee_fixed_cents,provider,description) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [kind, s.id, s.payer, s.payee, s.amount, fee, scope, rule?.percent_bps ?? 0, rule?.fixed_cents ?? 0, prov.name, `twiqo ${kind}: ${s.title}`.slice(0, 200)])).rows[0];
+      `INSERT INTO payments(kind,${kind}_id,payer_id,payee_id,amount_cents,fee_cents,fee_scope,fee_percent_bps,fee_fixed_cents,provider,description,funds_flow) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      [kind, s.id, s.payer, s.payee, s.amount, fee, scope, rule?.percent_bps ?? 0, rule?.fixed_cents ?? 0, prov.name, `twiqo ${kind}: ${s.title}`.slice(0, 200), flow])).rows[0];
     return { row, reuse: false };
   });
   let row = created.row;
@@ -122,7 +124,7 @@ payments.post('/payments/checkout', requireAuth, wrap(async (req, res) => {
     // The provider call happens after the row is committed. The idempotency key makes a retry safe.
     try {
       const dest = (await pool.query('SELECT provider_account_id FROM payment_accounts WHERE user_id=$1', [row.payee_id])).rows[0].provider_account_id as string;
-      const pi = await prov.createPayment({ amountCents: row.amount_cents, currency: row.currency, feeCents: row.fee_cents, destinationAccountId: dest, idempotencyKey: `pay:${row.id}`, description: row.description,
+      const pi = await prov.createPayment({ held: row.funds_flow === 'held', transferGroup: row.booking_id ? `booking:${row.booking_id}` : undefined, amountCents: row.amount_cents, currency: row.currency, feeCents: row.fee_cents, destinationAccountId: dest, idempotencyKey: `pay:${row.id}`, description: row.description,
         metadata: { twiqo_payment_id: row.id, kind: row.kind, ...(row.order_id ? { order_id: row.order_id } : { booking_id: row.booking_id }) } });
       row = (await pool.query('UPDATE payments SET provider_payment_id=$2 WHERE id=$1 RETURNING *', [row.id, pi.id])).rows[0];
       return void res.status(201).json({ payment: await paymentView(row.id, me), client_secret: pi.clientSecret, publishable_key: prov.publishableKey(), provider: prov.name });
@@ -146,9 +148,10 @@ payments.get('/payments/earnings', requireAuth, wrap(async (req, res) => {
   const t = (await pool.query(
     `SELECT coalesce(sum(amount_cents),0)::int AS gross, coalesce(sum(fee_cents),0)::int AS fees, coalesce(sum(refunded_cents),0)::int AS refunded,
             coalesce(sum((amount_cents - fee_cents) - round(refunded_cents::numeric * (amount_cents - fee_cents) / amount_cents)),0)::int AS net
-     FROM payments WHERE payee_id=$1 AND status IN ('succeeded','partially_refunded','refunded')`, [me])).rows[0];
+     FROM payments WHERE payee_id=$1 AND status IN ('succeeded','partially_refunded','refunded') AND (funds_flow='direct' OR released_at IS NOT NULL)`, [me])).rows[0];
+  const pending = (await pool.query(`SELECT coalesce(sum(amount_cents - fee_cents - refunded_cents),0)::int AS n FROM payments WHERE payee_id=$1 AND funds_flow='held' AND released_at IS NULL AND status IN ('succeeded','partially_refunded')`, [me])).rows[0].n;
   const payouts = (await pool.query('SELECT provider_payout_id AS id, amount_cents, currency, status, arrival_date, created_at FROM payouts WHERE user_id=$1 ORDER BY created_at DESC LIMIT 20', [me])).rows;
-  res.json({ gross_cents: t.gross, fee_cents: t.fees, refunded_cents: t.refunded, net_cents: t.net, payouts, note: 'Payouts are made by Stripe to your bank account on the schedule shown in your Stripe dashboard.' });
+  res.json({ gross_cents: t.gross, fee_cents: t.fees, refunded_cents: t.refunded, net_cents: t.net, pending_release_cents: Math.max(0, pending), payouts, note: 'Payouts are made by Stripe to your bank account on the schedule shown in your Stripe dashboard.' });
 }));
 payments.get('/payments/:id', requireAuth, wrap(async (req, res) => {
   const v = await paymentView(uuid.parse(req.params.id), req.user!.id, req.user!.permissions.includes('manage.payments'));
@@ -176,7 +179,7 @@ export async function refundPayment(paymentId: string, o: RefundOpts) {
   });
   let result: { id: string; status: 'pending' | 'succeeded' | 'failed' };
   try {
-    result = await prov.refund({ paymentId: claim.payment.provider_payment_id, amountCents: claim.amount, hasTransfer: !!claim.payment.payee_id,
+    result = await prov.refund({ paymentId: claim.payment.provider_payment_id, amountCents: claim.amount, hasTransfer: !!claim.payment.payee_id && (claim.payment.funds_flow === 'direct' || !!claim.payment.released_at),
       refundFee: (await setting('payments.refund_platform_fee', true)) === true, reason: o.source === 'cancellation' ? 'requested_by_customer' : undefined, idempotencyKey: `refund:${claim.refundId}`, metadata: { twiqo_payment_id: paymentId, twiqo_refund_id: claim.refundId } });
   } catch (e) {
     await pool.query(`UPDATE refunds SET status='failed' WHERE id=$1 AND status='pending'`, [claim.refundId]);
@@ -225,6 +228,52 @@ export async function settleCancelled(subject: { orderId?: string; bookingId?: s
   } catch (e) { console.error('cancellation settlement failed (will be retried)', (e as Error).message); }
 }
 
+// ---------------------------------------------------------------------------------------------- release of held payments
+/**
+ * Pay the driver their share of a held booking payment. Safe to call repeatedly: the row is locked, the transfer carries a fixed
+ * idempotency key, and a payment that is released, refunded, or under an open dispute is never transferred.
+ */
+export async function releaseHeldPayment(paymentId: string, opts: { force?: boolean; actor?: string | null } = {}): Promise<'released' | 'skipped' | 'failed'> {
+  const prov = paymentProvider();
+  const claim = await tx(async (c) => {
+    const p = (await c.query('SELECT * FROM payments WHERE id=$1 FOR NO KEY UPDATE', [paymentId])).rows[0];
+    if (!p || p.funds_flow !== 'held' || p.released_at || !['succeeded', 'partially_refunded'].includes(p.status) || !p.booking_id) return null;
+    const bk = (await c.query('SELECT status FROM bookings WHERE id=$1', [p.booking_id])).rows[0];
+    if (!opts.force && bk?.status !== 'completed') return null;
+    if ((await c.query(`SELECT 1 FROM disputes WHERE booking_id=$1 AND status='open'`, [p.booking_id])).rowCount) return null;
+    if (p.hold_reason && !opts.force) return null;
+    const amount = p.amount_cents - p.refunded_cents - p.fee_cents;
+    const dest = (await c.query('SELECT provider_account_id FROM payment_accounts WHERE user_id=$1', [p.payee_id])).rows[0]?.provider_account_id as string | undefined;
+    if (amount <= 0) { await c.query('UPDATE payments SET released_at=now() WHERE id=$1', [p.id]); return null; }
+    if (!dest) return null;
+    return { p, amount, dest };
+  });
+  if (!claim) return 'skipped';
+  let transfer: { id: string };
+  try {
+    transfer = await prov.releaseToPayee({ paymentId: claim.p.provider_payment_id, chargeId: claim.p.provider_charge_id, amountCents: claim.amount, destinationAccountId: claim.dest, transferGroup: `booking:${claim.p.booking_id}`, idempotencyKey: `release:${claim.p.id}`, metadata: { twiqo_payment_id: claim.p.id, booking_id: claim.p.booking_id } });
+  } catch (e) { console.error('release failed (will be retried)', (e as Error).message); return 'failed'; }
+  await tx(async (c) => {
+    const u = (await c.query('UPDATE payments SET released_at=now(), transfer_id=$2 WHERE id=$1 AND released_at IS NULL RETURNING id', [claim.p.id, transfer.id])).rows[0];
+    if (!u) return;
+    await audit(c, opts.actor ?? null, 'payment.release', 'payment', claim.p.id, null, { amount_cents: claim.amount, transfer_id: transfer.id });
+    await notify(c, { userId: claim.p.payee_id, type: 'payment_update', targetType: 'payment', targetId: claim.p.id, data: { event: 'released', amount_cents: claim.amount }, dedupeKey: `release:${claim.p.id}` });
+  });
+  return 'released';
+}
+/** Release the held payment of one booking, if there is one. Never throws. */
+export async function releaseForBooking(bookingId: string, opts: { force?: boolean; actor?: string | null } = {}) {
+  try { const p = (await pool.query(`SELECT id FROM payments WHERE booking_id=$1 AND funds_flow='held' AND released_at IS NULL AND status IN ('succeeded','partially_refunded')`, [bookingId])).rows[0]; if (p) return await releaseHeldPayment(p.id, opts); }
+  catch (e) { console.error('release error', (e as Error).message); }
+  return 'skipped' as const;
+}
+/** Housekeeping: release everything whose booking has completed (covers retries and bookings completed after a dispute). */
+export async function releaseDuePayments(): Promise<number> {
+  const rows = (await pool.query(`SELECT p.id FROM payments p JOIN bookings b ON b.id=p.booking_id WHERE p.funds_flow='held' AND p.released_at IS NULL AND p.status IN ('succeeded','partially_refunded') AND b.status='completed' LIMIT 100`)).rows;
+  let n = 0; for (const r of rows) if ((await releaseHeldPayment(r.id)) === 'released') n++;
+  return n;
+}
+
 // ---------------------------------------------------------------------------------------------- webhook events
 /** Apply one provider event. Safe to call repeatedly: the event id is recorded in the same transaction. */
 export async function handleEvent(ev: NormalizedEvent, provider = paymentProvider().name): Promise<'applied' | 'duplicate' | 'ignored'> {
@@ -243,7 +292,7 @@ export async function handleEvent(ev: NormalizedEvent, provider = paymentProvide
         const cancelled = p.order_id ? (await c.query(`SELECT status FROM orders WHERE id=$1`, [p.order_id])).rows[0]?.status === 'cancelled' : p.booking_id ? (await c.query(`SELECT status FROM bookings WHERE id=$1`, [p.booking_id])).rows[0]?.status === 'cancelled' : false;
         if (cancelled || (p.kind === 'boost' && (await c.query(`SELECT status FROM boosts WHERE id=$1`, [p.boost_id])).rows[0]?.status === 'canceled') || (p.kind === 'ad' && (await c.query(`SELECT status FROM ad_campaigns WHERE id=$1`, [p.ad_id])).rows[0]?.status === 'canceled')) followUps.push(() => refundPayment(p.id, { reason: 'Paid after it was cancelled', source: 'cancellation', initiatedBy: null }).catch((e) => console.error('late refund failed', e.message)));
         else {
-          if (p.payee_id) await notify(c, { userId: p.payee_id, type: 'payment_update', actorId: p.payer_id, targetType: 'payment', targetId: p.id, data: { event: 'received', amount_cents: p.amount_cents - p.fee_cents } });
+          if (p.payee_id) await notify(c, { userId: p.payee_id, type: 'payment_update', actorId: p.payer_id, targetType: 'payment', targetId: p.id, data: { event: upd.funds_flow === 'held' ? 'held' : 'received', amount_cents: p.amount_cents - p.fee_cents } });
           await notify(c, { userId: p.payer_id, type: 'payment_update', targetType: 'payment', targetId: p.id, data: { event: 'paid', amount_cents: p.amount_cents } });
         }
       }

@@ -7,7 +7,7 @@ import { OfferCard, RouteLine, fmtDate, fmtDateTime, windowText } from '../compo
 import { Icon, Ticks } from '../components/Icon';
 import { t, useLocale } from '../i18n';
 import { SafetyPanel, tryPosition } from '../components/safety';
-import { PaymentPanel, ReportProblem } from '../components/payments';
+import { PaymentPanel, ReportProblem, PayDialog } from '../components/payments';
 import { Avatar, ImageUploader, Modal, State, ago, errMsg, money, type Uploaded } from '../components/ui';
 
 // ------------------------------------------------------------------------------------------------ offers inbox
@@ -54,14 +54,15 @@ export function Bookings() {
   );
 }
 
-function Stepper({ status }: { status: string }) {
+function Stepper({ status, funds, five }: { status: string; funds?: string | null; five?: boolean }) {
   const idx = ORDER.indexOf(status);
   return (
     <div className="row" style={{ alignItems: 'flex-start', gap: 0 }} role="list" aria-label="Delivery progress">
-      {STEPS.map(([k, l], i) => { const done = idx > i || status === 'completed' || (idx === i && i === 3); const cur = idx === i && !done;
+      {(five ? [...STEPS, ['paid', 'Driver paid'] as [string, string]] : STEPS).map(([k, l], i) => { const paidStep = i === 4; const reached = paidStep ? status === 'delivered' || status === 'completed' : idx >= i;
+        const done = paidStep ? funds === 'released' : idx > i || status === 'completed' || (idx === i && i === 3); const cur = paidStep ? reached && !done : idx === i && !done;
         return <div key={k} role="listitem" style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: 600, color: done || cur ? 'var(--navy)' : '#5B6784' }}>
-          <div style={{ position: 'relative', height: 34 }}>{i > 0 && <span style={{ position: 'absolute', left: '-50%', right: '50%', top: 16, height: 2, background: idx >= i ? 'var(--teal)' : 'var(--line)' }} />}
-            <span style={{ position: 'relative', width: 34, height: 34, borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'var(--teal)' : cur ? 'var(--blue)' : '#E4EAF6', color: '#fff', boxShadow: cur ? '0 0 0 6px rgba(36,107,253,.18)' : undefined }}>{i === 3 ? <Ticks w={18} white /> : <Icon name={['shield', 'box', 'truck'][i]} className="" />}</span></div>
+          <div style={{ position: 'relative', height: 34 }}>{i > 0 && <span style={{ position: 'absolute', left: '-50%', right: '50%', top: 16, height: 2, background: reached ? 'var(--teal)' : 'var(--line)' }} />}
+            <span style={{ position: 'relative', width: 34, height: 34, borderRadius: '50%', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: done ? 'var(--teal)' : cur ? 'var(--blue)' : '#E4EAF6', color: '#fff', boxShadow: cur ? '0 0 0 6px rgba(36,107,253,.18)' : undefined }}>{i === 3 ? <Ticks w={18} white /> : i === 4 ? <b style={{ fontSize: 16 }}>$</b> : <Icon name={['shield', 'box', 'truck'][i]} className="" />}</span></div>
           <div style={{ marginTop: 6 }}>{l}</div></div>; })}
     </div>
   );
@@ -87,6 +88,28 @@ function PinForm({ id, kind, onDone }: { id: string; kind: 'pickup' | 'deliver';
   );
 }
 
+function PayNow({ b, onChanged }: { b: any; onChanged: () => void }) {
+  const [open, setOpen] = useState(false); const fee = b.fees?.fee_cents ?? 0;
+  return <div className="card pad col" aria-label="Pay for this move">
+    <div className="row"><h2 className="sec" style={{ margin: 0 }}>Pay for this move</h2><span className="sp" /><span className="pill a">Not paid</span></div>
+    <div className="row sm"><span>Driver's price</span><span className="sp" /><span>{money(b.agreed_cents)}</span></div>
+    <div className="row sm"><span>twiqo fee</span><span className="sp" /><span>{money(fee)}</span></div>
+    <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8, fontWeight: 800 }}><span>You pay</span><span className="sp" /><span>{money(b.agreed_cents + fee)}</span></div>
+    <div className="muted sm">You pay twiqo now. The driver is paid after delivery is confirmed.</div>
+    <button className="btn teal" onClick={() => setOpen(true)}>Pay by card</button>
+    {open && <PayDialog subject={{ booking_id: b.id }} onClose={() => setOpen(false)} onDone={() => { setOpen(false); onChanged(); }} />}
+  </div>;
+}
+function PayoutCard({ b }: { b: any }) {
+  const fee = b.fees?.fee_cents ?? 0;
+  return <div className="card pad col" aria-label="Your payout">
+    <div className="row"><h2 className="sec" style={{ margin: 0 }}>Your payout</h2><span className="sp" /><span className="pill t">Sender has paid</span></div>
+    <div className="row sm"><span>Price</span><span className="sp" /><span>{money(b.agreed_cents)}</span></div>
+    <div className="row sm"><span>twiqo fee</span><span className="sp" /><span>−{money(fee)}</span></div>
+    <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8, fontWeight: 800 }}><span>You receive</span><span className="sp" /><span>{money(b.agreed_cents - fee)}</span></div>
+    <div className="muted sm">Paid out after the sender confirms delivery, or automatically 48 hours after.</div></div>;
+}
+
 export function BookingPage() {
   const { id } = useParams(); const nav = useNavigate(); const toast = useToast(); const qc = useQueryClient();
   const q = useQuery({ queryKey: ['booking', id], queryFn: () => api(`/bookings/${id}`), refetchInterval: 20_000 });
@@ -107,10 +130,16 @@ export function BookingPage() {
           <div className="muted sm">{b.shipment.quantity > 1 ? `${b.shipment.quantity} × ` : ''}{b.shipment.weight_kg} kg · pickup {windowText(b.shipment.pickup_from, b.shipment.pickup_to)}{b.carrier?.departure_at ? ` · departs ${fmtDateTime(b.carrier.departure_at)}` : ''}</div>
           <div className="row"><Link to={`/u/${b.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={b.counterparty} size={36} /><div><b className="sm">{b.counterparty.display_name}</b><div className="muted sm">{ship ? 'Your transporter' : 'Shipper'}</div></div></Link><Link className="btn sm soft" to={`/messages/new?to=${b.counterparty.id}&subject_type=${b.carrier?.type ?? 'transport_request'}&subject_id=${b.carrier?.id ?? b.shipment.request_id}`}><Icon name="chat" />Message</Link></div>
         </div>
-        {b.status !== 'cancelled' && <div className="card pad"><Stepper status={b.status} /></div>}
+        {b.status !== 'cancelled' && <div className="card pad"><Stepper status={b.status} funds={b.funds} five={!!b.funds || b.pay_required} /></div>}
         {ship && ['completed', 'cancelled'].includes(b.status) && <Link className="btn mv-btn" to={`/create/request?again=${b.id}`}><Icon name="box" />Book again</Link>}
         {b.cancel && <div className="card pad" style={{ background: '#FFE9EC' }}><b>Cancelled by {b.cancel.by}</b><div className="sm">{b.cancel.reason}</div></div>}
 
+        {ship && b.pay_required && <PayNow b={b} onChanged={refresh} />}
+        {ship && b.pay_required && b.status === 'confirmed' && <div className="card pad col"><div className="muted" style={{ textAlign: 'center', fontWeight: 700, letterSpacing: 0.8, fontSize: 12 }}>YOUR PICKUP PIN</div>
+          <div className="row" style={{ justifyContent: 'center', gap: 8 }} aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 50, height: 60, borderRadius: 14, background: 'var(--cloud)', border: '1.5px solid var(--line)', fontSize: 26, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#B9C3D8' }}>•</span>)}</div>
+          <div className="muted sm" style={{ textAlign: 'center' }}>🔒 Your PIN appears as soon as your payment goes through.</div></div>}
+        {!ship && b.status === 'confirmed' && b.funds === 'held' && <PayoutCard b={b} />}
+        {!ship && b.status === 'confirmed' && !b.funds && b.payment_status === 'unpaid' && b.fees?.fee_cents !== null && <div className="card pad col nudge" role="status"><b>Waiting for the sender to pay</b><div className="muted sm">Once they pay, they get the pickup PIN and you'll see "Sender has paid" here. You'll receive {money(b.agreed_cents - (b.fees?.fee_cents ?? 0))} after delivery is confirmed. Make sure your <Link to="/settings/payments" style={{ color: 'var(--blue)' }}>payout account</Link> is set up.</div></div>}
         {ship && b.pins && ['confirmed', 'pickup_confirmed', 'in_transit'].includes(b.status) && <div className="card pad col">
           {b.status === 'confirmed' ? <PinBox label="YOUR PICKUP PIN" pin={b.pins.pickup} hint="Read this to the driver when they collect your item." /> : <PinBox label="YOUR DELIVERY PIN" pin={b.pins.delivery} hint="Give this to the driver only when your item arrives." />}
           <div className="muted sm" style={{ textAlign: 'center' }}>Never share a PIN before the handover happens.</div></div>}
@@ -126,10 +155,10 @@ export function BookingPage() {
           <ImageUploader value={updPhoto} onChange={setUpdPhoto} max={1} />
           <button className="btn" disabled={busy} onClick={async () => { if (await call('transit', { note: upd.note || undefined, location_label: upd.loc || undefined, photo_media_id: updPhoto[0]?.id }, b.status === 'pickup_confirmed' ? "You're on the way" : 'Update shared')) { setUpd({ note: '', loc: '' }); setUpdPhoto([]); } }}>{b.status === 'pickup_confirmed' ? 'Start the journey' : 'Post update'}</button></div>}
         {!ship && has('confirm_delivery') && <div className="card pad"><h2 className="sec">Confirm delivery</h2><PinForm id={b.id} kind="deliver" onDone={refresh} />{b.pin_locked_until && <div className="err" style={{ marginTop: 8 }}>PIN entry is locked until {fmtDateTime(b.pin_locked_until)}.</div>}</div>}
-        {ship && has('confirm_receipt') && <div className="card pad col"><b>Your item was delivered</b><div className="muted sm">Confirm you received it to complete the move. If you don't, it completes automatically after a few days.</div><button className="btn teal" disabled={busy} onClick={() => call('complete', {}, 'Move completed')}>Confirm I received it</button></div>}
+        {ship && has('confirm_receipt') && <div className="card pad col"><b>Your item was delivered</b><div className="muted sm">{b.funds === 'held' ? <>Confirm you received it and the driver is paid {money(b.agreed_cents - (b.fees?.fee_cents ?? 0))}. If you don't, the driver is paid automatically{b.release_at ? <> on <b>{fmtDateTime(b.release_at)}</b></> : ' after a short wait'}.</> : "Confirm you received it to complete the move. If you don't, it completes automatically after a few days."}</div><button className="btn teal" disabled={busy} onClick={() => call('complete', {}, 'Move completed')}>Confirm I received it</button>{b.funds === 'held' && <div className="muted sm">Something wrong? Use “Report a problem” below. It pauses the payout until twiqo's team has looked at it.</div>}</div>}
 
         <SafetyPanel booking={b} onChanged={refresh} />
-        {b.status !== 'cancelled' && <PaymentPanel kind="booking" id={b.id} status={b.payment_status} buyerSide={ship} canPay={has('pay')} disputeId={b.dispute_id} onChanged={refresh} />}
+        {b.status !== 'cancelled' && <PaymentPanel kind="booking" id={b.id} funds={b.funds} status={b.payment_status} buyerSide={ship} canPay={has('pay')} disputeId={b.dispute_id} onChanged={refresh} />}
         {['pickup_confirmed', 'in_transit', 'delivered', 'completed'].includes(b.status) && !b.dispute_id && <ReportProblem subject={{ booking_id: b.id }} onDone={(d) => nav(`/disputes/${d}`)} />}
 
         {b.status !== 'cancelled' && <div className="card pad col"><h2 className="sec" style={{ margin: 0 }}>Addresses <span className="pill" style={{ verticalAlign: 'middle' }}>private</span></h2>

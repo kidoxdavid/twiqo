@@ -15,6 +15,9 @@ import { setFeedStatus } from './transport.js';
 import { qualifyReferral } from './growth.js';
 import { settleCancelled } from './payments.js';
 import { hasOpenDispute } from './disputes.js';
+import { releaseForBooking, feeRule } from './payments.js';
+import { computeFee } from '../lib/payments.js';
+import { proDiscountBps } from './subscriptions.js';
 
 export const bookings = Router();
 const uuid = z.string().uuid();
@@ -62,6 +65,9 @@ export async function bookingView(id: string, me: string) {
   if (isShipper && b.payment_status === 'unpaid' && !['cancelled', 'completed'].includes(b.status)) actions.push('pay');
   const openDispute = (await pool.query(`SELECT id FROM disputes WHERE booking_id=$1 AND status='open'`, [id])).rows[0];
   const upd = await bookingUpdateState(id, b.transporter_id);
+  const needCard = await cardRequired(b);
+  const pay = (await pool.query(`SELECT amount_cents, fee_cents, funds_flow, released_at, succeeded_at FROM payments WHERE booking_id=$1 AND status IN ('succeeded','partially_refunded','refunded') ORDER BY created_at DESC LIMIT 1`, [id])).rows[0];
+  const releaseAt = b.status === 'delivered' && b.delivered_at ? new Date(new Date(b.delivered_at).getTime() + Number(await setting('booking.auto_complete_hours', 48)) * 3600_000).toISOString() : null;
   return {
     id: b.id, status: b.status, payment_status: b.payment_status, dispute_id: openDispute?.id ?? null, updates: { count: upd.count, last_at: upd.last_at, stale: upd.stale }, agreed_cents: b.agreed_cents, currency: b.currency, created_at: b.created_at, my_role: isShipper ? 'shipper' : 'transporter',
     shipper: who(b, 's'), transporter: who(b, 't'), counterparty: isShipper ? who(b, 't') : who(b, 's'),
@@ -72,7 +78,11 @@ export async function bookingView(id: string, me: string) {
     // exact addresses are visible to the two parties only, never in feeds or listings
     address: { pickup_address: b.pickup_address, pickup_notes: b.pickup_notes, delivery_address: b.delivery_address, delivery_notes: b.delivery_notes, contact_phone: b.contact_phone },
     // the shipper holds the PINs and reads them out; the transporter must enter them
-    pins: isShipper ? { pickup: b.pickup_pin, delivery: b.delivery_pin } : null,
+    pins: isShipper && !needCard ? { pickup: b.pickup_pin, delivery: b.delivery_pin } : null,
+    pay_required: isShipper && needCard && b.status === 'confirmed',
+    fees: { price_cents: b.agreed_cents, fee_cents: pay?.fee_cents ?? await previewFee(b) },
+    funds: pay?.funds_flow === 'held' ? (pay.released_at ? 'released' : 'held') : null,
+    release_at: pay?.funds_flow === 'held' && !pay?.released_at ? releaseAt : null,
     pin_locked_until: locked ? b.pin_locked_until : null,
     timeline: events.map((e) => ({ id: e.id, kind: e.kind, note: e.note, location_label: e.location_label, gps: e.lat !== null && e.lng !== null ? { lat: e.lat, lng: e.lng } : null, actor: e.actor, created_at: e.created_at, photo_url: e.media_key ? mediaUrl(e.media_key) : null })),
     cancel: b.status === 'cancelled' ? { by: b.cancelled_by === me ? 'you' : 'them', reason: b.cancel_reason, at: b.cancelled_at } : null,
@@ -96,6 +106,19 @@ bookings.get('/bookings/:id', requireAuth, wrap(async (req, res) => {
   if (!v) throw notFound('Booking');
   res.json(v);
 }));
+
+/** True when the sender must pay by card on twiqo before the pickup PIN is shown and pickup can be confirmed. */
+export async function cardRequired(b: { id: string; payment_status: string; transporter_id: string }): Promise<boolean> {
+  if (b.payment_status !== 'unpaid') return false;
+  if ((await setting('payments.require_card_for_pickup_code', true)) !== true) return false;
+  if ((await setting('payments.enabled', true)) !== true) return false;
+  return !!(await pool.query('SELECT 1 FROM payment_accounts WHERE user_id=$1 AND charges_enabled', [b.transporter_id])).rowCount;
+}
+
+async function previewFee(b: { agreed_cents: number; transporter_id: string }): Promise<number> {
+  const base = await feeRule(pool, 'transport_booking'); const disc = await proDiscountBps(b.transporter_id, pool as any);
+  return computeFee(base && disc > 0 ? { ...base, percent_bps: Math.max(0, base.percent_bps - disc) } : base, b.agreed_cents);
+}
 
 async function mine(c: PoolClient | typeof pool, id: string, me: string, lock = false) {
   const b = (await c.query(`SELECT * FROM bookings WHERE id=$1 ${lock ? 'FOR NO KEY UPDATE' : ''}`, [id])).rows[0];
@@ -147,7 +170,7 @@ bookings.post('/bookings/:id/pickup', requireAuth, wrap(async (req, res) => {
   const bk = await mine(pool, id, me);
   if (bk.transporter_id !== me) throw forbidden('Only the transporter confirms pickup');
   if (bk.status !== 'confirmed') throw conflict(`Pickup can't be confirmed while the booking is ${bk.status.replace('_', ' ')}`);
-  if (bk.payment_status === 'unpaid' && (await setting('payments.required_for_pickup', false)) === true) throw conflict('This booking has to be paid on twiqo before pickup can be confirmed', 'payment_required');
+  if (bk.payment_status === 'unpaid' && ((await setting('payments.required_for_pickup', false)) === true || await cardRequired(bk))) throw conflict('This booking has to be paid on twiqo before pickup can be confirmed', 'payment_required');
   await verifyPin(id, 'pickup_pin', b.pin);
   await tx(async (c) => {
     const cur = await mine(c, id, me, true);
@@ -214,6 +237,7 @@ bookings.post('/bookings/:id/complete', requireAuth, wrap(async (req, res) => {
     if (await hasOpenDispute(c, { bookingId: id })) throw conflict('There is an open dispute on this booking. It can be completed once the dispute is resolved.', 'dispute_open');
     await completeBooking(c, id, me);
   });
+  await releaseForBooking(id, { actor: me });
   res.json(await bookingView(id, me));
 }));
 

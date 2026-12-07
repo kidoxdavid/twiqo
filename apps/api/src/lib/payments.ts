@@ -26,7 +26,7 @@ export interface NormalizedEvent {
   subscription?: { id: string; customerId: string; userId?: string; status: 'incomplete' | 'active' | 'past_due' | 'canceled'; periodEnd?: string; cancelAtPeriodEnd: boolean };
   payout?: { id: string; amount: number; status: string; arrival?: string; currency?: string };
 }
-export interface CreatePaymentInput { amountCents: number; currency: string; feeCents: number; destinationAccountId: string | null; metadata: Record<string, string>; idempotencyKey: string; description: string }
+export interface CreatePaymentInput { held?: boolean; transferGroup?: string; amountCents: number; currency: string; feeCents: number; destinationAccountId: string | null; metadata: Record<string, string>; idempotencyKey: string; description: string }
 export interface ProviderAccount { chargesEnabled: boolean; payoutsEnabled: boolean; detailsSubmitted: boolean; requirementsDue: string[] }
 
 /** Integration boundary: everything the app needs from a payment backend. */
@@ -38,6 +38,8 @@ export interface PaymentProvider {
   getAccount(accountId: string): Promise<ProviderAccount>;
   dashboardLink(accountId: string): Promise<string | null>;
   createPayment(i: CreatePaymentInput): Promise<{ id: string; clientSecret: string | null }>;
+  /** Held payments: pay the driver their share once delivery is confirmed (separate charges and transfers). */
+  releaseToPayee(i: { paymentId: string; chargeId: string | null; amountCents: number; destinationAccountId: string; transferGroup: string; idempotencyKey: string; metadata: Record<string, string> }): Promise<{ id: string }>;
   retrievePayment(id: string): Promise<{ clientSecret: string | null; status: string }>;
   cancelPayment(id: string): Promise<void>;
   refund(i: { paymentId: string; amountCents: number; hasTransfer: boolean; refundFee: boolean; reason?: string; idempotencyKey: string; metadata: Record<string, string> }): Promise<{ id: string; status: 'pending' | 'succeeded' | 'failed' }>;
@@ -60,6 +62,9 @@ export class FakePaymentProvider implements PaymentProvider {
   readonly name = 'fake' as const;
   readonly refunds: { paymentId: string; amountCents: number; hasTransfer: boolean; refundFee: boolean; key: string }[] = [];
   failNextRefund = false;
+  failNextTransfer = false;
+  readonly transfers: { paymentId: string; amountCents: number; destinationAccountId: string; key: string }[] = [];
+  readonly created: CreatePaymentInput[] = [];
   private seenKeys = new Map<string, { id: string }>();
   publishableKey() { return 'pk_fake'; }
   async createAccount(i: { userId: string }) { return { accountId: `acct_fake_${i.userId.slice(0, 8)}_${crypto.randomBytes(3).toString('hex')}` }; }
@@ -67,10 +72,18 @@ export class FakePaymentProvider implements PaymentProvider {
   async getAccount(): Promise<ProviderAccount> { return { chargesEnabled: false, payoutsEnabled: false, detailsSubmitted: false, requirementsDue: ['external_account', 'individual.verification.document'] }; }
   async dashboardLink() { return null; }
   async createPayment(i: CreatePaymentInput) {
+    this.created.push(i);
     const prior = this.seenKeys.get(i.idempotencyKey); if (prior) return { id: prior.id, clientSecret: fakePayments.get(prior.id)?.secret ?? null };
     const id = `pi_fake_${crypto.randomBytes(8).toString('hex')}`; const secret = `${id}_secret_${crypto.randomBytes(4).toString('hex')}`;
     fakePayments.set(id, { status: 'requires_payment_method', secret }); this.seenKeys.set(i.idempotencyKey, { id });
     return { id, clientSecret: secret };
+  }
+  async releaseToPayee(i: { paymentId: string; amountCents: number; destinationAccountId: string; idempotencyKey: string }) {
+    if (this.failNextTransfer) { this.failNextTransfer = false; throw new Error('simulated transfer outage'); }
+    const prior = this.seenKeys.get(i.idempotencyKey); if (prior) return { id: prior.id };
+    const id = `tr_fake_${crypto.randomBytes(8).toString('hex')}`; this.seenKeys.set(i.idempotencyKey, { id });
+    this.transfers.push({ paymentId: i.paymentId, amountCents: i.amountCents, destinationAccountId: i.destinationAccountId, key: i.idempotencyKey });
+    return { id };
   }
   async retrievePayment(id: string) { const p = fakePayments.get(id); return { clientSecret: p?.secret ?? null, status: p?.status ?? 'unknown' }; }
   async cancelPayment(id: string) { const p = fakePayments.get(id); if (p) p.status = 'canceled'; }
@@ -95,9 +108,10 @@ export class FakePaymentProvider implements PaymentProvider {
 
 // ---------------------------------------------------------------------------------------------- Stripe Connect
 /**
- * Stripe adapter. Funds flow ("destination charges"): the customer pays twiqo's Stripe account, the seller's share
+ * Stripe adapter. Direct funds flow ("destination charges"): the customer pays twiqo's Stripe account, the seller's share
  * is transferred to their connected account in the same moment and twiqo's commission stays as the application fee.
- * twiqo does not hold the seller's money, and nothing here is escrow.
+ * Held flow (transport bookings): the charge stays on twiqo's balance and a transfer pays the driver after delivery is confirmed.
+ * Nothing here is escrow, insurance or a guarantee.
  * Written against Stripe's documented API and tested against a mocked client; run `npm run stripe:check -w apps/api`
  * with your test keys to verify it against your own account.
  */
@@ -125,9 +139,14 @@ export class StripePaymentProvider implements PaymentProvider {
   async dashboardLink(accountId: string) { return (await this.stripe.accounts.createLoginLink(accountId)).url; }
   async createPayment(i: CreatePaymentInput) {
     const params: Stripe.PaymentIntentCreateParams = { amount: i.amountCents, currency: i.currency.toLowerCase(), automatic_payment_methods: { enabled: true }, description: i.description, metadata: i.metadata };
-    if (i.destinationAccountId) { params.transfer_data = { destination: i.destinationAccountId }; if (i.feeCents > 0) params.application_fee_amount = i.feeCents; }
+    if (i.held) { if (i.transferGroup) params.transfer_group = i.transferGroup; }   // money stays on twiqo's balance until releaseToPayee
+    else if (i.destinationAccountId) { params.transfer_data = { destination: i.destinationAccountId }; if (i.feeCents > 0) params.application_fee_amount = i.feeCents; }
     const pi = await this.stripe.paymentIntents.create(params, { idempotencyKey: i.idempotencyKey });
     return { id: pi.id, clientSecret: pi.client_secret };
+  }
+  async releaseToPayee(i: { chargeId: string | null; amountCents: number; destinationAccountId: string; transferGroup: string; idempotencyKey: string; metadata: Record<string, string> }) {
+    const t = await this.stripe.transfers.create({ amount: i.amountCents, currency: 'cad', destination: i.destinationAccountId, transfer_group: i.transferGroup, ...(i.chargeId ? { source_transaction: i.chargeId } : {}), metadata: i.metadata }, { idempotencyKey: i.idempotencyKey });
+    return { id: t.id };
   }
   async retrievePayment(id: string) { const pi = await this.stripe.paymentIntents.retrieve(id); return { clientSecret: pi.client_secret, status: pi.status }; }
   async cancelPayment(id: string) { await this.stripe.paymentIntents.cancel(id); }

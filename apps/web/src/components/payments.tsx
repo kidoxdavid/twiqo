@@ -51,13 +51,14 @@ export function RefundDialog({ payment, onClose, onDone }: { payment: any; onClo
 }
 
 // ------------------------------------------------------------------------------------------------ order / booking payment panel
-export function PaymentPanel({ kind, id, status, buyerSide, canPay, disputeId, onChanged }: { kind: 'order' | 'booking'; id: string; status: string; buyerSide: boolean; canPay: boolean; disputeId?: string | null; onChanged: () => void }) {
+export function PaymentPanel({ kind, id, status, funds, buyerSide, canPay, disputeId, onChanged }: { kind: 'order' | 'booking'; id: string; funds?: string | null; status: string; buyerSide: boolean; canPay: boolean; disputeId?: string | null; onChanged: () => void }) {
   const qc = useQueryClient(); const [pay, setPay] = useState(false); const [refund, setRefund] = useState(false); useLocale();
   const list = useQuery({ queryKey: ['payments', 'subject', id], queryFn: () => api('/payments'), select: (r: any) => r.items.find((p: any) => p.subject?.id === id && ['succeeded', 'partially_refunded', 'refunded'].includes(p.status)) });
   const p = list.data; const done = () => { qc.invalidateQueries(); onChanged(); };
   return <div className="card pad col" aria-label="Payment">
-    <div className="row"><h2 className="sec" style={{ margin: 0 }}>{t('pay.title')}</h2><span className="sp" /><span className={`pill ${PAY_PILL[status] ?? ''}`}>{payLabel(status)}</span></div>
+    <div className="row"><h2 className="sec" style={{ margin: 0 }}>{t('pay.title')}</h2><span className="sp" /><span className={`pill ${PAY_PILL[status] ?? ''}`}>{status === 'paid' && funds === 'held' ? 'Paid to twiqo' : status === 'paid' && funds === 'released' ? 'Paid · driver paid out' : payLabel(status)}</span></div>
     {p && <div className="sm">{cash(p.amount_cents)} paid{p.refunded_cents > 0 && <> · {cash(p.refunded_cents)} refunded</>}{p.my_role === 'payee' && p.fee_cents !== undefined && <> · twiqo fee {cash(p.fee_cents)} · you receive {cash(p.net_cents - 0)}</>}</div>}
+    {status === 'paid' && funds === 'held' && <div className="muted sm">The driver is paid after delivery is confirmed.</div>}
     {status === 'unpaid' && <div className="muted sm">{buyerSide ? 'You can pay by card here, or arrange payment directly with them.' : 'The buyer can pay by card here, or pay you directly. Card payments need payout setup.'}</div>}
     {canPay && status === 'unpaid' && <button className="btn" onClick={() => setPay(true)}>{t('pay.pay_card')}</button>}
     {!buyerSide && status === 'unpaid' && <Link className="btn soft" to="/settings/payments">{t('pay.setup')}</Link>}

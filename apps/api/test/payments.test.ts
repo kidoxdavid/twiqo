@@ -102,7 +102,7 @@ describe('connected accounts and checkout', () => {
     const bid = await bookJourney(shipper, driver, await makeRequest(shipper), await makeJourney(driver), 9000);
     const c = (await checkout(shipper, { booking_id: bid })).body;
     expect(c.payment.amount_cents).toBe(9000);
-    const pin = (await api().get(`/api/bookings/${bid}`).set(auth(shipper))).body.pins.pickup;
+    const pin = (await pool.query('SELECT pickup_pin FROM bookings WHERE id=$1', [bid])).rows[0].pickup_pin as string;
     await pool.query(`UPDATE platform_settings SET value='true' WHERE key='payments.required_for_pickup'`);
     try {
       const blocked = await api().post(`/api/bookings/${bid}/pickup`).set(auth(driver)).send({ pin });
