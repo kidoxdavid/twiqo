@@ -41,9 +41,9 @@ export function Home() {
       <h1 className="sr-only">twiqo: connect, discover, move</h1>
       <div className="b1greet"><h2>{me ? `${hi}, ${first}` : 'Welcome to twiqo'}</h2><p>{me ? 'What would you like to do today?' : 'Connect. Discover. Move. Buy and sell nearby, and get anything moved by people already going that way.'}</p></div>
       <div className="b1intents">
-        <Link to="/market" className="b1int blue"><Icon name="bag" /><b>Buy or sell nearby</b><small>Furniture, electronics, bikes and more from people near you.</small><span className="b1go">Browse Market</span></Link>
+        <Link to="/create/journey" className="b1int blue"><Icon name="truck" /><b>Earn on a trip</b><small>Driving somewhere? Name your price, carry things on the way and get paid.</small><span className="b1go">Post a trip</span></Link>
         <Link to="/create/request" className="b1int teal"><Icon name="box" /><b>Get something moved</b><small>Post what you need moved and drivers already going that way will offer.</small><span className="b1go">Send an item</span></Link>
-        <Link to="/create/journey" className="b1int navy"><Icon name="truck" /><b>Earn on a trip</b><small>Driving somewhere? Carry things on the way and get paid.</small><span className="b1go">Post a trip</span></Link>
+        <Link to="/market" className="b1int navy"><Icon name="bag" /><b>Buy or sell nearby</b><small>Furniture, electronics, bikes and more from people near you.</small><span className="b1go">Browse Market</span></Link>
       </div>
       <div className="b1cols">
         <div className="b1main">

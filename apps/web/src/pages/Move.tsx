@@ -13,10 +13,11 @@ import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, RouteAlert } from '../components/tools';
 import { t } from '../i18n';
 import { HowLink } from '../components/movehome';
+import { BrowseRequests } from './Explore';
 import { AdSlot } from '../components/ads';
 import { Avatar, Menu, Modal, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
 
-type Tab = 'journeys' | 'requests' | 'services';
+type Tab = 'journeys' | 'requests' | 'services' | 'matches';
 
 export function Move() {
   const [sp, setSp] = useSearchParams(); const { me } = useAuth();
@@ -27,7 +28,7 @@ export function Move() {
   const q = useInfiniteQuery({
     queryKey: ['move', tab, params], initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => api(`/transport/${tab}`, { query: { ...(tab === 'services' ? { city: params.city } : { from: params.from, to: params.to, date_from: params.date_from, radius_km: params.radius_km, ...(tab === 'journeys' ? { vehicle: params.vehicle, max_price_cents: params.max_price_cents, min_capacity_kg: params.min_capacity_kg, verified: params.verified, insured: params.insured } : {}) }), cursor: pageParam, limit: 20 } }),
-    getNextPageParam: (l: any) => l.next_cursor ?? undefined,
+    getNextPageParam: (l: any) => l.next_cursor ?? undefined, enabled: tab !== 'matches',
   });
   const items = q.data?.pages.flatMap((p: any) => p.items) ?? [];
   const desk = useMedia('(min-width:900px)');
@@ -50,9 +51,9 @@ export function Move() {
     <main className="main mv2">
       <div className="mv2h"><h1>Move</h1><HowLink />{me && <><Link className="mv2chip" to="/bookings">My moves</Link><Link className="mv2chip" to="/offers">Offers</Link></>}{desk && <button className="mv2post" onClick={() => setPostOpen(true)}>＋ Post</button>}</div>
       <div className="mv2tabs" role="tablist" aria-label="Move">
-        {(['journeys', 'requests', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{t(`move.tab.${k}`)}</button>)}
+        {(['journeys', 'requests', 'matches', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{k === 'matches' ? 'For my trips' : t(`move.tab.${k}`)}</button>)}
       </div>
-      <div className="mv2grid">
+      {tab === 'matches' ? <BrowseRequests embedded /> : <div className="mv2grid">
         <aside className="mv2side">
           <form className="mv2form" onSubmit={search}>
             <div className="mv2ft"><CityInput id="mf" label={tab === 'services' ? 'Your city' : 'From'} value={from} onChange={setFrom} />
@@ -75,7 +76,7 @@ export function Move() {
               {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
         </section>
         {desk && tiles && tab !== 'services' && cityCounts.length > 0 && <aside className="mv2map" aria-label="Map of results"><HomeMap height={460} cities={cityCounts} onPick={(c) => { const n = new URLSearchParams(sp); n.set('from', c.city); setFrom(c.city); setSp(n, { replace: true }); }} /></aside>}
-      </div>
+      </div>}
       {!desk && <button className="mv2fab" onClick={() => setPostOpen(true)}>＋ Post</button>}
       {postOpen && <Modal onClose={() => setPostOpen(false)} title="What do you want to do?"><div className="col" style={{ gap: 10 }}>
         {([['/create/request', 'box', 'Send something', 'Post a request. Drivers on your route offer to carry it.'], ['/create/journey', 'route', 'Offer a trip', "Earn on a trip you're already making."], ['/create/service', 'truck', 'Offer a delivery service', 'Local moves and deliveries, any day.']] as const).map(([to, ic, h, sub]) =>

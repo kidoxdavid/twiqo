@@ -9,7 +9,8 @@ import { Avatar, DriverBadge, KeepsPosted, State, Verified, money } from '../com
 import { CATEGORIES } from '../components/transport';
 
 /** Open requests for drivers: what people need moved, how many offers it already has, and how soon. */
-export function BrowseRequests() {
+const Wrap = ({ embedded, children }: { embedded?: boolean; children: React.ReactNode }) => (embedded ? <div className="mv2matches">{children}</div> : <main className="main">{children}</main>);
+export function BrowseRequests({ embedded }: { embedded?: boolean } = {}) {
   const { me } = useAuth();
   const [tab, setTab] = useState<'for_you' | 'near' | 'all' | 'intercity'>(me ? 'for_you' : 'all'); const [sort, setSort] = useState('soonest');
   const q = useInfiniteQuery({
@@ -18,8 +19,8 @@ export function BrowseRequests() {
   });
   const items: any[] = q.data?.pages.flatMap((p) => p.items) ?? []; const showing = q.data?.pages[0]?.showing;
   return (
-    <main className="main">
-      <div style={{ padding: '4px 16px 0' }}><div className="ey">For drivers</div><h1 className="hq">Open requests<i>.</i></h1></div>
+    <Wrap embedded={embedded}>
+      {!embedded && <div style={{ padding: '4px 16px 0' }}><div className="ey">For drivers</div><h1 className="hq">Open requests<i>.</i></h1></div>}
       <div className="tabs" role="tablist" aria-label="Request filters" style={{ marginTop: 10 }}>
         {([['for_you', 'For you'], ['near', 'Near me'], ['all', 'All'], ['intercity', 'Intercity']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}
       </div>
@@ -45,7 +46,7 @@ export function BrowseRequests() {
             </Link>))}
         {q.hasNextPage && <button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>{q.isFetchingNextPage ? 'Loading…' : 'Load more'}</button>}
       </div>
-    </main>
+    </Wrap>
   );
 }
 
@@ -133,7 +134,7 @@ export function GoLive() {
                 {(s.state === 'todo' || s.state === 'needs_attention') && <Link className="btn sm mv-ghost" to={to(s.key)}>{s.key === 'trip' ? 'Post a trip' : s.key === 'payout_account' ? 'Set up' : 'Upload'}</Link>}</li>))}</ol>
           </div>
           <p className="sm muted">{d.enforced ? (d.ready ? 'You are a verified driver. Your trips go live as soon as you post them.' : 'You can post a trip now. It is saved and goes live automatically when the steps above are done. You will get a notification.') : 'These steps build trust with senders. Drivers with checked ID and documents are chosen more often.'}</p>
-          <Link className="btn block" to="/browse">Browse open requests</Link>
+          <Link className="btn block" to="/move?tab=matches">Browse open requests</Link>
         </div>)}
     </main>
   );

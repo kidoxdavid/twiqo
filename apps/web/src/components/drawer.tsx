@@ -31,7 +31,7 @@ export function Drawer({ onClose }: { onClose: () => void }) {
         <L to="/saved" icon="save" label="Saved" />
         <L to="/offers" icon="list" label="Offers" />
         <div className="ey mut dgl">Driving</div>
-        <L to="/browse" icon="compass" label="Requests for my trips" />
+        <L to="/move?tab=matches" icon="compass" label="Requests for my trips" />
         <L to="/create/journey" icon="route" label="Post a trip" />
         <L to="/driver/go-live" icon="shield" label="Driver verification" />
         <div className="ey mut dgl">Community</div>

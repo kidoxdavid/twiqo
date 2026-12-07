@@ -1085,3 +1085,5 @@ small{font-size:12px}
 .b1msearch{display:flex}.b1msearch .searchbox{order:0;flex:1 1 auto;max-width:none!important;width:auto}.b1msearch .btn{order:1;flex:none}
 @media(min-width:900px){.b1msearch .searchbox{display:flex!important}}
 .b1sbox input{min-height:44px}
+
+.mv2matches{max-width:900px;margin:0 auto;padding-top:8px}

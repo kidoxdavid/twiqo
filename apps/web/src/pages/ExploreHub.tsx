@@ -41,7 +41,7 @@ export function ExploreHub() {
               {me ? (joined[b.id] ? <span className="btn sm ghost" aria-disabled>Following ✓</span> : <button className="btn sm ghost" onClick={() => follow(b.id)}>Follow</button>) : <Link className="btn sm ghost" to="/login">Follow</Link>}</div>)}</div>}
         </section>
       </div>
-      <section className="card pad b1more"><b>Looking for something that needs moving?</b><span className="muted sm">Drivers' open requests now live under Move.</span><Link to="/browse" className="btn sm soft">Requests for my trips</Link></section>
+      <section className="card pad b1more"><b>Looking for something that needs moving?</b><span className="muted sm">Drivers' open requests now live under Move.</span><Link to="/move?tab=matches" className="btn sm soft">Requests for my trips</Link></section>
     </main>
   );
 }

@@ -44,7 +44,7 @@ const VerificationPage = lazy(() => import('./pages/Settings').then((m) => ({ de
 const SafetySettings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SafetySettings })));
 const TripPage = lazy(() => import('./pages/Trip').then((m) => ({ default: m.TripPage })));
 import { NewRequest } from './pages/NewRequest';
-import { BrowseRequests, DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
+import { DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
 const AdsManager = lazy(() => import('./pages/Ads').then((m) => ({ default: m.AdsManager })));
 const NewAd = lazy(() => import('./pages/Ads').then((m) => ({ default: m.NewAd })));
 const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
@@ -62,8 +62,8 @@ function CreateSheet({ onClose }: { onClose: () => void }) {
     <Modal onClose={onClose} title={t('create.title')}>
       <div className="cs">
         <h3 className="gl">{t('create.group.move')}</h3>
-        <Link to="/create/request" onClick={onClose} className="big mvbg"><span className="ic"><Icon name="box" /></span><span className="tx"><b>{t('create.send')}</b><small>{t('create.send.d')}</small></span><Icon name="chev" /></Link>
-        <div className="two"><Link to="/create/journey" onClick={onClose} className="big navybg"><span className="ic"><Icon name="route" /></span><b>{t('create.journey')}</b></Link><Link to="/create/service" onClick={onClose} className="big navybg"><span className="ic"><Icon name="truck" /></span><b>{t('create.service')}</b></Link></div>
+        <Link to="/create/journey" onClick={onClose} className="big mvbg"><span className="ic"><Icon name="route" /></span><span className="tx"><b>{t('create.journey')}</b><small>Going somewhere? Carry things on the way and set your price.</small></span><Icon name="chev" /></Link>
+        <div className="two"><Link to="/create/request" onClick={onClose} className="big navybg"><span className="ic"><Icon name="box" /></span><b>{t('create.send')}</b></Link><Link to="/create/service" onClick={onClose} className="big navybg"><span className="ic"><Icon name="truck" /></span><b>{t('create.service')}</b></Link></div>
         <h3 className="gl">{t('create.group.sell')}</h3>
         <Link to="/create/listing" onClick={onClose} className="sellrow"><span className="ic" style={{ background: 'var(--amber)' }}><Icon name="bag" /></span><span className="tx"><b>{t('create.sell')}</b><small>{t('create.sell.d')}</small></span><Icon name="chev" /></Link>
         <h3 className="gl">{t('create.group.share')}</h3>
@@ -97,8 +97,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Link to="/" className="brand" aria-label="twiqo home"><Ticks /><span className="wm">twiqo</span>{me && mode === 'driving' && <span className="drvchip">DRIVER</span>}</Link>
         <nav className="dnav2 dskonly" aria-label="Main">
           <NavLink to="/" end><Icon name="home" />{t('nav.home')}</NavLink>
-          <NavLink to="/market"><Icon name="bag" />{t('nav.market')}</NavLink>
           <NavLink to="/move"><Icon name="truck" />{t('nav.move')}</NavLink>
+          <NavLink to="/market"><Icon name="bag" />{t('nav.market')}</NavLink>
           <NavLink to="/explore"><Icon name="compass" />Explore</NavLink>
         </nav>
         <GlobalSearch />
@@ -114,9 +114,9 @@ function Shell({ children }: { children: React.ReactNode }) {
       <nav className="navwrap" aria-label="Main">
         <div className="nav">
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="home" />{t('nav.home')}</NavLink>
-          <NavLink to="/market" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="bag" />{t('nav.market')}</NavLink>
-          <a className="plus" href="#create" aria-label={t('nav.create')} onClick={(e) => { e.preventDefault(); me ? setCreate(true) : nav('/login'); }}><span><Icon name="plus" /></span><span className="lbl sr-only">{t('nav.create')}</span></a>
           <NavLink to="/move" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="truck" />{t('nav.move')}</NavLink>
+          <a className="plus" href="#create" aria-label={t('nav.create')} onClick={(e) => { e.preventDefault(); me ? setCreate(true) : nav('/login'); }}><span><Icon name="plus" /></span><span className="lbl sr-only">{t('nav.create')}</span></a>
+          <NavLink to="/market" className={({ isActive }) => (isActive ? 'active' : '')}><Icon name="bag" />{t('nav.market')}</NavLink>
           <NavLink to={me ? '/messages' : '/login'} className={({ isActive }) => `inb ${isActive ? 'active' : ''}`}><Icon name="chat" />Inbox{unread.data?.messages > 0 && <b className="nbadge">{unread.data.messages}</b>}</NavLink>
         </div>
       </nav>
@@ -160,7 +160,7 @@ export function App() {
             <Route path="/create/clip" element={<Private><CreateClip /></Private>} />
             <Route path="/create/story" element={<Private><CreateStory /></Private>} />
             <Route path="/move" element={<Move />} />
-            <Route path="/browse" element={<BrowseRequests />} />
+            <Route path="/browse" element={<Navigate to="/move?tab=matches" replace />} />
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/about" element={<About />} />
             <Route path="/for-business" element={<ForBusiness />} />
