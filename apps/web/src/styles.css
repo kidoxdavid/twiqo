@@ -1203,3 +1203,111 @@ small{font-size:12px}
 @media(min-width:900px){.b7earn{grid-template-columns:repeat(4,1fr)}.b7earn .b7lead{grid-column:auto}}
 .b7authsw{margin-bottom:4px}.b7authside{display:none}
 @media(min-width:900px){.b7auth{display:grid!important;grid-template-columns:1fr 1fr;max-width:none!important;padding:0!important;min-height:calc(100vh - 80px);align-items:stretch}.b7authside{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:60px;background:linear-gradient(135deg,#14213D,#246BFD);color:#fff}.b7authside .logo{font-size:34px;font-weight:800}.b7authside h2{font-size:38px;line-height:1.1}.b7authside ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px;font-size:17px}.b7authmain{display:flex;flex-direction:column;justify-content:center;max-width:440px;width:100%;margin:0 auto;padding:24px}}
+
+/* ===== Compact mobile system (approved): phone only. Visible sizes are small, touch areas stay 44px via ::after ===== */
+@media(max-width:899px){
+  :root{--gut:14px}
+  body{font-size:13px;line-height:1.4}
+  /* header + bottom bar */
+  .top .in{padding:0 var(--gut);min-height:46px;gap:6px;row-gap:4px}
+  .brand{font-size:19px;min-height:44px}.brand svg{width:30px;height:21px}
+  .iconbtn{width:40px;height:40px}.iconbtn svg.i{width:21px;height:21px}
+  .badge{font-size:10px;min-width:16px;height:16px;padding:0 4px;border-width:1.5px}
+  .nav{padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .nav a{font-size:10px;font-weight:700;gap:1px;min-height:44px;width:58px;padding-top:0}
+  .nav a svg.i{width:20px;height:20px}
+  .nav .plus span:first-child{width:42px;height:30px;border-radius:12px}
+  .main{padding:4px 0 76px}
+  /* gutters */
+  .chips,.tabs,.filters,.grid,.detail,.phead,.secrow,.greet,.mvform,.mvactions{padding-left:var(--gut);padding-right:var(--gut)}
+  .mvform,.mvactions{margin-left:0;margin-right:0}
+  .postcard,.mv-hero{margin-left:var(--gut);margin-right:var(--gut)}
+  /* type scale */
+  h1.page,.main h1.page{font-size:20px;letter-spacing:-.015em;padding:2px var(--gut) 8px}
+  h2.sec,.main h2{font-size:16px;margin:4px 0 6px}
+  .main h3{font-size:14px}
+  .sm{font-size:12px}
+  .price{font-size:22px}
+  .pc .p{font-size:15px}.pc .t{font-size:13px}.pc .m{font-size:11px}
+  .mv-hero h1{font-size:21px}.mv-hero p{font-size:13px}
+  .greet b{font-size:19px}.greet small{font-size:12px}
+  /* chips, tabs, pills: small to look at, 44px to touch */
+  .chips,.tabs{gap:6px;padding-top:2px;padding-bottom:8px}
+  body .chip,body .tab,body main .chip,body main .tab{min-height:0;height:28px;padding:0 11px;font-size:12px;font-weight:700;border-width:1px;position:relative}
+  body .chip::after,body .tab::after{content:'';position:absolute;inset:-8px -3px}
+  .pill{font-size:10.5px;padding:2px 8px;border-radius:10px;gap:4px}
+  button.pill,a.pill{min-width:0}
+  .mvpage .seg{margin:0 var(--gut) 8px;padding:3px;border-radius:12px}
+  .mvpage .seg .tab{min-height:34px;height:auto;font-size:12px;border-radius:10px}
+  /* buttons */
+  .btn{padding:0 16px;height:38px;font-size:13px;font-weight:800;border-radius:12px;gap:6px;position:relative}
+  .btn svg.i{width:16px;height:16px}
+  .btn.sm,body main .btn.sm{min-height:0;height:30px;padding:0 11px;font-size:12px;border-radius:10px}
+  .btn.sm::after{content:'';position:absolute;inset:-7px -2px}
+  body main .mvactions .btn{min-height:38px}
+  /* forms */
+  .field{gap:4px}.field label{font-size:12px}
+  .input,select.input,textarea.input{min-height:42px;padding:9px 12px;border-radius:12px;border-width:1px;font-size:16px}
+  textarea.input{min-height:84px}
+  .searchbox,.rs{min-height:40px}
+  .mvform .input,.mvform .mv-btn,.mv-hero .input,.mv-hero .btn{min-height:42px}
+  .mvform{gap:8px}
+  /* cards + lists */
+  .card.pad,.pad{padding:10px 12px}
+  .card{border-radius:14px}
+  .grid{gap:10px 8px}
+  .pc .img{aspect-ratio:4/3;border-radius:12px;margin-bottom:5px}
+  .heart{width:28px;height:28px;top:6px;right:6px}.heart svg{width:15px;height:15px}
+  .tagover{font-size:10px;padding:2px 7px;left:6px;bottom:6px}
+  .hero{aspect-ratio:4/3;border-radius:0}
+  .thumbs img{width:52px;height:52px}
+  .post{padding:10px var(--gut)}.post .who{margin-bottom:6px}.post .body{font-size:13px;margin-bottom:6px}
+  .act{padding:6px 8px}
+  .convs a{padding:9px var(--gut);gap:10px}.convs .last{font-size:12px}
+  .msgs{padding:10px var(--gut)}.msg{font-size:13px;padding:8px 12px}
+  .composer{padding:8px var(--gut)}
+  .cover{height:110px}.phead{margin-top:-36px}
+  .stat b{font-size:16px}.stat{padding:8px 4px}
+  .kpis{gap:8px}.kpi{padding:10px 12px;border-radius:14px}.kpi b{font-size:22px;margin-top:2px}
+  .b7kpis{gap:8px;padding:8px var(--gut)}
+  .state{padding:28px 20px}
+  /* sheets */
+  .sheet{padding:10px var(--gut) 18px;border-radius:18px 18px 0 0}.sheet .grab{margin-bottom:10px}
+  .cg{gap:8px}.cg a,.cg button{padding:10px;border-radius:14px;font-size:13px}.cg .ic{width:34px;height:34px;border-radius:11px}
+  .cs .big{min-height:56px;padding:10px 12px;border-radius:16px}.cs .big .ic{width:38px;height:38px}.cs .big .tx b{font-size:14px}.cs .big small{font-size:12px}
+  .cs .sellrow{min-height:52px;padding:8px 12px;border-radius:14px}.cs .sellrow .ic{width:34px;height:34px}.cs .sellrow small{font-size:12px}
+  .cs .share a{min-height:64px;font-size:12px}
+  .toast{font-size:13px;padding:10px 14px}
+  .table{font-size:12px}
+  .auth{padding:24px var(--gut)}.hero-auth h1{font-size:26px}
+}
+@media(max-width:359px){
+  .brand .wm{display:none}
+  body .chip,body .tab{padding:0 9px}
+  .grid{gap:8px 6px}
+}
+/* compact mobile: page-specific components */
+@media(max-width:899px){
+  .b1mhead{padding-top:2px}.b1mhead .btn{height:34px;padding:0 12px}
+  .b1mhead p{font-size:12px!important}
+  .b1msearch{padding:0 var(--gut) 8px!important;gap:8px}
+  .b1msearch .searchbox{min-height:38px;padding:0 12px;border-radius:12px}.b1msearch .btn{height:38px;min-width:38px;padding:0 10px}
+  .b1sort h2.sec{padding:0 var(--gut)}
+  .mv-banner{margin:0 var(--gut) 8px;padding:8px 12px;gap:10px;border-radius:14px}.mv-banner b{font-size:13px}.mv-banner small{font-size:11px}.mv-banner .trust{width:34px;height:34px}
+  .b1cat{font-size:11px}
+  .b1greet{padding:8px var(--gut) 2px}.b1greet h2{font-size:20px}.b1greet p{font-size:12px;margin-top:2px}
+  .b1intents{padding:8px var(--gut);gap:8px}
+  .b1int{border-radius:16px;padding:12px 14px;min-height:0;gap:3px}.b1int svg{width:20px;height:20px}.b1int b{font-size:15px}.b1int small{font-size:12px}
+  .b1moveint .b1int.teal,.b1moveint .b1int.navy{padding:10px 12px}
+  .mv2h{padding:2px var(--gut)}.mv2h h1{font-size:20px}
+  .mv2chip{min-height:30px;padding:0 11px;font-size:12px;border-radius:15px}
+  .mv2post{min-height:34px;padding:0 14px;font-size:13px}
+  .mv2tabs{margin:2px var(--gut) 8px;padding:3px;border-radius:12px}.mv2tabs button{min-height:34px;font-size:12px;border-radius:9px}
+  .mv2form{margin:0 var(--gut);padding:8px;border-radius:14px}
+  .mv2form .input{min-height:40px;border-radius:12px}.mv2go{min-height:40px;font-size:14px}.mv2swap{width:30px;height:30px}
+  .mv2filters{padding:0 var(--gut) 2px}.mv2filters>*{min-height:30px;font-size:12px;padding:0 11px;border-width:1px}
+  .filters select,.fchip,.fclear{min-height:30px;font-size:12px;padding:0 11px}
+  .mv2count{padding:2px var(--gut) 4px;font-size:13px}
+  .mv2list .card,.mv2list a.card,.mv2list article.card{margin:0 var(--gut) 8px!important}
+  .b1msearch .searchbox input{font-size:16px}
+}
