@@ -946,3 +946,6 @@ small{font-size:12px}
   .dtlmap .rmwrap{height:300px!important}
   .dtlmap svg{height:300px;width:100%}
 }
+@media(min-width:900px){
+  .jcard,.feedcols .jcard{display:block!important}.jcover{display:none!important}
+}
