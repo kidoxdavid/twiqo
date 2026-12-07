@@ -17,6 +17,11 @@ import { BrowseRequests } from './Explore';
 import { AdSlot } from '../components/ads';
 import { Avatar, Menu, Modal, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
 
+const isoDay = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function PlaceLine({ id, dot, value, onChange, placeholder, label }: { id: string; dot: 'a' | 'b'; value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+  const q = useQuery({ queryKey: ['places', value], queryFn: () => api('/places', { query: { q: value } }), enabled: value.trim().length >= 2, staleTime: 300_000 });
+  return <div className="mv2ln"><i className={`mv2dot ${dot}`} /><input id={id} aria-label={label} list={`${id}-dl`} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} autoComplete="off" /><datalist id={`${id}-dl`}>{q.data?.items.map((p: any) => <option key={`${p.city}${p.province}`} value={p.city}>{p.city}, {p.province}</option>)}</datalist></div>;
+}
 type Tab = 'journeys' | 'requests' | 'services' | 'matches';
 
 export function Move() {
@@ -61,11 +66,16 @@ export function Move() {
       {tab === 'matches' ? <BrowseRequests embedded /> : <div className="mv2grid">
         <aside className="mv2side">
           <form className="mv2form" onSubmit={search}>
-            <div className="mv2ft"><CityInput id="mf" label={tab === 'services' ? 'Your city' : 'From'} value={from} onChange={setFrom} />
-              {tab !== 'services' && <button type="button" className="mv2swap" onClick={swap} aria-label="Swap from and to">⇄</button>}
-              {tab !== 'services' && <CityInput id="mt" label="To" value={to} onChange={setTo} />}</div>
-            <div className="mv2fb">{tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><div className="mv2dt"><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />{!date && <span className="mv2ph" aria-hidden="true">Any date</span>}</div></div>}
-              <button className="mv2go">{tab === 'journeys' ? 'Search' : tab === 'requests' ? 'Search' : 'Search'}</button></div>
+            <div className="mv2route">
+              <PlaceLine id="mf" dot="a" value={from} onChange={setFrom} placeholder={tab === 'services' ? 'Your city' : 'From (city)'} label={tab === 'services' ? 'Your city' : 'From'} />
+              {tab !== 'services' && <PlaceLine id="mt" dot="b" value={to} onChange={setTo} placeholder="To where?" label="To" />}
+              {tab !== 'services' && <button type="button" className="mv2swap" onClick={swap} aria-label="Swap from and to">⇅</button>}
+            </div>
+            {tab !== 'services' && <div className="mv2dates" role="group" aria-label={tab === 'journeys' ? 'Leaving after' : 'Pickup after'}>
+              {[['Any date', ''], ['Today', isoDay(0)], ['Tomorrow', isoDay(1)]].map(([l, v]) => <button type="button" key={l} className={date === v ? 'on' : ''} aria-pressed={date === v} onClick={() => setDate(v)}>{l}</button>)}
+              <label className={`mv2pick ${date && ![isoDay(0), isoDay(1)].includes(date) ? 'on' : ''}`}>{date && ![isoDay(0), isoDay(1)].includes(date) ? date : 'Pick date'}<input type="date" aria-label="Pick a date" value={date} min={isoDay(0)} onChange={(e) => setDate(e.target.value)} /></label>
+            </div>}
+            <button className="mv2go">{tab === 'services' ? 'Search services' : tab === 'requests' ? 'Search requests' : 'Search trips'}</button>
             {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="mv2alert"><RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} /></div>}
             {tab === 'journeys' && <div className="mv2hint">We look for drivers who pass through your pickup and drop-off, not only drivers with the exact same start and end.</div>}
           </form>

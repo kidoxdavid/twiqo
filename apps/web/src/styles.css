@@ -1324,3 +1324,15 @@ small{font-size:12px}
   .adtbl td:nth-child(2) div{max-width:none!important}
   .adtbl td:nth-child(2) b{display:block;font-size:14px}
 }
+/* Move search redesign (approved): one From→To block, date quick-chips, full-width Search */
+.mv2route{position:relative;border:1px solid var(--line);border-radius:12px;background:#fff}
+.mv2ln{display:flex;align-items:center;gap:10px;height:44px;padding:0 48px 0 12px}.mv2ln+.mv2ln{border-top:1px solid var(--line)}
+.mv2ln input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;height:100%}
+.mv2dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue);flex:none}.mv2dot.b{background:var(--mv,#087F79);border-color:var(--mv,#087F79)}
+.mv2route .mv2swap{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;margin:0;font-size:15px}
+.mv2dates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.mv2dates::-webkit-scrollbar{display:none}
+.mv2dates button,.mv2pick{flex:none;position:relative;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--line);background:#fff;color:var(--ink2);font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.mv2dates button.on,.mv2pick.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mv2dates button::after,.mv2pick::after{content:'';position:absolute;inset:-7px -2px}
+.mv2pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.mv2form{gap:10px}.mv2go{width:100%;min-height:42px;height:42px;border-radius:12px}
