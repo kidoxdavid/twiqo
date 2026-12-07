@@ -1,0 +1,1 @@
+<div class="bnav"><a><i data-i="home"></i>Home</a><a class="on"><i data-i="market"></i>Market</a><a class="plus"><span class="pl"><i data-i="plus"></i></span></a><a><i data-i="move"></i>Move</a><a><i data-i="inbox"></i>Inbox<span class="dot">3</span></a></div>
