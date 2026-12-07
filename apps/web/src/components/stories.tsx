@@ -24,19 +24,19 @@ export function StoryTray() {
   const items: any[] = q.data?.items ?? []; const mine = items.find((i) => i.is_me);
   return (
     <>
-      <div className="chips" aria-label="Stories" style={{ gap: 14, paddingTop: 4 }}>
+      <div className="chips" aria-label="Stories" style={{ gap: 14, paddingTop: 10, alignItems: "flex-start" }}>
         <div style={{ textAlign: 'center', width: 64, flex: 'none' }}>
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>
             {mine
-              ? <button onClick={() => setOpen(mine.author.username)} aria-label={`View your story, ${mine.count} ${mine.count === 1 ? 'item' : 'items'}`} style={{ display: 'block', margin: '0 auto' }}><StoryFace item={mine} size={60} /></button>
-              : <Link to="/create/story" aria-label="Add to your story" style={{ display: 'block' }}><Avatar user={{ display_name: me.display_name, username: me.username }} size={60} /></Link>}
+              ? <button onClick={() => setOpen(mine.author.username)} aria-label={`View your story, ${mine.count} ${mine.count === 1 ? 'item' : 'items'}`} style={{ display: 'block', margin: '0 auto' }}><StoryFace item={mine} size={50} /></button>
+              : <Link to="/create/story" aria-label="Add to your story" style={{ display: 'block' }}><Avatar user={{ display_name: me.display_name, username: me.username }} size={50} /></Link>}
             <Link to="/create/story" aria-label="Add to your story" style={{ position: 'absolute', right: -4, bottom: -4, width: 28, height: 28, borderRadius: '50%', background: 'var(--blue)', color: '#fff', border: '2px solid var(--cloud)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" className="" /></Link>
           </div>
           <div className="sm" style={{ marginTop: 4, fontWeight: 600 }}>Your story</div>
         </div>
         {items.filter((i) => !i.is_me).map((i) => (
           <button key={i.author.id} onClick={() => setOpen(i.author.username)} style={{ textAlign: 'center', width: 64, flex: 'none' }} aria-label={`${i.author.display_name}'s story${i.all_seen ? '' : ', new'}`}>
-            <span style={{ display: 'block', padding: 3, borderRadius: '50%', background: i.all_seen ? '#D5DCEC' : 'conic-gradient(var(--blue),var(--teal),var(--blue))' }}><span style={{ display: 'block', border: '3px solid var(--cloud)', borderRadius: '50%' }}><StoryFace item={i} size={50} /></span></span>
+            <span className={`stf${i.all_seen ? ' seen' : ''}`} style={{ display: 'flex', justifyContent: 'center' }}><StoryFace item={i} size={50} /></span>
             <div className="sm" style={{ marginTop: 4, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{i.author.display_name.split(' ')[0]}</div>
           </button>))}
       </div>
