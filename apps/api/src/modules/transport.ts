@@ -10,6 +10,7 @@ import { HttpError, badRequest, forbidden, notFound, wrap } from '../lib/errors.
 import { optionalAuth, requireAuth } from '../lib/auth.js';
 import { checkText, setting } from '../lib/policy.js';
 import { requirePlace } from '../lib/geo.js';
+import { ensureRoadRoute } from '../lib/roadroute.js';
 import { hydrateJourneys, hydrateRequests, hydrateServices } from '../lib/hydrate.js';
 import { journeysForRequest, requestsForJourney, servicesForRequest } from '../lib/matching.js';
 import { notify } from '../lib/notify.js';
@@ -131,8 +132,9 @@ async function loadRequest(id: string, viewer: string | null) {
 }
 
 transport.get('/transport/requests/:id', optionalAuth, wrap(async (req, res) => {
-  const id = uuid.parse(req.params.id); await loadRequest(id, req.user?.id ?? null);
-  res.json((await hydrateRequests([id], req.user?.id ?? null)).get(id));
+  const id = uuid.parse(req.params.id); const rr = await loadRequest(id, req.user?.id ?? null);
+  if (!rr.road_route) void ensureRoadRoute('transport_requests', id);
+  res.json({ ...(await hydrateRequests([id], req.user?.id ?? null)).get(id), road_route: rr.road_route ?? null });
 }));
 
 const browseBase = z.object({
@@ -244,7 +246,7 @@ transport.post('/transport/journeys', requireAuth, wrap(async (req, res) => {
     await syncFeed(c, 'journey', r.rows[0].id, uid, b.business_id ?? null, 'public', true, `(SELECT origin FROM journeys WHERE id='${r.rows[0].id}')`);
     return r.rows[0].id as string;
   });
-  void notifyMatchesForJourney(id);
+  void notifyMatchesForJourney(id); void ensureRoadRoute('journeys', id);
   res.status(201).json((await hydrateJourneys([id], uid)).get(id));
 }));
 
@@ -256,8 +258,9 @@ async function loadJourney(id: string, viewer: string | null) {
   return j;
 }
 transport.get('/transport/journeys/:id', optionalAuth, wrap(async (req, res) => {
-  const id = uuid.parse(req.params.id); await loadJourney(id, req.user?.id ?? null);
-  res.json((await hydrateJourneys([id], req.user?.id ?? null)).get(id));
+  const id = uuid.parse(req.params.id); const jr = await loadJourney(id, req.user?.id ?? null);
+  if (!jr.road_route) void ensureRoadRoute('journeys', id);
+  res.json({ ...(await hydrateJourneys([id], req.user?.id ?? null)).get(id), road_route: jr.road_route ?? null });
 }));
 
 transport.get('/transport/journeys', optionalAuth, wrap(async (req, res) => {

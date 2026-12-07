@@ -22,6 +22,8 @@ const schema = z.object({
   BUNNY_WEBHOOK_SECRET: z.string().optional(),    // random string you append to the webhook URL as ?secret=
   // Payments: 'fake' = in-memory test provider (development only), 'stripe' = Stripe Connect
   PAYMENT_PROVIDER: z.enum(['fake', 'stripe']).default('fake'),
+  // Optional: OpenRouteService key (free). When set, the road line for a trip is fetched once between its city points and saved. Without it the map shows a straight line.
+  ORS_API_KEY: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_PUBLISHABLE_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),            // endpoint for account events (payments, refunds)

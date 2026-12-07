@@ -30,11 +30,11 @@ export function roadKm(points: MapPoint[]) {
 }
 
 /** Real street map from our own tile file (no outside map company). City-level pins only; exact addresses are never plotted. */
-export function RealMap({ points, height = 200, circle = false, showKm = true, km: kmIn }: { points: MapPoint[]; height?: number; circle?: boolean; showKm?: boolean; km?: number }) {
+export function RealMap({ points, height = 200, circle = false, showKm = true, km: kmIn, road }: { points: MapPoint[]; height?: number; circle?: boolean; showKm?: boolean; km?: number; road?: [number, number][] | null }) {
   const el = useRef<HTMLDivElement>(null);
   const [ok, setOk] = useState<boolean | null>(null);
   useEffect(() => { let on = true; haveTiles().then((v) => on && setOk(v)); return () => { on = false; }; }, []);
-  const key = points.map((p) => `${p.lat},${p.lng}`).join('|');
+  const key = points.map((p) => `${p.lat},${p.lng}`).join('|') + (road?.length ? `|road${road.length}` : '');
   useEffect(() => {
     if (!ok || !el.current) return;
     let map: import('maplibre-gl').Map | undefined, dead = false;
@@ -50,6 +50,7 @@ export function RealMap({ points, height = 200, circle = false, showKm = true, k
       } as any);
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       const bounds = new maplibregl.LngLatBounds();
+      road?.forEach(([x, y]) => bounds.extend([x, y]));
       points.forEach((p, i) => {
         bounds.extend([p.lng, p.lat]);
         const n = document.createElement('div');
@@ -59,8 +60,9 @@ export function RealMap({ points, height = 200, circle = false, showKm = true, k
       });
       m.on('load', () => {
         if (points.length > 1) {
-          m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } } });
-          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#0F766E', 'line-width': 4, 'line-dasharray': [1, 1.6] }, layout: { 'line-cap': 'round' } });
+          m.addSource('route', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: road?.length ? road : points.map((p) => [p.lng, p.lat]) } } });
+          m.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#fff', 'line-width': road?.length ? 8 : 0 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+          m.addLayer({ id: 'route', type: 'line', source: 'route', paint: road?.length ? { 'line-color': '#0F766E', 'line-width': 4.5 } : { 'line-color': '#0F766E', 'line-width': 4, 'line-dasharray': [1, 1.6] }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
         }
         if (circle) { // approximate area, not a point
           m.addSource('area', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [points[0].lng, points[0].lat] } } });
