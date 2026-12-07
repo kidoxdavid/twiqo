@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;padding:24px;background:#DDE4F2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14213D;display:flex;gap:28px;align-items:flex-start}
+.col h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5B6784}
+.ph{width:390px;background:#F5F8FF;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px #14213d33;padding:12px 0 14px}
+.seg{display:flex;margin:0 14px 10px;background:#E6ECF8;border-radius:12px;padding:3px}.seg b{flex:1;text-align:center;font-size:12px;padding:8px 0;border-radius:9px;color:#5B6784}.seg b.on{background:#fff;color:#14213D;box-shadow:0 2px 6px #14213d1a}
+.card{margin:0 14px;background:#fff;border-radius:16px;box-shadow:0 8px 24px #14213d14;padding:10px 12px}
+/* before */
+.lab{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#5B6784;margin-bottom:2px}
+.in{height:40px;border:1px solid #E4EAF6;border-radius:12px;padding:0 12px;display:flex;align-items:center;color:#8A94AE;font-size:15px}
+.r{display:grid;grid-template-columns:1fr 30px 1fr;gap:6px;align-items:end}.sw{width:30px;height:30px;border-radius:50%;background:#EEF2FA;display:grid;place-items:center;margin-bottom:5px}
+.r2{display:grid;grid-template-columns:1fr 112px;gap:8px;align-items:end;margin-top:8px}.go{height:42px;border-radius:21px;background:#087F79;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+/* after */
+.route{position:relative;border:1px solid #E4EAF6;border-radius:12px}
+.route .ln{display:flex;align-items:center;gap:10px;height:42px;padding:0 44px 0 12px;font-size:14px;color:#8A94AE}.route .ln+.ln{border-top:1px solid #E4EAF6}
+.route .dot{width:9px;height:9px;border-radius:50%;border:2px solid #246BFD;flex:none}.route .dot.b{background:#087F79;border-color:#087F79}
+.route .ln b{color:#14213D;font-weight:600}
+.route .swp{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:#EEF2FA;display:grid;place-items:center;font-size:14px}
+.dates{display:flex;gap:6px;margin:10px 0}.dates span{height:28px;padding:0 11px;border-radius:14px;border:1px solid #E4EAF6;font-size:12px;font-weight:700;display:flex;align-items:center;color:#5B6784;background:#fff}.dates span.on{background:#14213D;color:#fff;border-color:#14213D}
+.go2{height:42px;border-radius:12px;background:#087F79;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.fl{display:flex;gap:6px;padding:10px 14px 0}.fl span{height:28px;padding:0 11px;border-radius:14px;border:1px solid #E4EAF6;font-size:12px;font-weight:700;display:flex;align-items:center;background:#fff;white-space:nowrap}
+ul{font-size:13px;line-height:1.5;width:300px;margin:14px 0 0;padding-left:18px}
+</style>
+<div class=col><h4>Before (what you saw)</h4><div class=ph><div class=seg><b class=on>Trips</b><b>Things to move</b><b>For my trips</b></div>
+<div class=card><div class=r><div><div class=lab>From</div><div class=in>City</div></div><div class=sw>⇄</div><div><div class=lab>To</div><div class=in>City</div></div></div>
+<div class=r2><div><div class=lab>Leaving after</div><div class=in></div></div><div class=go>Search</div></div></div>
+<div class=fl><span>Vehicle ⌄</span><span>Price ⌄</span><span>Space left ⌄</span></div></div>
+<ul><li>Date box looks empty</li><li>Two rows of fields, 150px tall</li><li>Search button doesn't line up</li></ul></div>
+<div class=col><h4>After (proposed)</h4><div class=ph><div class=seg><b class=on>Trips</b><b>Things to move</b><b>For my trips</b></div>
+<div class=card><div class=route><div class=ln><i class=dot></i>From <b>Calgary</b></div><div class=ln><i class="dot b"></i>To where?</div><div class=swp>⇅</div></div>
+<div class=dates><span class=on>Any date</span><span>Today</span><span>Tomorrow</span><span>Pick date</span></div>
+<div class=go2>Search trips</div></div>
+<div class=fl><span>Vehicle ⌄</span><span>Price ⌄</span><span>Space left ⌄</span></div></div>
+<ul><li>One "From → To" block, like a ride app; swap button on the right</li><li>Date is quick chips (Any / Today / Tomorrow / Pick) — nothing looks empty</li><li>Full-width Search button, ~20px shorter overall</li><li>Same on "Things to move" (Pickup after) and "Delivery services" (city only)</li></ul></div>
