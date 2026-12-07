@@ -13,7 +13,7 @@ export interface MapPoint { lat: number; lng: number; label?: string }
 const TILES = '/maps/canada.pmtiles';
 let tilesOk: Promise<boolean> | null = null;
 /** True when the self-hosted map file exists on the server (checked once). Otherwise we show the simple schematic map. */
-function haveTiles() {
+export function haveTiles() {
   tilesOk ??= fetch(TILES, { headers: { Range: 'bytes=0-1' } }).then((r) => (r.status === 206 || r.status === 200) && !(r.headers.get('content-type') ?? '').includes('html')).catch(() => false);
   return tilesOk;
 }

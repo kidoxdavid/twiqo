@@ -7,14 +7,14 @@ import { Comments, shareLink, useRequireAuth, useToggle } from '../components/ca
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { CATEGORIES, CityInput, JourneyCard, MatchCard, OfferCard, OfferDialog, RequestCard, RouteMap, ServiceCard, Stars, VEHICLES, fmtDate, fmtDateTime, windowText, type Match } from '../components/transport';
-import { HomeMap, RealMap, useMedia, type CityCount } from '../components/realmap';
+import { HomeMap, RealMap, haveTiles, useMedia, type CityCount } from '../components/realmap';
 import { BoostButton } from '../components/payments';
 import { BookBundleDialog } from '../components/bundles';
 import { ReturnSuggestions, RouteAlert } from '../components/tools';
 import { t } from '../i18n';
 import { HowLink } from '../components/movehome';
 import { AdSlot } from '../components/ads';
-import { Avatar, Menu, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
+import { Avatar, Menu, Modal, ReportDialog, State, Verified, errMsg, money } from '../components/ui';
 
 type Tab = 'journeys' | 'requests' | 'services';
 
@@ -33,39 +33,53 @@ export function Move() {
   const desk = useMedia('(min-width:900px)');
   const cityCounts = (() => { const by = new Map<string, CityCount>(); for (const x of items) { const o = x.origin; if (!o?.city) continue; const c = by.get(o.city) ?? { city: o.city, lat: o.lat, lng: o.lng, drivers: 0, requests: 0 }; c[tab === 'requests' ? 'requests' : 'drivers']++; by.set(o.city, c); } return [...by.values()].slice(0, 12); })();
   const search = (e: React.FormEvent) => { e.preventDefault(); const n = new URLSearchParams(sp); for (const [k, v] of [['from', from], ['to', to], ['date', date]]) v ? n.set(k, v) : n.delete(k); setSp(n, { replace: true }); };
+  const [postOpen, setPostOpen] = useState(false); const [tiles, setTiles] = useState(false);
+  useEffect(() => { let on = true; haveTiles().then((v) => on && setTiles(v)); return () => { on = false; }; }, []);
+  const swap = () => { setFrom(to); setTo(from); };
+  const FILTER_KEYS = ['vehicle', 'maxp', 'kg', 'id', 'ins'];
+  const noun = tab === 'journeys' ? 'driver' : tab === 'requests' ? 'request' : 'service';
+  const filters = tab === 'journeys' && <div className="mv2filters" role="group" aria-label="Filter drivers">
+    <select aria-label="Vehicle" className={sp.get('vehicle') ? 'on' : ''} value={sp.get('vehicle') ?? ''} onChange={(e) => set('vehicle', e.target.value)}><option value="">Vehicle</option>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+    <select aria-label="Highest price" className={sp.get('maxp') ? 'on' : ''} value={sp.get('maxp') ?? ''} onChange={(e) => set('maxp', e.target.value)}><option value="">Price</option>{[50, 100, 200, 500].map((n) => <option key={n} value={n}>Up to ${n}</option>)}</select>
+    <select aria-label="Space left" className={sp.get('kg') ? 'on' : ''} value={sp.get('kg') ?? ''} onChange={(e) => set('kg', e.target.value)}><option value="">Space left</option>{[50, 100, 250, 500].map((n) => <option key={n} value={n}>{n}+ kg free</option>)}</select>
+    <button type="button" className={`fchip ${sp.get('id') ? 'on' : ''}`} aria-pressed={!!sp.get('id')} onClick={() => set('id', sp.get('id') ? '' : '1')}>✓ Verified</button>
+    <button type="button" className={`fchip ${sp.get('ins') ? 'on' : ''}`} aria-pressed={!!sp.get('ins')} onClick={() => set('ins', sp.get('ins') ? '' : '1')}>Insured</button>
+    {FILTER_KEYS.some((k) => sp.get(k)) && <button type="button" className="fclear" onClick={() => { const n = new URLSearchParams(sp); FILTER_KEYS.forEach((k) => n.delete(k)); setSp(n, { replace: true }); }}>Clear</button>}
+  </div>;
   return (
-    <main className="main mvpage"><div className="mvcols"><div className="mvl">
-      <div className="row" style={{ padding: '0 16px' }}><h1 className="page" style={{ padding: '6px 0 4px', flex: 1 }}>Move</h1>{me && <><Link className="btn sm soft" to="/bookings">My moves</Link><Link className="btn sm soft" to="/offers">Offers</Link></>}</div>
-      <p className="muted" style={{ padding: '0 16px 8px', fontSize: 13 }}>{t('move.sub')}</p>
-      <div style={{ padding: '0 16px 10px' }}><HowLink /></div>
-      <div className="seg" role="tablist" aria-label="Move">
-        {(['journeys', 'requests', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{t(`move.tab.${k}`)}</button>)}
+    <main className="main mv2">
+      <div className="mv2h"><h1>Move</h1><HowLink />{me && <><Link className="mv2chip" to="/bookings">My moves</Link><Link className="mv2chip" to="/offers">Offers</Link></>}{desk && <button className="mv2post" onClick={() => setPostOpen(true)}>＋ Post</button>}</div>
+      <div className="mv2tabs" role="tablist" aria-label="Move">
+        {(['journeys', 'requests', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{t(`move.tab.${k}`)}</button>)}
       </div>
-      <form className="card pad col mvform" onSubmit={search}>
-        <CityInput id="mf" label={tab === 'services' ? 'Your city' : 'From'} value={from} onChange={setFrom} />
-        {tab !== 'services' && <CityInput id="mt" label="To" value={to} onChange={setTo} />}
-        {tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>}
-        <button className="btn mv-btn">{t(`move.search.${tab}`)}</button>
-        {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="row"><RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} /></div>}
-        {tab === 'journeys' && <div className="muted sm">We look for drivers who pass through your pickup and drop-off, not only drivers with the exact same start and end.</div>}
-      </form>
-      <div className="mvactions">
-        <Link className="btn mv-ghost" to="/create/request"><Icon name="box" />{t('move.post_request')}</Link><Link className="btn mv-ghost" to="/create/journey"><Icon name="route" />{t('move.offer_trip')}</Link><Link className="btn mv-ghost" to="/create/service"><Icon name="truck" />{t('move.offer_service')}</Link>
+      <div className="mv2grid">
+        <aside className="mv2side">
+          <form className="mv2form" onSubmit={search}>
+            <div className="mv2ft"><CityInput id="mf" label={tab === 'services' ? 'Your city' : 'From'} value={from} onChange={setFrom} />
+              {tab !== 'services' && <button type="button" className="mv2swap" onClick={swap} aria-label="Swap from and to">⇄</button>}
+              {tab !== 'services' && <CityInput id="mt" label="To" value={to} onChange={setTo} />}</div>
+            <div className="mv2fb">{tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>}
+              <button className="mv2go">{tab === 'journeys' ? 'Search' : tab === 'requests' ? 'Search' : 'Search'}</button></div>
+            {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="mv2alert"><RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} /></div>}
+            {tab === 'journeys' && <div className="mv2hint">We look for drivers who pass through your pickup and drop-off, not only drivers with the exact same start and end.</div>}
+          </form>
+          {filters}
+        </aside>
+        <section className="mv2list">
+          {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
+            ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
+            : <>
+              <div className="mv2count"><b>{items.length}{q.hasNextPage ? '+' : ''} {noun}{items.length === 1 && !q.hasNextPage ? '' : 's'} found</b>{tab === 'journeys' && items.some((x: any) => x.driver?.keeps_posted) && <span>Keeps-you-posted drivers first</span>}</div>
+              {tab === 'journeys' && <AdSlot slot="move" city={params.from} />}
+              {items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
+              {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
+        </section>
+        {desk && tiles && tab !== 'services' && cityCounts.length > 0 && <aside className="mv2map" aria-label="Map of results"><HomeMap height={460} cities={cityCounts} onPick={(c) => { const n = new URLSearchParams(sp); n.set('from', c.city); setFrom(c.city); setSp(n, { replace: true }); }} /></aside>}
       </div>
-      </div><div className="mvbody"><div className="mvr">
-      {tab === 'journeys' && <div className="filters" role="group" aria-label="Filter drivers">
-        <select aria-label="Vehicle" className={sp.get('vehicle') ? 'on' : ''} value={sp.get('vehicle') ?? ''} onChange={(e) => set('vehicle', e.target.value)}><option value="">Vehicle</option>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <select aria-label="Highest price" className={sp.get('maxp') ? 'on' : ''} value={sp.get('maxp') ?? ''} onChange={(e) => set('maxp', e.target.value)}><option value="">Price</option>{[50, 100, 200, 500].map((n) => <option key={n} value={n}>Up to ${n}</option>)}</select>
-        <select aria-label="Space left" className={sp.get('kg') ? 'on' : ''} value={sp.get('kg') ?? ''} onChange={(e) => set('kg', e.target.value)}><option value="">Space left</option>{[50, 100, 250, 500].map((n) => <option key={n} value={n}>{n}+ kg free</option>)}</select>
-        <button type="button" className={`fchip ${sp.get('id') ? 'on' : ''}`} aria-pressed={!!sp.get('id')} onClick={() => set('id', sp.get('id') ? '' : '1')}>ID checked</button>
-        <button type="button" className={`fchip ${sp.get('ins') ? 'on' : ''}`} aria-pressed={!!sp.get('ins')} onClick={() => set('ins', sp.get('ins') ? '' : '1')}>Insured</button>
-        {['vehicle', 'maxp', 'kg', 'id', 'ins'].some((k) => sp.get(k)) && <button type="button" className="fclear" onClick={() => { const n = new URLSearchParams(sp); ['vehicle', 'maxp', 'kg', 'id', 'ins'].forEach((k) => n.delete(k)); setSp(n, { replace: true }); }}>Clear</button>}
-      </div>}
-      {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : items.length === 0
-        ? <State kind="empty" title={tab === 'journeys' ? 'No journeys match' : tab === 'requests' ? 'No requests match' : 'No services here yet'} text="Try a wider search, or post what you need and let drivers come to you." action={<div className="col" style={{ alignItems: 'center', gap: 10 }}>{tab !== 'services' && sp.get('from') && sp.get('to') && <RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} />}<Link className="btn" to={tab === 'journeys' ? '/create/request' : tab === 'requests' ? '/create/journey' : '/create/service'}>{tab === 'journeys' ? 'Post a request' : tab === 'requests' ? 'Post a journey' : 'Offer a service'}</Link></div>} />
-        : <>{tab === 'journeys' && <AdSlot slot="move" city={params.from} />}{tab === 'journeys' && items.some((x: any) => x.driver?.keeps_posted) && <div className="muted sm" style={{ padding: '0 20px 8px' }}>Same price and day? Drivers who keep senders posted are listed first.</div>}{items.map((x: any) => tab === 'journeys' ? <JourneyCard key={x.id} j={x} /> : tab === 'requests' ? <RequestCard key={x.id} r={x} /> : <ServiceCard key={x.id} s={x} />)}
-          {q.hasNextPage && <div style={{ textAlign: 'center', padding: 12 }}><button className="btn ghost" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>Load more</button></div>}</>}
-    </div>{desk && tab !== 'services' && cityCounts.length > 0 && <aside className="mvmap" aria-label="Map of results"><HomeMap height={420} cities={cityCounts} onPick={(c) => { const n = new URLSearchParams(sp); n.set('from', c.city); setFrom(c.city); setSp(n, { replace: true }); }} /></aside>}</div></div>
+      {!desk && <button className="mv2fab" onClick={() => setPostOpen(true)}>＋ Post</button>}
+      {postOpen && <Modal onClose={() => setPostOpen(false)} title="What do you want to do?"><div className="col" style={{ gap: 10 }}>
+        {([['/create/request', 'box', 'Send something', 'Post a request. Drivers on your route offer to carry it.'], ['/create/journey', 'route', 'Offer a trip', "Earn on a trip you're already making."], ['/create/service', 'truck', 'Offer a delivery service', 'Local moves and deliveries, any day.']] as const).map(([to, ic, h, sub]) =>
+          <Link key={to} to={to} className="mv2opt" onClick={() => setPostOpen(false)}><span className="ico"><Icon name={ic} /></span><span><b>{h}</b><small>{sub}</small></span></Link>)}</div></Modal>}
     </main>
   );
 }
