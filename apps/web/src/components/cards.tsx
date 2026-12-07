@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../auth';
@@ -82,6 +82,7 @@ export function ListingMini({ l }: { l: any }) {
 }
 
 export function PostCard({ p, onRemoved }: { p: any; onRemoved?: () => void }) {
+  const inCommunity = useLocation().pathname.startsWith('/c/');
   const { me } = useAuth(); const toast = useToast(); const guard = useRequireAuth(); const nav = useNavigate();
   const like = useToggle('reactions', 'post', p.id, p.viewer.liked, p.counts.likes);
   const save = useToggle('saves', 'post', p.id, p.viewer.saved);
@@ -94,7 +95,7 @@ export function PostCard({ p, onRemoved }: { p: any; onRemoved?: () => void }) {
       <div className="who">
         <Link to={p.business ? `/b/${p.business.slug}` : `/u/${p.author.username}`}><Avatar user={p.author} /></Link>
         <div><b><Link to={p.business ? `/b/${p.business.slug}` : `/u/${p.author.username}`}>{name}</Link> {p.sponsored && <span className="pill" style={{ padding: '2px 8px' }}>Sponsored</span>} {(p.business?.verified || (!p.business && p.author.verification_level === 'identity')) && <Verified />}</b>
-          <div className="muted sm">{ago(p.created_at)}{p.location ? ` · ${p.location.city}, ${p.location.province}` : ''}{p.visibility === 'followers' ? ' · Followers' : p.visibility === 'private' ? ' · Only me' : ''}{p.status === 'pending' ? ' · Under review' : ''}{p.group && <> · in <Link to={`/c/${p.group.slug}`} style={{ color: 'var(--blue)', fontWeight: 700 }}>{p.group.name}</Link></>}</div></div>
+          <div className="muted sm">{ago(p.created_at)}{p.location ? ` · ${p.location.city}, ${p.location.province}` : ''}{p.visibility === 'followers' ? ' · Followers' : p.visibility === 'private' ? ' · Only me' : ''}{p.status === 'pending' ? ' · Under review' : ''}{p.group && !inCommunity && <> · in <Link to={`/c/${p.group.slug}`} style={{ color: 'var(--blue)', fontWeight: 700 }}>{p.group.name}</Link></>}</div></div>
         <span className="sp" />
         <Menu items={[...(mine && p.visibility === 'public' && !p.group ? [{ label: 'Boost this post', onClick: () => setBoost(true) }] : []), ...(mine ? [{ label: 'Delete post', onClick: async () => { if (!confirm('Delete this post?')) return; try { await api(`/posts/${p.id}`, { method: 'DELETE' }); toast('Post deleted'); onRemoved?.(); } catch (e) { toast(errMsg(e), 'err'); } } }] : [{ label: 'Report post', onClick: () => guard(() => setReport(true)) }]),
           ...(!mine ? [{ label: `Go to ${p.author.display_name}`, onClick: () => nav(`/u/${p.author.username}`) }] : [])]} />

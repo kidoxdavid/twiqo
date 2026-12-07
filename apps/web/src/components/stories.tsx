@@ -82,7 +82,7 @@ export function StoryViewer({ username, onClose }: { username: string; onClose: 
         <button aria-label="Previous" onClick={prev} style={{ position: 'absolute', left: 0, top: 90, bottom: 110, width: '32%' }} />
         <button aria-label="Next" onClick={next} style={{ position: 'absolute', right: 0, top: 90, bottom: 110, width: '32%' }} />
         <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '20px 16px 26px', background: 'linear-gradient(transparent,rgba(0,0,0,.6))' }} className="row">
-          {s.link && <button className="btn" style={{ background: '#fff', color: 'var(--navy)' }} onClick={() => { onClose(); nav(s.link.type === 'listing' ? `/l/${s.link.id}` : `/b/${s.link.slug}`); }}><Icon name={s.link.type === 'listing' ? 'bag' : 'users'} />{s.link.type === 'listing' ? `View ${s.link.label}` : `Visit ${s.link.label}`}</button>}
+          {s.link && <button className="btn" style={{ background: '#fff', color: 'var(--navy)' }} onClick={() => { onClose(); nav(s.link.type === 'listing' ? `/l/${s.link.id}` : s.link.type === 'journey' ? `/j/${s.link.id}` : s.link.type === 'transport_request' ? `/r/${s.link.id}` : `/b/${s.link.slug}`); }}><Icon name={s.link.type === 'listing' ? 'bag' : s.link.type === 'journey' || s.link.type === 'transport_request' ? 'truck' : 'users'} />{s.link.type === 'business' ? `Visit ${s.link.label}` : `View ${s.link.label}`}</button>}
           <span className="sp" />
           {mine && <button className="btn sm" style={{ background: 'rgba(255,255,255,.2)' }} onClick={async () => setViewers((await api(`/stories/${s.id}/viewers`)).items)}><Icon name="user" />{s.view_count ?? 0} views</button>}
         </div>

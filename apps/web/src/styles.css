@@ -1139,3 +1139,5 @@ small{font-size:12px}
 .clip-rail{gap:20px!important}
 .clip-rail button{min-width:44px;min-height:44px;justify-content:center}
 .clip-cap b{white-space:normal!important}
+.clip-side{display:none}
+@media(min-width:1000px){.clips-wrap{gap:24px;align-items:stretch}.clip-side{display:flex;flex-direction:column;gap:12px;width:340px;padding:84px 0 24px;z-index:5}}

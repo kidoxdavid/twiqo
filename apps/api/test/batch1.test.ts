@@ -39,3 +39,28 @@ describe('Batch 2: seller trust on the listing page', () => {
     expect(r.body.seller_stats.member_since).toBeTruthy();
   });
 });
+
+describe('Batch 4 leftovers: story links and community activity', () => {
+  it('a story can link to a trip, and shows its label', async () => {
+    const d = await makeUser('stj'); const j = await makeJourney(d, { origin_city: 'Calgary', dest_city: 'Vancouver' });
+    const s = await api().post('/api/stories').set(auth(d)).send({ kind: 'text', text_body: 'Going west', link_type: 'journey', link_id: j.id });
+    expect(s.status).toBe(201);
+    const got = await api().get(`/api/stories/user/${d.username}`).set(auth(d));
+    expect(got.status).toBe(200);
+    expect(JSON.stringify(got.body)).toContain('Calgary → Vancouver');
+  });
+  it('a story cannot link to a trip that does not exist', async () => {
+    const d = await makeUser('stx');
+    const s = await api().post('/api/stories').set(auth(d)).send({ kind: 'text', text_body: 'x', link_type: 'journey', link_id: '00000000-0000-4000-8000-000000000000' });
+    expect(s.status).toBe(400);
+  });
+  it('communities list reports posts this week', async () => {
+    const u = await makeUser('cmw');
+    const c = await api().post('/api/circles').set(auth(u)).send({ name: `Weekly ${Date.now()}`, description: 'x', visibility: 'public', join_policy: 'open', who_can_post: 'members', allow_commerce: true });
+    expect(c.status).toBe(201);
+    await api().post('/api/posts').set(auth(u)).send({ kind: 'text', body: 'hello', group_id: c.body.id });
+    const r = await api().get('/api/circles').query({ q: 'Weekly' });
+    const row = r.body.items.find((x: any) => x.id === c.body.id);
+    expect(row.posts_this_week).toBe(1);
+  });
+});

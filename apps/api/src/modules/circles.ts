@@ -83,7 +83,9 @@ circles.get('/circles', optionalAuth, wrap(async (req, res) => {
   if (q.city) { const pl = await requirePlace(q.city); where.push(`g.location IS NOT NULL AND ST_DWithin(g.location, ST_SetSRID(ST_MakePoint(${add(pl.lng)}::float8,${add(pl.lat)}::float8),4326)::geography, ${add(q.radius_km * 1000)})`); }
   const offset = q.cursor ? Math.max(0, parseInt(Buffer.from(q.cursor, 'base64url').toString(), 10) || 0) : 0;
   const { rows } = await pool.query(`SELECT g.* FROM groups g WHERE ${where.join(' AND ')} ORDER BY g.member_count DESC, g.created_at DESC LIMIT ${q.limit + 1} OFFSET ${offset}`, p);
-  const items = await Promise.all(rows.slice(0, q.limit).map(async (g) => groupView(g, await membership(pool, g.id, viewer))));
+  const page = rows.slice(0, q.limit);
+  const act = new Map((await pool.query(`SELECT group_id, count(*)::int n FROM posts WHERE group_id = ANY($1::uuid[]) AND status='active' AND created_at > now() - interval '7 days' GROUP BY group_id`, [page.map((g) => g.id)])).rows.map((r) => [r.group_id, r.n]));
+  const items = await Promise.all(page.map(async (g) => ({ ...(await groupView(g, await membership(pool, g.id, viewer))), posts_this_week: act.get(g.id) ?? 0 })));
   res.json({ items, next_cursor: rows.length > q.limit ? Buffer.from(String(offset + q.limit)).toString('base64url') : null });
 }));
 

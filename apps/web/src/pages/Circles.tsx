@@ -19,7 +19,7 @@ export function CircleCard({ c }: { c: any }) {
       <div className="pad col" style={{ gap: 6 }}>
         <div className="row"><b style={{ fontSize: 16 }}>{c.name}</b><span className="sp" />{c.viewer?.status === 'active' ? <span className="pill t">Joined</span> : c.viewer?.status === 'pending' ? <span className="pill a">Requested</span> : c.viewer?.status === 'invited' ? <span className="pill b">Invited</span> : null}</div>
         {c.description && <div className="muted sm" style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{c.description}</div>}
-        <div className="row wrap sm"><span className="pill">{c.member_count} member{c.member_count === 1 ? '' : 's'}</span>{c.category && <span className="pill b">{c.category}</span>}{c.location && <span className="pill">{c.location.city}</span>}<span className="pill">{c.visibility === 'private' ? 'Private' : c.join_policy === 'approval' ? 'Approval needed' : 'Open'}</span></div>
+        <div className="row wrap sm"><span className="pill">{c.member_count} member{c.member_count === 1 ? '' : 's'}</span>{c.posts_this_week > 0 && <span className="pill t">{c.posts_this_week} post{c.posts_this_week === 1 ? '' : 's'} this week</span>}{c.category && <span className="pill b">{c.category}</span>}{c.location && <span className="pill">{c.location.city}</span>}<span className="pill">{c.visibility === 'private' ? 'Private' : c.join_policy === 'approval' ? 'Approval needed' : 'Open'}</span></div>
       </div>
     </Link>
   );
@@ -28,6 +28,8 @@ export function CircleCard({ c }: { c: any }) {
 export function Circles() {
   const { me } = useAuth(); const [tab, setTab] = useState<'discover' | 'mine'>(me ? 'mine' : 'discover'); const [q, setQ] = useState(''); const [city, setCity] = useState(''); const [applied, setApplied] = useState({ q: '', city: '' });
   const list = useQuery({ queryKey: ['circles', tab, applied, me?.id], queryFn: () => api('/circles', { query: tab === 'mine' ? { mine: 1 } : { q: applied.q || undefined, city: applied.city || undefined } }) });
+  const [topic, setTopic] = useState('');
+  const topics: string[] = [...new Set<string>((list.data?.items ?? []).map((c: any) => c.category).filter(Boolean))].sort();
   const events = useQuery({ queryKey: ['events-upcoming', applied.city], queryFn: () => api('/events/upcoming', { query: { city: applied.city || undefined } }), enabled: tab === 'discover' });
   return (
     <main className="main"><div className="row" style={{ padding: '0 16px' }}><h1 className="page" style={{ padding: '6px 0 12px', flex: 1 }}>Communities</h1><Link className="btn sm" to="/create/circle"><Icon name="plus" />Start a community</Link></div>
@@ -35,9 +37,10 @@ export function Circles() {
       {tab === 'discover' && <form className="card pad row wrap" style={{ margin: '0 16px 12px', alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); setApplied({ q: q.trim(), city: city.trim() }); }}>
         <div className="field" style={{ flex: 2, minWidth: 160 }}><label htmlFor="cq">Search</label><input id="cq" className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Furniture, cars, small business…" /></div>
         <div style={{ flex: 1, minWidth: 130 }}><CityInput id="cc" label="Near" value={city} onChange={setCity} /></div><button className="btn">Search</button></form>}
+      {topics.length > 1 && <div className="chips b1cchips" role="group" aria-label="Topic">{['', ...topics].map((x) => <button key={x || 'all'} className={`chip ${topic === x ? 'on' : ''}`} aria-pressed={topic === x} onClick={() => setTopic(x)}>{x || 'All'}</button>)}</div>}
       {list.isLoading ? <State kind="loading" /> : list.isError ? <State kind="error" text={(list.error as Error).message} /> : list.data.items.length === 0
         ? <State kind="empty" title={tab === 'mine' ? "You haven't joined any communities" : 'No communities found'} text={tab === 'mine' ? 'Join communities around what you love, or start your own.' : 'Try another search — or start the community people are looking for.'} action={<div className="row" style={{ justifyContent: 'center' }}>{tab === 'mine' && <button className="btn" onClick={() => setTab('discover')}>Discover communities</button>}<Link className="btn ghost" to="/create/circle">Start a community</Link></div>} />
-        : list.data.items.map((c: any) => <CircleCard key={c.id} c={c} />)}
+        : list.data.items.filter((c: any) => !topic || c.category === topic).map((c: any) => <CircleCard key={c.id} c={c} />)}
       {tab === 'discover' && events.data?.items.length > 0 && <><h2 className="sec" style={{ padding: '10px 16px 0' }}>Upcoming events</h2>{events.data.items.map((e: any) => <EventRow key={e.id} e={e} showGroup />)}</>}
     </main>
   );

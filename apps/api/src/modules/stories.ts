@@ -25,15 +25,15 @@ async function storyViews(ids: string[], viewer: string | null) {
   const { rows } = await pool.query(
     `SELECT s.*, u.username, p.display_name, (SELECT storage_key FROM media_assets WHERE id=p.avatar_media_id) AS avatar_key,
             (SELECT storage_key FROM media_assets WHERE id=s.media_id) AS media_key, v.provider, v.provider_video_id, v.duration_s,
-            l.title AS link_title, b.name AS link_biz, b.slug AS link_slug,
+            l.title AS link_title, b.name AS link_biz, b.slug AS link_slug, j.origin_city||' → '||j.dest_city AS link_trip, r.title AS link_req,
             EXISTS (SELECT 1 FROM story_views sv WHERE sv.story_id=s.id AND sv.viewer_id=$2) AS seen
      FROM stories s JOIN users u ON u.id=s.author_id JOIN user_profiles p ON p.user_id=u.id LEFT JOIN videos v ON v.id=s.video_id
-     LEFT JOIN listings l ON s.link_type='listing' AND l.id=s.link_id LEFT JOIN businesses b ON s.link_type='business' AND b.id=s.link_id WHERE s.id = ANY($1::uuid[])`, [ids, viewer]);
+     LEFT JOIN listings l ON s.link_type='listing' AND l.id=s.link_id LEFT JOIN businesses b ON s.link_type='business' AND b.id=s.link_id LEFT JOIN journeys j ON s.link_type='journey' AND j.id=s.link_id LEFT JOIN transport_requests r ON s.link_type='transport_request' AND r.id=s.link_id WHERE s.id = ANY($1::uuid[])`, [ids, viewer]);
   return new Map(rows.map((s) => [s.id, {
     id: s.id, kind: s.kind, text: s.text_body, bg: s.bg, created_at: s.created_at, expires_at: s.expires_at, seen: s.seen,
     image_url: s.media_key ? mediaUrl(s.media_key) : null,
     video: s.video_id ? { urls: videoUrls({ id: s.video_id, provider: s.provider, provider_video_id: s.provider_video_id }), duration_s: s.duration_s === null ? null : Number(s.duration_s) } : null,
-    link: s.link_type === 'listing' ? { type: 'listing', id: s.link_id, label: s.link_title } : s.link_type === 'business' ? { type: 'business', slug: s.link_slug, label: s.link_biz } : null,
+    link: s.link_type === 'listing' ? { type: 'listing', id: s.link_id, label: s.link_title } : s.link_type === 'business' ? { type: 'business', slug: s.link_slug, label: s.link_biz } : s.link_type === 'journey' ? { type: 'journey', id: s.link_id, label: s.link_trip } : s.link_type === 'transport_request' ? { type: 'transport_request', id: s.link_id, label: s.link_req } : null,
     author: { id: s.author_id, username: s.username, display_name: s.display_name, avatar_url: s.avatar_key ? thumbUrl(s.avatar_key) : null },
     view_count: viewer === s.author_id ? s.view_count : undefined,
   }]));
@@ -41,7 +41,7 @@ async function storyViews(ids: string[], viewer: string | null) {
 
 const createSchema = z.object({
   kind: z.enum(['photo', 'video', 'text']), media_id: uuid.optional(), video_id: uuid.optional(), text_body: z.string().trim().max(300).optional(), bg: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
-  link_type: z.enum(['listing', 'business']).optional(), link_id: uuid.optional(), visibility: z.enum(['public', 'followers']).default('public'), business_id: uuid.optional(),
+  link_type: z.enum(['listing', 'business', 'journey', 'transport_request']).optional(), link_id: uuid.optional(), visibility: z.enum(['public', 'followers']).default('public'), business_id: uuid.optional(),
 });
 
 stories.post('/stories', requireAuth, wrap(async (req, res) => {
@@ -57,6 +57,8 @@ stories.post('/stories', requireAuth, wrap(async (req, res) => {
     if (b.media_id) await assertOwnsMedia(c, me, [b.media_id]);
     if (b.video_id) { const v = (await c.query('SELECT status FROM videos WHERE id=$1 AND owner_id=$2', [b.video_id, me])).rows[0]; if (!v || ['failed', 'rejected', 'removed'].includes(v.status)) throw badRequest('That video is not available. Upload it again.'); }
     if (b.link_type === 'listing' && !(await c.query(`SELECT 1 FROM listings WHERE id=$1 AND status='active' AND visibility='public'`, [b.link_id])).rowCount) throw badRequest('That listing is not available');
+    if (b.link_type === 'journey' && !(await c.query(`SELECT 1 FROM journeys WHERE id=$1 AND status IN ('open','full')`, [b.link_id])).rowCount) throw badRequest('That trip is not available');
+    if (b.link_type === 'transport_request' && !(await c.query(`SELECT 1 FROM transport_requests WHERE id=$1 AND status='open' AND visibility='public'`, [b.link_id])).rowCount) throw badRequest('That request is not available');
     if (b.link_type === 'business' && !(await c.query(`SELECT 1 FROM businesses WHERE id=$1 AND status='active'`, [b.link_id])).rowCount) throw badRequest('That business is not available');
     const r = await c.query(`INSERT INTO stories(author_id,business_id,kind,media_id,video_id,text_body,bg,link_type,link_id,visibility,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now() + ($11 || ' hours')::interval) RETURNING id`,
       [me, b.business_id ?? null, b.kind, b.media_id ?? null, b.video_id ?? null, b.text_body ?? null, b.bg ?? '#246BFD', b.link_type ?? null, b.link_id ?? null, b.visibility, String(hours)]);

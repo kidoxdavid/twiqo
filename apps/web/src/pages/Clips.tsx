@@ -92,6 +92,13 @@ export function Clips() {
           : items.length === 0 ? <div className="clip" style={{ color: '#fff' }}><State kind="empty" title="No clips here yet" text="Be the first to share one." action={<Link className="btn" to="/create/clip">Create a clip</Link>} /></div>
           : items.map((p, i) => <div key={p.id} data-i={i} className="clip-slot"><Clip p={p} active={i === active} muted={muted} setMuted={setMuted} /></div>)}
       </div>
+      {items[active] && <aside className="clip-side" aria-label="About this clip">
+        <div className="card pad col" style={{ gap: 8, color: 'var(--navy)' }}>
+          <Link to={`/u/${items[active].author.username}`} className="row" style={{ gap: 10 }}><Avatar user={items[active].author} size={40} /><div className="col"><b>{items[active].business?.name ?? items[active].author.display_name}</b><span className="sm muted">{items[active].view_count} views</span></div></Link>
+          {items[active].body && <div className="sm">{items[active].body}</div>}
+        </div>
+        <div className="card pad col" style={{ color: 'var(--navy)', maxHeight: '55vh', overflow: 'auto' }}><h2 className="sec" style={{ margin: 0 }}>Comments</h2><Comments key={items[active].id} target={{ type: 'post', id: items[active].id }} /></div>
+      </aside>}
     </div>
   );
 }
