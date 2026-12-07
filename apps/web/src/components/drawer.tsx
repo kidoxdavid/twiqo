@@ -19,6 +19,7 @@ export function ModeProvider({ children }: { children: React.ReactNode }) {
 /** The slide-out menu. Sending and Driving only change which links come first; everything stays reachable. */
 export function Drawer({ onClose }: { onClose: () => void }) {
   const { me, logout } = useAuth(); const ref = useRef<HTMLDivElement>(null);
+  const biz = useQuery({ queryKey: ['mybiz'], queryFn: () => api('/me/businesses'), enabled: !!me });
   useEffect(() => { const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); ref.current?.querySelector<HTMLElement>('button,a')?.focus(); return () => window.removeEventListener('keydown', h); }, [onClose]);
   const unread = useQuery({ queryKey: ['unread'], queryFn: () => api('/me/unread'), enabled: !!me, staleTime: 30_000 });
   const L = ({ to, icon, label, badge }: { to: string; icon: string; label: string; badge?: number }) => <Link to={to} onClick={onClose} className="dl"><Icon name={icon} /><span>{label}</span>{!!badge && <b className="dbg">{badge}</b>}</Link>;
@@ -38,8 +39,8 @@ export function Drawer({ onClose }: { onClose: () => void }) {
         <L to="/explore" icon="compass" label="Explore" />
         <L to="/clips" icon="film" label="Clips" />
         <L to="/circles" icon="users" label="Communities" />
-        <L to="/for-business" icon="bag" label="Business tools" />
-        <L to="/ads" icon="bolt" label="Ads" />
+        <L to={biz.data?.items?.[0] ? `/b/${biz.data.items[0].slug}/manage` : '/for-business'} icon="bag" label="Business tools" />
+        <L to="/growth" icon="bolt" label="Growth & ads" />
         <div className="ey mut dgl">Account</div>
         <L to="/messages" icon="chat" label="Messages" badge={unread.data?.messages} />
         <L to="/notifications" icon="bell" label="Notifications" badge={unread.data?.notifications} />

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { pool, tx } from '../db/pool.js';
 import type { PoolClient } from 'pg';
 import { HttpError, badRequest, conflict, forbidden, notFound, wrap } from '../lib/errors.js';
-import { requirePermission, verifyPassword } from '../lib/auth.js';
+import { requireAuth, requirePermission, verifyPassword } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
 
 export const admin = Router();
@@ -292,4 +292,33 @@ admin.post('/admin/appeals/:id/decide', requirePermission('manage.users'), wrap(
     await audit(c, req.user!.id, `appeal.${b.decision}`, 'appeal', id, null, { reason: b.reason }, ip(req));
   });
   res.status(204).end();
+}));
+
+// ---- "Needs attention": one oldest-first queue across everything staff can act on, limited to what the caller may touch ----
+admin.get('/admin/attention', requireAuth, wrap(async (req, res) => {
+  const perms = new Set(req.user!.permissions ?? []); if (!perms.size) throw forbidden(); const has = (p: string) => perms.has(p);
+  const counts: Record<string, number> = {}; const queue: any[] = [];
+  const one = async (sql: string) => (await pool.query(sql)).rows[0].n as number;
+  if (has('moderate.content')) {
+    counts.reports = await one(`SELECT count(*)::int n FROM reports WHERE status='open'`);
+    counts.listings = await one(`SELECT count(*)::int n FROM listings WHERE status='pending_review'`);
+    counts.risk = await one(`SELECT count(*)::int n FROM risk_events WHERE status='open'`);
+    const r = await pool.query(`SELECT r.id, r.target_type, r.target_id, r.reason, r.details, r.created_at FROM reports r WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 8`);
+    for (const x of r.rows) queue.push({ kind: 'report', id: x.id, title: `${x.target_type} reported: ${String(x.reason).replace('_', ' ')}`, detail: x.details, target_type: x.target_type, target_id: x.target_id, created_at: x.created_at });
+    const rk = await pool.query(`SELECT id, entity_type, created_at FROM risk_events WHERE status='open' ORDER BY created_at ASC LIMIT 6`);
+    for (const x of rk.rows) queue.push({ kind: 'risk', id: x.id, title: `Flagged ${x.entity_type} to check`, detail: null, created_at: x.created_at });
+    const l = await pool.query(`SELECT id, title, created_at FROM listings WHERE status='pending_review' ORDER BY created_at ASC LIMIT 8`);
+    for (const x of l.rows) queue.push({ kind: 'listing', id: x.id, title: `Listing to review: ${x.title}`, detail: null, target_type: 'listing', target_id: x.id, created_at: x.created_at });
+  }
+  if (has('review.documents')) {
+    counts.documents = await one(`SELECT count(*)::int n FROM driver_documents WHERE status='pending'`);
+    counts.safety = await one(`SELECT count(*)::int n FROM safety_incidents WHERE status='open'`);
+    const d = await pool.query(`SELECT id, kind, created_at FROM driver_documents WHERE status='pending' ORDER BY created_at ASC LIMIT 6`);
+    for (const x of d.rows) queue.push({ kind: 'document', id: x.id, title: `Driver document: ${String(x.kind).replace('_', ' ')}`, detail: null, created_at: x.created_at });
+    const s = await pool.query(`SELECT id, message, created_at FROM safety_incidents WHERE status='open' ORDER BY created_at ASC LIMIT 6`);
+    for (const x of s.rows) queue.push({ kind: 'safety', id: x.id, title: 'Safety alert', detail: x.message, created_at: x.created_at });
+  }
+  if (has('manage.users')) counts.appeals = await one(`SELECT count(*)::int n FROM appeals WHERE status='open'`);
+  queue.sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at));
+  res.json({ counts, queue: queue.slice(0, 12), total: Object.values(counts).reduce((a, b) => a + b, 0) });
 }));

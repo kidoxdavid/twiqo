@@ -1,6 +1,6 @@
 import { VideoPlayer } from '../components/media';
 import { useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, getAccessToken } from '../api';
 import { useAuth } from '../auth';
@@ -20,11 +20,26 @@ function Reason({ title, cta, onSubmit, onClose, days }: { title: string; cta: s
     <button className="btn" disabled={busy || r.trim().length < 3} onClick={async () => { setBusy(true); await onSubmit(r.trim(), days ? d : undefined); setBusy(false); onClose(); }}>{cta}</button></div></Modal>;
 }
 
+function Attention() {
+  const q = useQuery({ queryKey: ['aattn'], queryFn: () => api('/admin/attention'), refetchInterval: 60_000 }); const act = useAct(); const nav = useNavigate();
+  const [sel, setSel] = useState<{ x: any; action: 'remove' | 'dismiss' } | null>(null);
+  if (q.isLoading) return <State kind="loading" />; if (q.isError) return null;
+  const { queue, total } = q.data;
+  const open = (x: any) => nav(x.kind === 'report' ? '/admin/reports' : x.kind === 'listing' ? '/admin/listings' : x.kind === 'document' ? '/admin/documents' : x.kind === 'risk' ? '/admin/risk' : '/admin/safety');
+  return <section className="b6att card pad col" aria-label="Needs attention"><div className="row"><h2 style={{ flex: 1 }}>Needs attention</h2><span className={`pill ${total ? 'a' : 't'}`}>{total ? `${total} open` : 'All clear'}</span></div>
+    {queue.length === 0 ? <div className="muted">Nothing is waiting. New reports, listings to review, driver documents and safety alerts appear here, oldest first.</div> : queue.map((x: any) => <div key={`${x.kind}${x.id}`} className="b6arow">
+      <div style={{ flex: 1, minWidth: 0 }}><b>{x.title}</b>{x.detail && <div className="muted sm" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.detail}</div>}<div className="muted sm">{ago(x.created_at)}</div></div>
+      <div className="row wrap">{x.kind === 'report' && x.target_type !== 'user' && <button className="btn sm danger" onClick={() => setSel({ x, action: 'remove' })}>Remove</button>}{x.kind === 'report' && <button className="btn sm ghost" onClick={() => setSel({ x, action: 'dismiss' })}>Dismiss</button>}<button className="btn sm soft" onClick={() => open(x)}>{x.kind === 'report' ? 'Open' : 'Review'}</button></div></div>)}
+    {sel && <Reason title={sel.action === 'remove' ? 'Remove content' : 'Dismiss report'} cta="Confirm" onClose={() => setSel(null)} onSubmit={(reason) => act(() => api(`/admin/reports/${sel.x.id}/resolve`, { body: { action: sel.action, reason } }), 'Report resolved', ['aattn', 'areports', 'astats'])} />}
+  </section>;
+}
+
 function Overview() {
   const q = useQuery({ queryKey: ['astats'], queryFn: () => api('/admin/stats') });
+  const { me } = useAuth();
   if (q.isLoading) return <State kind="loading" />; if (q.isError) return <State kind="error" text="You may not have access to analytics." />;
   const s = q.data; const k: [string, number][] = [['Users', s.users], ['New (7d)', s.new_users_7d], ['Active listings', s.active_listings], ['Awaiting review', s.pending_listings], ['Posts (7d)', s.posts_7d], ['Messages (7d)', s.messages_7d], ['Open reports', s.open_reports], ['Restricted users', s.suspended_users]];
-  return <div className="kpis">{k.map(([l, v]) => <div key={l} className="kpi"><span>{l}</span><b>{v.toLocaleString()}</b></div>)}</div>;
+  return <div className="col"><Attention /><div className="kpis b6akpis">{k.map(([l, v]) => <div key={l} className="kpi"><span>{l}</span><b>{v.toLocaleString()}</b></div>)}</div></div>;
 }
 
 function Reports() {
@@ -298,17 +313,28 @@ export function Admin() {
   const { me } = useAuth(); const p = me?.permissions ?? [];
   if (!p.length) return <Navigate to="/" replace />;
   const tabs: [string, string, boolean][] = [['', 'Overview', p.includes('view.analytics')], ['reports', 'Reports', p.includes('moderate.content')], ['listings', 'Listing review', p.includes('moderate.content')], ['users', 'Users', p.includes('manage.users')], ['appeals', 'Appeals', p.includes('manage.users')], ['categories', 'Categories', p.includes('manage.categories')], ['config', 'Config', p.includes('manage.settings')], ['audit', 'Audit log', p.includes('view.audit')], ['payments', 'Payments', p.includes('manage.payments')], ['held', 'Funds held', p.includes('manage.payments')], ['disputes', 'Disputes', p.includes('manage.payments')], ['revenue', 'Revenue', p.includes('manage.payments')], ['boosts', 'Boosts', p.includes('manage.payments')], ['ads', 'Mover ads', p.includes('manage.payments')], ['growth', 'Growth', p.includes('view.growth')], ['health', 'Marketplace health', p.includes('view.growth')], ['risk', 'Risk', p.includes('moderate.content')], ['documents', 'Documents', p.includes('review.documents')], ['safety', 'Safety', p.includes('review.documents')], ['chargebacks', 'Chargebacks', p.includes('manage.payments')], ['tax', 'Tax', p.includes('manage.payments')], ['system', 'System', p.includes('view.analytics')]];
+  const GROUPS: [string, string[]][] = [['Moderation', ['reports', 'listings', 'risk', 'safety', 'documents']], ['Money', ['payments', 'held', 'disputes', 'chargebacks', 'revenue', 'boosts', 'ads', 'tax']], ['People & catalog', ['users', 'appeals', 'categories']], ['System', ['growth', 'health', 'system', 'config', 'audit']]];
+  const byKey = Object.fromEntries(tabs.map((t) => [t[0], t]));
+  const attn = useQuery({ queryKey: ['aattn'], queryFn: () => api('/admin/attention'), refetchInterval: 60_000 });
+  const cnt: Record<string, number> = { reports: attn.data?.counts.reports, listings: attn.data?.counts.listings, risk: attn.data?.counts.risk, safety: attn.data?.counts.safety, documents: attn.data?.counts.documents, appeals: attn.data?.counts.appeals } as any;
+  const [pick, setPick] = useState(false);
   const first = tabs.find((t) => t[2])?.[0] ?? '';
   return (
-    <main className="main wide"><h1 className="page">Admin</h1>
-      <nav className="tabs" aria-label="Admin sections">{tabs.filter((t) => t[2]).map(([to, l]) => <NavLink key={to} end to={`/admin/${to}`} className={({ isActive }) => `tab ${isActive ? 'on' : ''}`}>{l}</NavLink>)}</nav>
-      <div style={{ padding: '0 16px', overflowX: 'auto' }}>
-        <Routes>
+    <main className="main wide b6admin"><h1 className="page">Admin</h1>
+      <div className="b6acols">
+      <nav className={`b6amenu ${pick ? 'open' : ''}`} aria-label="Admin sections">
+        <button className="b6apick btn ghost" aria-expanded={pick} onClick={() => setPick(!pick)}>Sections ▾</button>
+        <div className="b6alist" onClick={() => setPick(false)}>
+          {byKey[''][2] && <NavLink end to="/admin/" className={({ isActive }) => `b6ai ${isActive ? 'on' : ''}`}>Overview{attn.data?.total ? <span className="b6cnt">{attn.data.total}</span> : null}</NavLink>}
+          {GROUPS.map(([g, keys]) => { const vis = keys.filter((k) => byKey[k]?.[2]); return vis.length ? <div key={g}><div className="b6ag">{g}</div>{vis.map((k) => <NavLink key={k} to={`/admin/${k}`} className={({ isActive }) => `b6ai ${isActive ? 'on' : ''}`}>{byKey[k][1]}{cnt[k] ? <span className="b6cnt">{cnt[k]}</span> : null}</NavLink>)}</div> : null; })}
+        </div></nav>
+      <div className="b6abody" style={{ minWidth: 0, overflowX: 'auto' }}>        <Routes>
           <Route index element={first === '' ? <Overview /> : <Navigate to={`/admin/${first}`} replace />} />
           <Route path="reports" element={<Reports />} /><Route path="listings" element={<Listings />} /><Route path="users" element={<Users />} /><Route path="appeals" element={<Appeals />} />
           <Route path="growth" element={<Growth />} /><Route path="health" element={<Health />} /><Route path="risk" element={<Risk />} /><Route path="documents" element={<Documents />} /><Route path="safety" element={<Safety />} /><Route path="chargebacks" element={<Chargebacks />} /><Route path="tax" element={<Tax />} /><Route path="system" element={<System />} /><Route path="payments" element={<Payments />} /><Route path="held" element={<FundsHeld />} /><Route path="disputes" element={<Disputes />} /><Route path="revenue" element={<Revenue />} /><Route path="boosts" element={<Boosts />} /><Route path="ads" element={<AdReview />} />
           <Route path="categories" element={<Categories />} /><Route path="config" element={<Config />} /><Route path="audit" element={<Audit />} />
         </Routes>
+      </div>
       </div>
     </main>
   );

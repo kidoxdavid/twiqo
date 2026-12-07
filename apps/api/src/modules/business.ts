@@ -69,7 +69,12 @@ business.get('/businesses/:slug', optionalAuth, wrap(async (req, res) => {
   const myRole = req.user ? await businessRole(r.id, req.user.id) : null;
   // A delivery promise is only shown when the business really has an active delivery service on twiqo.
   const dl = (await pool.query(`SELECT count(*)::int AS n, max(service_radius_km)::int AS radius, (array_agg(service_city ORDER BY service_radius_km DESC))[1] AS city FROM transport_services WHERE business_id=$1 AND status='active'`, [r.id])).rows[0];
-  res.json({ delivery: dl.n > 0 ? { services: dl.n, city: dl.city, radius_km: dl.radius } : null, id: r.id, name: r.name, slug: r.slug, description: r.description, category: r.category, city: r.city, province: r.province,
+  const st = (await pool.query(
+    `SELECT (SELECT round(avg(rating)::numeric,1)::float FROM reviews WHERE reviewee_id=$2 AND status='active') AS rating,
+            (SELECT count(*)::int FROM reviews WHERE reviewee_id=$2 AND status='active') AS review_count,
+            (SELECT count(*)::int FROM orders o JOIN listings l ON l.id=o.listing_id WHERE l.business_id=$1 AND o.status='completed') AS sales`, [r.id, r.owner_id])).rows[0];
+  const ow = (await pool.query('SELECT username FROM users WHERE id=$1', [r.owner_id])).rows[0];
+  res.json({ owner_id: r.owner_id, owner_username: ow?.username ?? null, stats: { rating: st.rating, review_count: st.review_count, sales: st.sales }, since: r.created_at, delivery: dl.n > 0 ? { services: dl.n, city: dl.city, radius_km: dl.radius } : null, id: r.id, name: r.name, slug: r.slug, description: r.description, category: r.category, city: r.city, province: r.province,
     verification_status: r.verification_status, follower_count: r.follower_count, listing_count: r.listing_count,
     contact_email: r.contact_email, phone: r.phone, service_radius_km: r.service_radius_km,
     logo_url: r.logo_key ? mediaUrl(r.logo_key) : null, cover_url: r.cover_key ? mediaUrl(r.cover_key) : null,
@@ -123,4 +128,39 @@ business.delete('/businesses/:id/members/:username', requireAuth, wrap(async (re
 business.get('/me/businesses', requireAuth, wrap(async (req, res) => {
   const { rows } = await pool.query(`SELECT b.id, b.name, b.slug, m.role FROM business_members m JOIN businesses b ON b.id=m.business_id WHERE m.user_id=$1 AND b.status='active'`, [req.user!.id]);
   res.json({ items: rows });
+}));
+
+// ---- the one-page "hub" a business owner lands on: what needs me, how am I doing, what to do next ----------
+business.get('/businesses/:id/hub', requireAuth, wrap(async (req, res) => {
+  const id = z.string().uuid().parse(req.params.id); const days = z.coerce.number().int().min(7).max(90).default(30).parse(req.query.days ?? 30);
+  if (!(await businessRole(id, req.user!.id))) throw forbidden();
+  const d = String(days);
+  const kpi = (await pool.query(
+    `WITH ls AS (SELECT id FROM listings WHERE business_id=$1)
+     SELECT
+      (SELECT count(*)::int FROM analytics_events a WHERE a.name='view' AND a.target_id IN (SELECT id FROM ls) AND a.created_at > now() - ($2||' days')::interval) AS views,
+      (SELECT count(*)::int FROM analytics_events a WHERE a.name='view' AND a.target_id IN (SELECT id FROM ls) AND a.created_at <= now() - ($2||' days')::interval AND a.created_at > now() - ($2||' days')::interval * 2) AS views_prev,
+      (SELECT count(*)::int FROM offers o WHERE o.listing_id IN (SELECT id FROM ls) AND o.created_at > now() - ($2||' days')::interval) AS offers,
+      (SELECT count(*)::int FROM offers o WHERE o.listing_id IN (SELECT id FROM ls) AND o.created_at <= now() - ($2||' days')::interval AND o.created_at > now() - ($2||' days')::interval * 2) AS offers_prev,
+      (SELECT count(*)::int FROM orders o WHERE o.listing_id IN (SELECT id FROM ls) AND o.status='completed' AND o.completed_at > now() - ($2||' days')::interval) AS sales,
+      (SELECT count(*)::int FROM orders o WHERE o.listing_id IN (SELECT id FROM ls) AND o.status='completed' AND o.completed_at <= now() - ($2||' days')::interval AND o.completed_at > now() - ($2||' days')::interval * 2) AS sales_prev,
+      (SELECT coalesce(sum(total_cents),0)::int FROM orders o WHERE o.listing_id IN (SELECT id FROM ls) AND o.status='completed' AND o.completed_at > now() - ($2||' days')::interval) AS revenue_cents,
+      (SELECT count(*)::int FROM follows f WHERE f.target_type='business' AND f.target_id=$1 AND f.created_at > now() - ($2||' days')::interval) AS new_followers,
+      (SELECT follower_count FROM businesses WHERE id=$1) AS followers`, [id, d])).rows[0];
+  const daily = (await pool.query(
+    `SELECT g::date AS day, coalesce(v.n,0)::int AS views FROM generate_series(current_date - ($2::int - 1), current_date, '1 day') g
+     LEFT JOIN (SELECT created_at::date AS day, count(*) n FROM analytics_events WHERE name='view' AND target_id IN (SELECT id FROM listings WHERE business_id=$1) AND created_at > now() - ($2||' days')::interval GROUP BY 1) v ON v.day=g::date ORDER BY g`, [id, days])).rows;
+  const listings = (await pool.query(
+    `SELECT l.id, l.title, l.status, l.price_cents, l.expires_at,
+       (SELECT count(*)::int FROM analytics_events a WHERE a.name='view' AND a.target_id=l.id AND a.created_at > now() - ($2||' days')::interval) AS views,
+       (SELECT count(*)::int FROM offers o WHERE o.listing_id=l.id AND o.created_at > now() - ($2||' days')::interval) AS offers
+     FROM listings l WHERE l.business_id=$1 AND l.status IN ('active','reserved','pending_review','expired','rejected')
+     ORDER BY (l.status='expired') DESC, l.expires_at ASC LIMIT 50`, [id, d])).rows;
+  const att = (await pool.query(
+    `WITH ls AS (SELECT id FROM listings WHERE business_id=$1)
+     SELECT (SELECT count(*)::int FROM offers o WHERE o.listing_id IN (SELECT id FROM ls) AND o.status='pending') AS offers_waiting,
+            (SELECT count(*)::int FROM orders o WHERE o.listing_id IN (SELECT id FROM ls) AND o.status='agreed') AS orders_open,
+            (SELECT count(*)::int FROM listings l WHERE l.business_id=$1 AND (l.status='expired' OR (l.status='active' AND l.expires_at < now() + interval '7 days')))  AS expiring,
+            (SELECT count(*)::int FROM listings l WHERE l.business_id=$1 AND l.status='pending_review') AS in_review`, [id])).rows[0];
+  res.json({ days, kpi, daily, listings, attention: att });
 }));

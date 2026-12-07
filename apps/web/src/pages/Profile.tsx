@@ -49,7 +49,7 @@ export function Profile() {
         </div>
         <div style={{ marginTop: 14 }}><TrustCard username={u.username} /></div>
         {self && <nav className="mytiles" aria-label="My activity">
-          <Link to="/offers"><Icon name="chat" />Offers</Link><Link to="/bookings"><Icon name="truck" />Moves &amp; orders</Link><Link to="/saved"><Icon name="save" />Saved</Link><Link to="/insights"><Icon name="gear" />{t('me.insights')}</Link>
+          <Link to="/offers"><Icon name="chat" />Offers</Link><Link to="/bookings"><Icon name="truck" />Moves &amp; orders</Link><Link to="/saved"><Icon name="save" />Saved</Link><Link to="/growth"><Icon name="gear" />{t('me.insights')}</Link>
         </nav>}
         {self && biz.data?.items.length > 0 && <div className="row wrap" style={{ marginTop: 10 }}>{biz.data.items.map((b: any) => <Link key={b.id} to={`/b/${b.slug}`} className="pill b">{b.name} · {b.role.replace('_', ' ')}</Link>)}</div>}
       </div>

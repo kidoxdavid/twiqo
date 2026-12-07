@@ -16,7 +16,8 @@ const STATUS: Record<string, [string, string]> = { pending_payment: ['Awaiting p
 const ENDED: Record<string, string> = { budget: 'budget used up', dates: 'dates passed', stopped: 'stopped by you' };
 
 // ------------------------------------------------------------------------------------------------ your ads
-export function AdsManager() {
+export function AdsManager() { return <AdsBody page />; }
+export function AdsBody({ page = false }: { page?: boolean }) {
   const q = useQuery({ queryKey: ['myads'], queryFn: () => api('/ads') }); const toast = useToast(); const qc = useQueryClient(); const nav = useNavigate(); const [f, setF] = useState('all');
   const act = async (id: string, action: 'pause' | 'resume' | 'stop') => {
     if (action === 'stop' && !confirm('Stop this ad? Whatever is unspent goes back to your card.')) return;
@@ -26,8 +27,9 @@ export function AdsManager() {
   if (q.isLoading) return <main className="main"><State kind="loading" /></main>;
   if (q.isError) return <main className="main"><State kind="error" text={(q.error as Error).message} /></main>;
   const t = q.data.totals; const items = (q.data.items as any[]).filter((i) => f === 'all' || i.status === f);
-  return <main className="main adspage">
-    <div className="row" style={{ padding: '0 16px' }}><h1 className="page" style={{ flex: 1 }}>Your ads</h1><Link className="btn mv-btn" to="/ads/new">+ New ad</Link></div>
+  const Wrap: any = page ? 'main' : 'div';
+  return <Wrap className={page ? 'main adspage' : 'adspage'}>
+    <div className="row" style={{ padding: '0 16px' }}>{page ? <h1 className="page" style={{ flex: 1 }}>Your ads</h1> : <span style={{ flex: 1 }} />}<Link className="btn mv-btn" to="/ads/new">+ New ad</Link></div>
     <div className="adkpi"><div><span>Spent</span><b>{cash(t.spent_cents)}</b><small>of {cash(t.budget_cents)} budgeted</small></div><div><span>Views</span><b>{t.impressions.toLocaleString()}</b></div><div><span>Taps</span><b>{t.clicks.toLocaleString()}</b><small>{t.impressions ? `${((t.clicks / t.impressions) * 100).toFixed(1)}% of views` : 'no views yet'}</small></div></div>
     <div className="feedtabs" style={{ padding: "4px 16px" }} role="tablist" aria-label="Filter ads">{[['all', 'All'], ['active', 'Active'], ['in_review', 'In review'], ['paused', 'Paused'], ['ended', 'Ended']].map(([k, l]) => <button key={k} role="tab" aria-selected={f === k} className={`chip ${f === k ? 'on' : ''}`} onClick={() => setF(k)}>{l}</button>)}</div>
     {items.length === 0 ? <State kind="empty" title={q.data.items.length ? 'Nothing here' : 'No ads yet'} text="Have a truck free this weekend, or a trip coming up? Put it in front of people nearby from $5." action={<Link className="btn mv-btn" to="/ads/new">Create your first ad</Link>} />
@@ -40,7 +42,7 @@ export function AdsManager() {
             {['active', 'paused', 'in_review'].includes(a.status) && <button className="btn sm ghost" onClick={() => act(a.id, 'stop')}>Stop</button>}{a.status === 'pending_payment' && <button className="btn sm ghost" onClick={() => remove(a.id)}>Remove</button>}
             {['ended', 'rejected'].includes(a.status) && <button className="btn sm soft" onClick={() => nav('/ads/new', { state: { copy: a } })}>Duplicate</button>}</div></div>; })}</div>}
     <p className="muted sm" style={{ padding: '0 16px' }}>You pay for views and taps only. Whatever is unspent goes back to your card when an ad ends or you stop it. Every ad is reviewed by our team before it shows, and is always labelled "Sponsored".</p>
-  </main>;
+  </Wrap>;
 }
 
 // ------------------------------------------------------------------------------------------------ create an ad

@@ -32,6 +32,7 @@ const CirclePage = lazy(() => import('./pages/Circles').then((m) => ({ default: 
 const PaymentsSettings = lazy(() => import('./pages/Payments').then((m) => ({ default: m.PaymentsSettings })));
 const DisputePage = lazy(() => import('./pages/Payments').then((m) => ({ default: m.DisputePage })));
 const BusinessPage = lazy(() => import('./pages/Business').then((m) => ({ default: m.BusinessPage })));
+const BusinessHub = lazy(() => import('./pages/Business').then((m) => ({ default: m.BusinessHub })));
 const CreateBusiness = lazy(() => import('./pages/Business').then((m) => ({ default: m.CreateBusiness })));
 const InvitePage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.InvitePage })));
 const ProPage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.ProPage })));
@@ -45,12 +46,11 @@ const SafetySettings = lazy(() => import('./pages/Settings').then((m) => ({ defa
 const TripPage = lazy(() => import('./pages/Trip').then((m) => ({ default: m.TripPage })));
 import { NewRequest } from './pages/NewRequest';
 import { DriversPage, About, ForBusiness, GoLive } from './pages/Explore';
-const AdsManager = lazy(() => import('./pages/Ads').then((m) => ({ default: m.AdsManager })));
 const NewAd = lazy(() => import('./pages/Ads').then((m) => ({ default: m.NewAd })));
 const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
 const LegalPage = lazy(() => import('./pages/Legal').then((m) => ({ default: m.LegalPage })));
 const TripPlanPage = lazy(() => import('./pages/TripPlan').then((m) => ({ default: m.TripPlanPage })));
-const InsightsPage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.InsightsPage })));
+const GrowthPage = lazy(() => import('./pages/Growth').then((m) => ({ default: m.GrowthPage })));
 
 function CreateSheet({ onClose }: { onClose: () => void }) {
   useLocale();
@@ -186,19 +186,19 @@ export function App() {
             <Route path="/settings/safety" element={<Private><SafetySettings /></Private>} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/help" element={<HelpPage />} />
-            <Route path="/ads" element={<AdsManager />} />
+            <Route path="/ads" element={<Navigate to="/growth?tab=ads" replace />} />
             <Route path="/ads/new" element={<NewAd />} />
             <Route path="/legal/:doc" element={<LegalPage />} />
             <Route path="/settings/invite" element={<Private><InvitePage /></Private>} />
             <Route path="/settings/pro" element={<Private><ProPage /></Private>} />
-            <Route path="/insights" element={<Private><InsightsPage /></Private>} />
+            <Route path="/insights" element={<Navigate to="/growth" replace />} /><Route path="/growth" element={<Private><GrowthPage /></Private>} />
             <Route path="/settings/payments" element={<Private><PaymentsSettings /></Private>} />
             <Route path="/disputes/:id" element={<Private><DisputePage /></Private>} />
             <Route path="/settings/profile" element={<Private><EditProfile /></Private>} />
             <Route path="/saved" element={<Private><Saved /></Private>} />
             <Route path="/search" element={<SearchAll />} />
             <Route path="/explore" element={<ExploreHub />} />
-            <Route path="/b/:slug" element={<BusinessPage />} />
+            <Route path="/b/:slug" element={<BusinessPage />} /><Route path="/b/:slug/manage" element={<Private><BusinessHub /></Private>} />
             <Route path="/business/new" element={<Private><CreateBusiness /></Private>} />
             <Route path="/messages" element={<Private><Inbox /></Private>} />
             <Route path="/messages/new" element={<Private><NewThread /></Private>} />

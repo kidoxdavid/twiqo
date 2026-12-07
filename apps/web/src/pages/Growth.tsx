@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { State, ago, errMsg, cash } from '../components/ui';
 import { LanguageSwitch, t, useLocale } from '../i18n';
+import { AdsBody } from './Ads';
 
 const Head = ({ title }: { title: string }) => { const nav = useNavigate(); return <div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav(-1)} aria-label={t('common.back')}><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>{title}</h1></div>; };
 
@@ -54,15 +55,16 @@ export function ProPage() {
             : !s.cancel_at_period_end ? <button className="btn ghost" disabled={busy} onClick={() => act(() => api('/subscriptions/fake/cancel', { body: {} }))}>{t('pro.cancel_end')}</button>
             : <button className="btn ghost" disabled={busy} onClick={() => act(() => api('/subscriptions/fake/cancel', { body: { immediately: true } }))}>End now</button>}</div>}
         <div className="muted sm">{s.note}</div></div>
-      <Link className="btn soft" to="/insights">{t('me.insights')}</Link>
+      <Link className="btn soft" to="/growth">{t('me.insights')}</Link>
     </div></main>;
 }
 
 // ------------------------------------------------------------------------------------------------ /insights
-export function InsightsPage() {
+export function InsightsPage() { return <GrowthPage />; }
+export function InsightsBody() {
   useLocale(); const [days, setDays] = useState(30); const q = useQuery({ queryKey: ['insights', days], queryFn: () => api('/insights', { query: { days } }) });
   const d = q.data; const max = Math.max(1, ...((d?.daily ?? []) as any[]).map((x) => x.views));
-  return <main className="main"><Head title={t('insights.title')} />
+  return <div>
     <div className="col" style={{ padding: '0 16px' }}>
       <div className="row">{[7, 30, 90].map((n) => <button key={n} className={`pill ${days === n ? 'b' : ''}`} onClick={() => setDays(n)}>{t('insights.last', { n })}</button>)}</div>
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" /> : <>
@@ -73,6 +75,14 @@ export function InsightsPage() {
         {d.items.length === 0 ? <State kind="empty" title={t('insights.empty')} /> : d.items.map((i: any) => <Link key={i.id} to={i.type === 'listing' ? `/l/${i.id}` : `/s/${i.id}`} className="card pad col" style={{ gap: 4 }}><b>{i.title}</b>
           <div className="row wrap sm muted"><span>{i.views} {t('insights.views').toLowerCase()}</span><span>{i.visitors} {t('insights.visitors').toLowerCase()}</span><span>{i.saves} {t('insights.saves').toLowerCase()}</span><span>{i.likes} {t('insights.likes').toLowerCase()}</span><span>{i.offers} {t('insights.offers').toLowerCase()}</span></div></Link>)}
         <div className="muted sm">{d.note}</div></>}
-    </div></main>;
+    </div></div>;
+}
+
+// ------------------------------------------------------------------------------------------------ /growth  (Insights + Ads in one place)
+export function GrowthPage() {
+  const [sp, setSp] = useSearchParams(); const tab = sp.get('tab') === 'ads' ? 'ads' : 'overview';
+  return <main className="main wide b6growth"><div className="row" style={{ padding: '0 16px 4px' }}><h1 className="page" style={{ flex: 1, padding: 0 }}>Growth</h1></div>
+    <div className="chips b1cchips" role="tablist" style={{ padding: '0 16px 10px' }}>{([['overview', 'Overview'], ['ads', 'Ads']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => setSp(k === 'ads' ? { tab: 'ads' } : {}, { replace: true })}>{l}</button>)}</div>
+    {tab === 'ads' ? <AdsBody /> : <InsightsBody />}</main>;
 }
 export { LanguageSwitch };
