@@ -1,0 +1,63 @@
+/* TWIQO compact mobile system — design review only. Applies to .phone frames. */
+:root{--gut:14px;--r-card:14px;--r-pill:99px}
+.phone{font-size:13px;line-height:1.35}
+/* top bar + bottom nav */
+.phone .mh{height:46px;padding:0 var(--gut);gap:6px}
+.phone .mh .logo{font-size:19px;gap:6px}.phone .mh .logo svg{width:22px;height:22px}
+.phone .mh .iconbtn{width:34px;height:34px}.phone .mh svg.i{width:20px;height:20px}
+.phone .mh .av.s{width:26px;height:26px;font-size:10px}
+.phone .bnav{height:52px;padding-top:5px}
+.phone .bnav a{font-size:10px;gap:1px;width:58px;font-weight:700}.phone .bnav svg.i{width:20px;height:20px}
+.phone .bnav a.plus .pl{width:40px;height:40px;margin-top:-12px;border-width:3px;box-shadow:0 4px 10px #246bfd44}.phone .bnav a.plus .pl svg{width:20px;height:20px}
+.phone .bnav .dot{top:-3px;right:14px;min-width:15px;height:15px;font-size:9px;border-width:1.5px}
+/* page gutter + stacks */
+.phone .pad{padding:var(--gut)}.phone .scroll.pad{padding-top:10px}
+.phone .g16{gap:10px}.phone .g12{gap:8px}.phone .g8{gap:6px}.phone .g24{gap:12px}
+.phone .grid{gap:8px}
+.phone .card{border-radius:var(--r-card)}.phone .card.pad{padding:10px 12px}
+.phone .sheet{padding:12px var(--gut) 14px;border-radius:18px 18px 0 0}
+/* type scale */
+.phone h1{font-size:20px;letter-spacing:-.015em;line-height:1.2}
+.phone h2{font-size:16px;line-height:1.25}
+.phone h3{font-size:14px;line-height:1.25}
+.phone b,.phone strong{font-weight:700}
+.phone .small{font-size:12px}.phone .tiny{font-size:10.5px}
+.phone .price{font-size:15px;font-weight:800}
+.phone .sec{margin:2px 0 6px}.phone .sec a{font-size:12px}
+.phone .cap{font-size:11px}
+/* pills / chips / badges — proportionate to text; hit area stays 44px via ::after */
+.phone .chips{gap:6px}
+.phone .chip{height:26px;padding:0 10px;font-size:12px;font-weight:700;border-width:1px;position:relative}
+.phone .chip::after{content:'';position:absolute;inset:-9px -3px}
+.phone .badge{font-size:10px;padding:2px 7px;font-weight:800;line-height:1.3}
+/* buttons */
+.phone .btn{height:38px;padding:0 16px;font-size:13px;font-weight:800;gap:6px;position:relative}
+.phone .btn svg.i{width:16px;height:16px}
+.phone .btn.sm{height:28px;padding:0 11px;font-size:11.5px}
+.phone .btn.sm::after{content:'';position:absolute;inset:-8px -2px}
+.phone .btn.ghost{border-width:1px}
+.phone .iconbtn{width:36px;height:36px}
+.phone svg.i{width:18px;height:18px}
+/* media */
+.phone .thumb{border-radius:12px;font-size:30px}
+.phone .av{width:32px;height:32px;font-size:12px}.phone .av.s{width:24px;height:24px;font-size:10px}
+.phone .route{font-size:13px;gap:6px}
+/* search + inputs */
+.phone .dsearch,.phone .in,.phone .field{min-width:0}
+.phone .dsearch{height:36px;font-size:13px;padding:0 12px;gap:8px;border-width:1px}
+.phone .in{height:40px!important;border-width:1px!important;border-radius:12px!important;padding:0 12px!important;font-size:14px!important}
+.phone textarea.in,.phone .in.ta{height:64px!important}
+.phone .lbl,.phone label{font-size:12px}
+/* hero action cards */
+.phone .hero-act{padding:12px 14px;border-radius:16px;gap:4px}.phone .hero-act h3{font-size:15px}.phone .hero-act p{font-size:12px;line-height:1.35}
+.phone .gate,.phone .need{padding:8px 10px;font-size:12px;border-radius:12px;gap:8px}
+.phone .bar{height:6px}
+.phone .notes,.notes{font-size:13px}
+/* denser media: 4:3 thumbnails (inline aspect-ratios still win) */
+.phone .thumb{aspect-ratio:4/3}
+.phone .grid .thumb{font-size:26px}
+.phone .card .thumb[style*="width"]{aspect-ratio:1}
+.phone .dsearch{flex:none}
+.phone .scroll>*{flex-shrink:0}
+.phone .scroll>.thumb{aspect-ratio:4/3!important;border-radius:0}
+.phone .clip{aspect-ratio:9/12;font-size:11px}
