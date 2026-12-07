@@ -1120,3 +1120,22 @@ small{font-size:12px}
   .b1bk>*{break-inside:avoid;margin-bottom:12px;display:flex;flex-direction:column}
   .b1bk>.card.pad.col{display:flex}
 }
+
+/* Batch 4 — communities & clips */
+.b1cchips{padding:0 16px 12px;flex-wrap:wrap}
+.b1ccover{height:90px}
+.b1cacts{gap:10px}.b1cacts .btn{min-height:44px}
+.b1composer{display:flex;align-items:center;gap:10px;margin:0 16px 12px;padding:10px 12px}
+.b1composer .in{flex:1;min-height:44px;display:flex;align-items:center;padding:0 14px;border:1.5px solid var(--line);border-radius:99px;background:var(--cloud);color:var(--ink2);font-size:15px;min-width:0;overflow:hidden;white-space:nowrap}
+.b1composer .chip{min-height:36px;display:inline-flex;align-items:center;flex:none}
+.b1crail{display:none}
+@media(max-width:560px){.b1composer .chip{display:none!important}}
+@media(min-width:1000px){
+  .b1cpage{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;max-width:1100px;margin:0 auto;align-items:start}
+  .b1cpage>*{grid-column:1}
+  .b1cpage>.b1crail{display:flex;flex-direction:column;gap:12px;grid-column:2;grid-row:1/span 6;padding-top:16px}
+}
+.clip-follow{min-height:32px;padding:0 12px;border-radius:99px;background:var(--blue);color:#fff;font-weight:800;font-size:12px}
+.clip-rail{gap:20px!important}
+.clip-rail button{min-width:44px;min-height:44px;justify-content:center}
+.clip-cap b{white-space:normal!important}

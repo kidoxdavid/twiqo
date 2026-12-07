@@ -37,7 +37,7 @@ export function Drawer({ onClose }: { onClose: () => void }) {
         <div className="ey mut dgl">Community</div>
         <L to="/explore" icon="compass" label="Explore" />
         <L to="/clips" icon="film" label="Clips" />
-        <L to="/circles" icon="users" label="Circles" />
+        <L to="/circles" icon="users" label="Communities" />
         <L to="/for-business" icon="bag" label="Business tools" />
         <L to="/ads" icon="bolt" label="Ads" />
         <div className="ey mut dgl">Account</div>

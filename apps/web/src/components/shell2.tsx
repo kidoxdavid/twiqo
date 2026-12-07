@@ -41,7 +41,7 @@ export function CategoryRow() {
       <NavLink to="/move" className="cat on"><Icon name="truck" />Move</NavLink>
       {cats.map((c) => <Link key={c.id} to={`/market?category=${c.slug}`} className="cat"><Icon name={ICONS[c.slug] ?? 'bag'} />{c.name}</Link>)}
       <Link to="/clips" className="cat"><Icon name="film" />Clips</Link>
-      <Link to="/circles" className="cat"><Icon name="users" />Circles</Link>
+      <Link to="/circles" className="cat"><Icon name="users" />Communities</Link>
     </nav>
   );
 }

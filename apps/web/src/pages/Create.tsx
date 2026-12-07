@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useToast } from '../components/Toast';
+import { useTaggables } from './CreateMedia';
 import { ImageUploader, errMsg, type Uploaded } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { ApiError } from '../api';
@@ -13,7 +14,7 @@ function useBusinesses() { return useQuery({ queryKey: ['mybiz'], queryFn: () =>
 
 export function CreatePost() {
   const nav = useNavigate(); const toast = useToast(); const qc = useQueryClient(); const { me } = useAuth(); const [sp] = useSearchParams();
-  const biz = useBusinesses();
+  const biz = useBusinesses(); const tags = useTaggables(); const [tag, setTag] = useState(''); const [more, setMore] = useState<'photo' | 'item' | null>(null);
   const circles = useQuery({ queryKey: ['mycircles'], queryFn: () => api('/circles', { query: { mine: 1, limit: 50 } }) });
   const joined = (circles.data?.items ?? []).filter((c: any) => c.viewer?.status === 'active');
   const [poll, setPoll] = useState(sp.get('poll') === '1'); const [options, setOptions] = useState(['', '']); const [hours, setHours] = useState(24);
@@ -25,7 +26,7 @@ export function CreatePost() {
     try {
       await api('/posts', { body: poll
         ? { kind: 'poll', body: body.trim(), poll: { options: opts, closes_in_hours: hours }, visibility: vis, business_id: asBiz || undefined, group_id: circle || undefined }
-        : { kind: media.length ? 'photo' : 'text', body: body.trim() || undefined, media_ids: media.map((m) => m.id), visibility: vis, business_id: asBiz || undefined, group_id: circle || undefined } });
+        : { kind: media.length ? 'photo' : 'text', body: body.trim() || undefined, media_ids: media.map((m) => m.id), visibility: vis, business_id: asBiz || undefined, group_id: circle || undefined, ...(tag ? { attachment_type: tag.split(':')[0], attachment_id: tag.split(':')[1] } : {}) } });
       qc.invalidateQueries({ queryKey: ['feed'] }); qc.invalidateQueries({ queryKey: ['cposts'] }); toast('Posted!'); nav(circle ? `/c/${joined.find((c: any) => c.id === circle)?.slug ?? ''}` : '/');
     } catch (x) { setErr(errMsg(x)); setBusy(false); }
   }
@@ -37,7 +38,11 @@ export function CreatePost() {
           {options.map((o, i) => <div key={i} className="row"><input className="input" aria-label={`Option ${i + 1}`} placeholder={`Option ${i + 1}`} maxLength={80} value={o} onChange={(e) => setOptions(options.map((x, k) => (k === i ? e.target.value : x)))} />{options.length > 2 && <button type="button" className="btn soft sm" aria-label={`Remove option ${i + 1}`} onClick={() => setOptions(options.filter((_, k) => k !== i))}>✕</button>}</div>)}
           {options.length < 6 && <button type="button" className="btn soft sm" style={{ alignSelf: 'flex-start' }} onClick={() => setOptions([...options, ''])}>+ Add option</button>}
           <div className="field"><label htmlFor="ph">Poll closes after</label><select id="ph" className="input" value={hours} onChange={(e) => setHours(+e.target.value)}>{[[1, '1 hour'], [24, '1 day'], [72, '3 days'], [168, '1 week'], [720, '30 days']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div></div>
-          : <div className="field"><label>Photos</label><ImageUploader value={media} onChange={setMedia} max={10} /></div>}
+          : <>
+            <div className="field"><label>Add to your post</label><div className="chips" style={{ padding: 0, flexWrap: 'wrap' }} role="group" aria-label="Add to your post"><button type="button" className={`chip ${more === 'photo' || media.length ? 'on' : ''}`} aria-pressed={more === 'photo' || media.length > 0} onClick={() => setMore(more === 'photo' ? null : 'photo')}>Photo</button>{tags.length > 0 && <button type="button" className={`chip ${more === 'item' || tag ? 'on' : ''}`} aria-pressed={more === 'item' || !!tag} onClick={() => setMore(more === 'item' ? null : 'item')}>Item, trip or service</button>}</div></div>
+            {(more === 'photo' || media.length > 0) && <div className="field"><label>Photos</label><ImageUploader value={media} onChange={setMedia} max={10} /></div>}
+            {(more === 'item' || tag) && <div className="field"><label htmlFor="tg">Attach</label><select id="tg" className="input" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">Nothing</option>{tags.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select><span className="muted sm">Readers can open it straight from your post. Your address is never shown.</span></div>}
+          </>}
         <div className="row wrap">
           {joined.length > 0 && <div className="field" style={{ flex: 1, minWidth: 160 }}><label htmlFor="ci">Post in</label><select id="ci" className="input" value={circle} onChange={(e) => setCircle(e.target.value)}><option value="">My profile</option>{joined.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
           {!circle && <div className="field" style={{ flex: 1, minWidth: 160 }}><label htmlFor="v">Who can see this?</label><select id="v" className="input" value={vis} onChange={(e) => setVis(e.target.value)}><option value="public">Everyone</option><option value="followers">Followers</option><option value="private">Only me</option></select></div>}

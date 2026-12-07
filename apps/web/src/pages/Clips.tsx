@@ -21,7 +21,7 @@ function ProductTag({ a }: { a: any }) {
   if (!to) return null;
   return <Link to={to} style={{ background: 'rgba(255,255,255,.96)', color: 'var(--navy)', borderRadius: 18, padding: 10, display: 'flex', gap: 10, alignItems: 'center', marginBottom: 12 }}>
     {l?.images[0] ? <img src={l.images[0].thumb_url} alt="" style={{ width: 48, height: 48, borderRadius: 12, objectFit: 'cover' }} /> : <span style={{ width: 48, height: 48, borderRadius: 12, background: '#E1EBFF', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--blue)' }}><Icon name={j || r || s ? 'truck' : 'bag'} /></span>}
-    <div style={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</b><span className="sm" style={{ color: 'var(--ink2)' }}>{sub}</span></div><span className="btn sm">View</span></Link>;
+    <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{title}</b><span className="sm" style={{ color: 'var(--ink2)' }}>{sub}</span></div><span className="btn sm">View item</span></Link>;
 }
 
 function Clip({ p, active, muted, setMuted }: { p: any; active: boolean; muted: boolean; setMuted: (m: boolean) => void }) {
@@ -42,7 +42,7 @@ function Clip({ p, active, muted, setMuted }: { p: any; active: boolean; muted: 
       <button className="clip-sound" onClick={() => setMuted(!muted)} aria-pressed={!muted} aria-label={muted ? 'Turn sound on' : 'Mute'}><svg className="i" viewBox="0 0 24 24">{muted ? <path d="M4 9h4l5-4v14l-5-4H4V9zM17 9l4 6M21 9l-4 6" /> : <path d="M4 9h4l5-4v14l-5-4H4V9zM17 9a4 4 0 010 6" />}</svg>{muted ? 'Sound off' : 'Sound on'}</button>
       <div className="clip-rail">
         <div style={{ position: 'relative' }}><Link to={`/u/${p.author.username}`}><Avatar user={p.author} size={48} /></Link>
-          {!mine && !following && <button aria-label={`Follow ${name}`} onClick={() => guard(async () => { try { await api(`/follows/user/${p.author.id}`, { method: 'POST' }); setFollowing(true); toast(`Following ${p.author.display_name}`); qc.invalidateQueries({ queryKey: ['clips'] }); } catch (e) { toast(errMsg(e), 'err'); } })} style={{ position: 'absolute', bottom: -9, left: 14, width: 22, height: 22, borderRadius: '50%', background: 'var(--blue)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="plus" className="" /></button>}</div>
+          </div>
         <button onClick={like.toggle} aria-pressed={like.on} aria-label="Like"><Icon name="heart" fill={like.on} />{like.count}</button>
         <button onClick={() => setComments(true)} aria-label="Comments"><Icon name="chat" />{cc}</button>
         <button onClick={save.toggle} aria-pressed={save.on} aria-label="Save"><Icon name="save" fill={save.on} />Save</button>
@@ -51,7 +51,7 @@ function Clip({ p, active, muted, setMuted }: { p: any; active: boolean; muted: 
       </div>
       <div className="clip-cap">
         <ProductTag a={p.attachment?.listing || p.attachment?.journey || p.attachment?.request || p.attachment?.service ? p.attachment : null} />
-        <Link to={`/u/${p.author.username}`} style={{ fontWeight: 800, fontSize: 14 }}>@{p.author.username} {(p.business?.verified || p.author.verification_level === 'identity') && <Verified />}</Link>
+        <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}><Link to={`/u/${p.author.username}`} style={{ fontWeight: 800, fontSize: 14 }}>@{p.author.username} {(p.business?.verified || p.author.verification_level === 'identity') && <Verified />}</Link>{!mine && !following && <button className="clip-follow" onClick={() => guard(async () => { try { await api(`/follows/user/${p.author.id}`, { method: 'POST' }); setFollowing(true); toast(`Following ${p.author.display_name}`); qc.invalidateQueries({ queryKey: ['clips'] }); } catch (e) { toast(errMsg(e), 'err'); } })}>Follow</button>}</span>
         {p.group && <Link to={`/c/${p.group.slug}`} className="pill" style={{ marginLeft: 8, background: 'rgba(255,255,255,.2)', color: '#fff' }}>{p.group.name}</Link>}
         {p.body && <div style={{ fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>{p.body}</div>}
         <div className="sm" style={{ opacity: 0.75, marginTop: 4 }}>{p.view_count} views</div>

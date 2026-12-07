@@ -8,7 +8,7 @@ import { useToast } from '../components/Toast';
 import { ImageUploader, errMsg, money, type Uploaded } from '../components/ui';
 
 /** Things a clip can be tagged with so viewers can buy or book straight from the video. */
-function useTaggables() {
+export function useTaggables() {
   const { me } = useAuth();
   const l = useQuery({ queryKey: ['mine-listings', me?.username], queryFn: () => api('/listings', { query: { seller: me!.username, limit: 30 } }), enabled: !!me });
   const j = useQuery({ queryKey: ['myjourneys'], queryFn: () => api('/transport/journeys', { query: { mine: 1, limit: 30 } }), enabled: !!me });
@@ -36,7 +36,7 @@ export function CreateClip() {
         <UploadVideo onChange={setVideo} />
         <div className="field"><label htmlFor="cap">Caption</label><textarea id="cap" className="input" maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Say something about this clip…" /></div>
         {tags.length > 0 && <div className="field"><label htmlFor="tag">Tag a product, journey or service</label><select id="tag" className="input" value={tag} onChange={(e) => setTag(e.target.value)}><option value="">No tag</option>{tags.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}</select><span className="muted sm">Viewers can open it straight from the clip.</span></div>}
-        {joined.length > 0 && <div className="field"><label htmlFor="cc">Post in a circle (optional)</label><select id="cc" className="input" value={circle} onChange={(e) => setCircle(e.target.value)}><option value="">My profile and feeds</option>{joined.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {joined.length > 0 && <div className="field"><label htmlFor="cc">Post in a community (optional)</label><select id="cc" className="input" value={circle} onChange={(e) => setCircle(e.target.value)}><option value="">My profile and feeds</option>{joined.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
         {err && <div className="err" role="alert">{err}</div>}
         <button className="btn" disabled={busy || !video}>{busy ? 'Posting…' : 'Post clip'}</button>
         <div className="muted sm">Clips can be up to 90 seconds. Videos that break the community guidelines are removed.</div>
