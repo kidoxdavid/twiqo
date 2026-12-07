@@ -13,6 +13,7 @@ import { hydrateListings } from '../lib/hydrate.js';
 import { can } from './business.js';
 import { assertOwnsMedia } from './content.js';
 import { patchOf } from '../lib/validation.js';
+import { sellerStats } from '../lib/sellerStats.js';
 
 export const marketplace = Router();
 const uuid = z.string().uuid();
@@ -176,7 +177,8 @@ marketplace.get('/listings/:id', optionalAuth, wrap(async (req, res) => {
   }
   if (!mine) { await pool.query('UPDATE listings SET view_count = view_count + 1 WHERE id = $1', [id]); if (!optedOut(req)) await track(pool, { name: 'view', userId: viewer, anonId: anonIdOf(req), targetType: 'listing', targetId: id }); }
   const base = (await hydrateListings([id], viewer)).get(id);
-  res.json({ ...base, description: r.description, attributes: r.attributes, expires_at: r.expires_at, category: { id: r.category_id, name: r.category_name }, viewer: { ...base.viewer, is_owner: !!mine } });
+  const seller_stats = await sellerStats(r.seller_id);
+  res.json({ ...base, description: r.description, attributes: r.attributes, expires_at: r.expires_at, category: { id: r.category_id, name: r.category_name }, seller_stats, viewer: { ...base.viewer, is_owner: !!mine } });
 }));
 
 const patchSchema = patchOf(listingBody).extend({ status: z.enum(['draft', 'active', 'reserved', 'sold']).optional() });

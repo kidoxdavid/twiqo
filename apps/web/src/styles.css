@@ -1087,3 +1087,24 @@ small{font-size:12px}
 .b1sbox input{min-height:44px}
 
 .mv2matches{max-width:900px;margin:0 auto;padding-top:8px}
+
+/* Batch 2: step-by-step sell flow */
+.b1selltop{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 16px}
+.b1steps{display:flex;gap:6px;padding:8px 16px 12px}.b1steps i{flex:1;height:5px;border-radius:9px;background:var(--line)}.b1steps i.d{background:var(--blue)}
+.b1sellgrid{display:block}.b1sellform{margin:0 16px}.b1preview{display:none}
+.b1sellnav{display:flex;gap:10px;margin-top:6px}.b1sellnav .btn{min-height:48px}
+.b1opt{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;min-height:56px;background:#fff}.b1opt.on{border-color:var(--blue);background:#EEF4FF}
+.b1opt span{flex:1;display:flex;flex-direction:column}.b1opt small{color:var(--ink2);font-size:12.5px}.b1opt svg{color:var(--blue)}.b1opt i{font-style:normal;font-weight:800;color:var(--blue)}
+.b1preview .thumbbox{aspect-ratio:4/3;border-radius:14px;background:linear-gradient(135deg,#DCE7FF,#C8D8FF);display:grid;place-items:center;overflow:hidden;color:var(--blue)}.b1preview .thumbbox img{width:100%;height:100%;object-fit:cover}
+@media(min-width:900px){.b1sell{max-width:1000px}.b1sellgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}.b1sellform{margin:0}.b1preview{display:flex;flex-direction:column;gap:12px}.b1selltop,.b1steps{padding-left:0;padding-right:0}}
+
+.b1trustline{color:var(--ink2);font-size:13px;font-weight:600;margin-top:4px}
+.b1seller{align-items:center}.b1seller .btn{flex:none}
+.b1inbtabs{padding:0 16px 12px}.offerslist{padding-bottom:20px}
+
+.b1tl{list-style:none;margin:0;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column}
+.b1tl li{display:flex;gap:12px;align-items:flex-start;padding-bottom:14px;position:relative}.b1tl li:last-child{padding-bottom:0}
+.b1tl li:before{content:'';position:absolute;left:11px;top:26px;bottom:2px;border-left:2px solid var(--line)}.b1tl li:last-child:before{display:none}
+.b1tl .c{width:24px;height:24px;border-radius:50%;background:var(--line);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.b1tl li.done .c{background:#0E8F66}.b1tl li.now .c{background:var(--blue);box-shadow:0 0 0 4px #E4EDFF}
+.b1tl b{display:block;font-size:14px}.b1tl small{color:var(--ink2);font-size:12.5px}

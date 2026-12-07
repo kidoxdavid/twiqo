@@ -11,6 +11,7 @@ import { checkText } from '../lib/policy.js';
 import { mediaUrl, thumbUrl } from '../lib/views.js';
 import { notify } from '../lib/notify.js';
 import { meView } from './identity.js';
+import { sellerStats } from '../lib/sellerStats.js';
 
 export const users = Router();
 
@@ -40,7 +41,7 @@ users.get('/users/:username', optionalAuth, wrap(async (req, res) => {
     avatar_url: avatar(r.avatar_key), cover_url: r.cover_key ? mediaUrl(r.cover_key) : null,
     counts: { followers: own || priv.show_followers !== false ? r.follower_count : null, following: r.following_count, posts: r.post_count, listings: r.listing_count },
     viewer: viewer ? { is_self: own, following: r.i_follow, blocked: r.i_blocked } : null,
-    driver_updates: await profileUpdates(r.id), driver_verified: await hasDriverBadge(r.id),
+    driver_updates: await profileUpdates(r.id), driver_verified: await hasDriverBadge(r.id), seller_stats: await sellerStats(r.id),
   });
 }));
 

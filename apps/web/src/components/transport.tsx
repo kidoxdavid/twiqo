@@ -177,7 +177,7 @@ export function OfferDialog({ target, onClose }: {
     try {
       const body: any = goods ? { kind: 'goods', listing_id: goods.id, quantity: qty } : { kind: 'transport', request_id: rq ? rq.id : requestId, journey_id: jr?.id ?? (carrier.startsWith('j:') ? carrier.slice(2) : undefined), service_id: sv?.id ?? (carrier.startsWith('s:') ? carrier.slice(2) : undefined) };
       body.amount_cents = Math.round(parseFloat(amount || '0') * 100); body.message = message || undefined; body.expires_in_hours = hours;
-      await api('/offers', { body }); qc.invalidateQueries({ queryKey: ['offers'] }); toast('Offer sent'); onClose(); nav('/offers');
+      await api('/offers', { body }); qc.invalidateQueries({ queryKey: ['offers'] }); toast('Offer sent'); onClose(); nav('/messages?tab=offers&sub=sent');
     } catch (e) { setErr(errMsg(e)); setBusy(false); }
   }
   const title = goods ? `Make an offer on ${goods.title}` : jr ? `Book space: ${jr.origin.city} → ${jr.destination.city}` : sv ? `Book ${sv.title}` : `Offer to carry: ${rq.title}`;
@@ -194,6 +194,7 @@ export function OfferDialog({ target, onClose }: {
         {goods && goods.quantity > 1 && <div className="field"><label htmlFor="qt">Quantity (of {goods.quantity})</label><input id="qt" type="number" min={1} max={goods.quantity} className="input" value={qty} onChange={(e) => setQty(Math.min(goods.quantity, Math.max(1, +e.target.value || 1)))} /></div>}
         <div className="field"><label htmlFor="am">{fixed !== null ? 'Price (fixed)' : 'Your offer (CAD)'}</label><input id="am" className="input" inputMode="decimal" value={amount} readOnly={fixed !== null} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} />
           <span className="muted sm">{fixed !== null ? 'This one has a fixed price, so you can accept it as-is.' : ask ? `Asking ${money(ask * (goods ? qty : 1))}. ${goods ? 'Item price only — transport is negotiated separately.' : ''}` : ''}</span></div>
+        {goods && fixed === null && ask > 0 && <div className="chips" style={{ padding: 0 }} role="group" aria-label="Quick offers">{[1, 0.9, 0.8].map((m) => { const v = Math.round((ask * qty * m) / 100); return <button type="button" key={m} className={`chip ${amount === String(v) ? 'on' : ''}`} onClick={() => setAmount(String(v))}>${v}{m === 1 ? ' (asking)' : ` (−${Math.round((1 - m) * 100)}%)`}</button>; })}</div>}
         <div className="field"><label htmlFor="ms">Message (optional)</label><textarea id="ms" className="input" style={{ minHeight: 70 }} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} /></div>
         <div className="field"><label htmlFor="ex">Offer expires after</label><select id="ex" className="input" value={hours} onChange={(e) => setHours(+e.target.value)}>{[[24, '24 hours'], [48, '2 days'], [72, '3 days'], [168, '7 days']].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         {err && <div className="err" role="alert">{err}</div>}

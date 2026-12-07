@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
@@ -11,19 +11,22 @@ import { PaymentPanel, ReportProblem, PayDialog } from '../components/payments';
 import { Avatar, ImageUploader, Modal, State, ago, errMsg, money, type Uploaded } from '../components/ui';
 
 // ------------------------------------------------------------------------------------------------ offers inbox
-export function Offers() {
+/** Offers now live inside Inbox. Old /offers links land there. */
+export function Offers() { return <Navigate to="/messages?tab=offers" replace />; }
+
+export function OffersList() {
   useLocale();
-  const [tab, setTab] = useState<'received' | 'sent' | 'closed'>('received');
+  const [sp] = useSearchParams(); const [tab, setTab] = useState<'received' | 'sent' | 'closed'>(sp.get('sub') === 'sent' ? 'sent' : 'received');
   const q = useQuery({ queryKey: ['offers', tab], queryFn: () => api('/offers', { query: tab === 'closed' ? { state: 'closed' } : { role: tab, state: 'active' } }) });
   return (
-    <main className="main"><h1 className="page">{t('deals.offers')}</h1>
+    <div className="offerslist">
       <div className="tabs" role="tablist">{([['received', t('deals.waiting')], ['sent', t('deals.sent')], ['closed', t('deals.closed')]] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'on' : ''}`} onClick={() => setTab(k)}>{l}</button>)}</div>
       <div className="col" style={{ padding: '0 16px' }}>
         {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" /> : q.data.items.length === 0
           ? <State kind="empty" title={tab === 'received' ? 'No offers waiting' : tab === 'sent' ? "You haven't sent any open offers" : 'Nothing closed yet'} text={tab === 'sent' ? 'Make an offer on a listing or book space on a journey.' : undefined} action={tab === 'sent' && <div className="row" style={{ justifyContent: 'center' }}><Link className="btn" to="/market">Browse the market</Link><Link className="btn ghost" to="/move">Find a driver</Link></div>} />
           : q.data.items.map((o: any) => <OfferCard key={o.id} o={o} />)}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -210,6 +213,8 @@ export function OrderPage() {
       <div className="col" style={{ padding: '0 16px' }}>
         <Link to={`/l/${o.listing.id}`} className="attach"><div className="th">{o.listing.image_url && <img src={o.listing.image_url} alt="" />}</div><div className="tx"><b>{o.listing.title}</b><span className="muted sm">{o.quantity > 1 ? `${o.quantity} × ` : ''}agreed {money(o.total_cents)}</span></div></Link>
         <div className="card pad row"><Link to={`/u/${o.counterparty.username}`} className="row" style={{ flex: 1 }}><Avatar user={o.counterparty} size={42} /><div><b>{o.counterparty.display_name}</b><div className="muted sm">{o.my_role === 'buyer' ? 'Seller' : 'Buyer'}</div></div></Link>{o.my_role === 'buyer' && <Link className="btn sm soft" to={`/messages/new?to=${o.counterparty.id}&listing=${o.listing.id}`}><Icon name="chat" />Message</Link>}</div>
+        {o.status !== 'cancelled' && (() => { const paid = o.payment_status !== 'unpaid'; const done = o.status === 'completed'; const steps: [string, string, boolean][] = [['Offer accepted', `Agreed ${fmtDate(o.created_at)}`, true], ['Pay securely in twiqo', 'Optional — you can also settle directly', paid || done], ['Pickup or delivery', 'Agree a time in Messages', done], ['Confirm & review', 'Mark it completed, then leave a review', done]]; const cur = steps.findIndex((x) => !x[2]);
+          return <ol className="b1tl" aria-label="Order progress">{steps.map(([a, d, ok], i) => <li key={a} className={ok ? 'done' : i === cur ? 'now' : ''}><span className="c" aria-hidden="true">{ok ? '✓' : ''}</span><div><b>{a}</b><small>{d}</small></div></li>)}</ol>; })()}
         <div className="card pad sm">Agreed on {fmtDate(o.created_at)}. Arrange pickup or delivery with {o.counterparty.display_name}. You can pay by card here or settle directly. twiqo doesn't hold funds in escrow.</div>
         {o.status !== 'cancelled' && <PaymentPanel kind="order" id={o.id} status={o.payment_status} buyerSide={o.my_role === 'buyer'} canPay={has('pay')} disputeId={o.dispute_id} onChanged={() => q.refetch()} />}
         {['agreed', 'completed'].includes(o.status) && !o.dispute_id && <ReportProblem subject={{ order_id: o.id }} onDone={(d) => nav(`/disputes/${d}`)} />}

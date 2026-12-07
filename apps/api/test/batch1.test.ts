@@ -28,3 +28,14 @@ describe('Batch 1 discovery APIs', () => {
     expect(r.body.items.some((x: any) => x.slug === c.body.slug && typeof x.listing_count === 'number')).toBe(true);
   });
 });
+
+describe('Batch 2: seller trust on the listing page', () => {
+  it('returns seller stats, and reply time only with enough examples', async () => {
+    const u = await makeUser('sst'); const cat = (await pool.query(`SELECT id FROM categories WHERE parent_id IS NOT NULL LIMIT 1`)).rows[0].id;
+    const l = await makeListing(u, cat, { title: 'Stat thing' });
+    const r = await api().get(`/api/listings/${l.id}`);
+    expect(r.status).toBe(200);
+    expect(r.body.seller_stats).toMatchObject({ sales: 0, rating_count: 0, rating_avg: null, reply_hours: null });
+    expect(r.body.seller_stats.member_since).toBeTruthy();
+  });
+});

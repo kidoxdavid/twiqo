@@ -13,8 +13,9 @@ import { JourneyCard, ServiceCard, RequestCard, Stars } from '../components/tran
 
 export function Profile() {
   const { username } = useParams(); const { me, logout } = useAuth(); const nav = useNavigate(); const qc = useQueryClient(); const toast = useToast(); const guard = useRequireAuth();
-  const [tab, setTab] = useState<'posts' | 'listings' | 'transport' | 'reviews'>('posts'); const [report, setReport] = useState(false);
+  const [tab0, setTab] = useState<'posts' | 'listings' | 'transport' | 'reviews' | null>(null); const [report, setReport] = useState(false);
   const p = useQuery({ queryKey: ['profile', username, me?.id], queryFn: () => api(`/users/${username}`) });
+  const tab = tab0 ?? (p.data?.counts?.listings > 0 ? 'listings' : 'posts');
   const posts = useQuery({ queryKey: ['uposts', username, me?.id], queryFn: () => api(`/users/${username}/posts`), enabled: tab === 'posts' && p.isSuccess });
   const lists = useQuery({ queryKey: ['ulistings', username, me?.id], queryFn: () => api(`/users/${username}/listings`), enabled: tab === 'listings' && p.isSuccess });
   const biz = useQuery({ queryKey: ['mybiz'], queryFn: () => api('/me/businesses'), enabled: me?.username === username });
@@ -22,7 +23,7 @@ export function Profile() {
   const rv = useQuery({ queryKey: ['ureviews', username], queryFn: () => api(`/users/${username}/reviews`), enabled: p.isSuccess });
   if (p.isLoading) return <main className="main"><State kind="loading" /></main>;
   if (p.isError) return <main className="main"><State h1 kind="empty" title="Profile not found" text="This account doesn't exist or isn't available." action={<Link className="btn" to="/">Back home</Link>} /></main>;
-  const u = p.data; const self = u.viewer?.is_self;
+  const u = p.data; const self = u.viewer?.is_self; const ss = u.seller_stats;
   const refresh = () => { qc.invalidateQueries({ queryKey: ['profile'] }); qc.invalidateQueries({ queryKey: ['feed'] }); };
   async function follow() { await guard(async () => { try { await api(`/follows/user/${u.id}`, { method: u.viewer.following ? 'DELETE' : 'POST' }); refresh(); } catch (e) { toast(errMsg(e), 'err'); } }); }
   return (
@@ -34,6 +35,7 @@ export function Profile() {
           <div style={{ flex: 1 }}><h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4 }}>{u.display_name} {u.verification_level === 'identity' && <Verified />}</h1>{u.driver_verified && <div style={{ marginTop: 4 }}><DriverBadge /></div>}<div className="muted sm">@{u.username}{u.location ? ` · ${u.location.city}, ${u.location.province}` : ''}</div>{rv.data?.summary.count > 0 && <div style={{ marginTop: 2 }}><Stars avg={rv.data.summary.average} count={rv.data.summary.count} /></div>}</div>
           {!self && me && <Menu items={[{ label: u.viewer.blocked ? 'Unblock' : 'Block', onClick: async () => { try { await api(`/blocks/${u.id}`, { method: u.viewer.blocked ? 'DELETE' : 'POST' }); toast(u.viewer.blocked ? 'Unblocked' : 'Blocked'); refresh(); if (!u.viewer.blocked) nav('/'); } catch (e) { toast(errMsg(e), 'err'); } } }, { label: 'Report', onClick: () => setReport(true) }]} />}
         </div>
+        {ss && (ss.sales > 0 || ss.rating_count > 0 || ss.reply_hours != null) && <div className="b1trustline">{[ss.rating_count ? `★ ${ss.rating_avg} (${ss.rating_count})` : null, ss.sales ? `${ss.sales} sale${ss.sales === 1 ? '' : 's'}` : null, ss.reply_hours != null ? `replies in ~${ss.reply_hours < 1 ? 'under an hour' : `${Math.round(ss.reply_hours)} hr`}` : null, `member since ${new Date(ss.member_since).getFullYear()}`].filter(Boolean).join(' · ')}</div>}
         {u.bio && <p style={{ margin: '10px 0', lineHeight: 1.5 }}>{u.bio}</p>}
         {u.driver_updates && u.driver_updates.delivered > 0 && <UpdateHabitCard d={u.driver_updates} />}
         <div className="stats">
@@ -51,7 +53,7 @@ export function Profile() {
         </nav>}
         {self && biz.data?.items.length > 0 && <div className="row wrap" style={{ marginTop: 10 }}>{biz.data.items.map((b: any) => <Link key={b.id} to={`/b/${b.slug}`} className="pill b">{b.name} · {b.role.replace('_', ' ')}</Link>)}</div>}
       </div>
-      <div className="tabs" style={{ marginTop: 14 }}>{(['posts', 'listings', 'transport', 'reviews'] as const).map((t) => <button key={t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{{ posts: 'Posts', listings: 'Listings', transport: 'Transport', reviews: 'Reviews' }[t]}</button>)}</div>
+      <div className="tabs" style={{ marginTop: 14 }}>{(['listings', 'reviews', 'posts', 'transport'] as const).map((t) => <button key={t} className={`tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{{ posts: 'Posts', listings: `Items · ${u.counts.listings}`, transport: 'Transport', reviews: 'Reviews' }[t]}</button>)}</div>
       {tab === 'posts' ? (posts.isLoading ? <State kind="loading" /> : posts.data?.items.length ? posts.data.items.map((x: any) => <PostCard key={x.id} p={x} onRemoved={() => posts.refetch()} />) : <State kind="empty" title="No posts yet" />)
         : tab === 'listings' ? (lists.isLoading ? <State kind="loading" /> : lists.data?.items.length ? <div className="grid">{lists.data.items.map((l: any) => <ListingCard key={l.id} l={l} />)}</div> : <State kind="empty" title="No listings yet" />)
         : tab === 'transport' ? (tr.isLoading ? <State kind="loading" /> : tr.isError ? <State kind="error" /> : <>

@@ -68,6 +68,18 @@ export function Market() {
   );
 }
 
+/** Plain words about how the buyer gets the item, and when the address is shared. */
+function HowGet({ l }: { l: any }) {
+  const f = l.fulfillment ?? {};
+  return (
+    <div className="card pad col b1howget" style={{ gap: 10 }}><h3 style={{ fontSize: 15 }}>How you get it</h3>
+      {f.pickup && <div className="row" style={{ alignItems: 'flex-start' }}><Icon name="pin" /><span className="sm"><b>Pickup</b> — exact address is shared only after the seller accepts</span></div>}
+      {f.delivery && <div className="row" style={{ alignItems: 'flex-start' }}><Icon name="truck" /><span className="sm"><b>Delivery available</b> — a driver can bring it. Pay in twiqo; the driver is paid after you confirm</span></div>}
+      {f.shipping && <div className="row" style={{ alignItems: 'flex-start' }}><Icon name="box" /><span className="sm"><b>Shipping</b> — the seller posts it</span></div>}
+    </div>
+  );
+}
+
 export function ListingDetail() {
   const { id } = useParams(); const nav = useNavigate(); const { me } = useAuth(); const toast = useToast(); const guard = useRequireAuth();
   const [img, setImg] = useState(0); const [report, setReport] = useState(false); const [offer, setOffer] = useState(false);
@@ -92,15 +104,16 @@ export function ListingDetail() {
           <h1 style={{ fontSize: 22, letterSpacing: -0.5, fontWeight: 800 }}>{l.title}</h1>
           <div className="price">{money(l.price_cents, l.price_type)} {l.price_type === 'negotiable' && <span className="pill t" style={{ verticalAlign: 'middle' }}>Negotiable</span>}</div>
           <div className="muted sm">{CONDITIONS[l.condition]} · {l.location.city}, {l.location.province} · Listed {ago(l.created_at)} ago · Quantity {l.quantity}</div>
-          <div className="row wrap">{l.fulfillment.pickup && <span className="pill">Pickup</span>}{l.fulfillment.delivery && <span className="pill t">Delivery available</span>}{l.fulfillment.shipping && <span className="pill">Shipping</span>}</div>
+                    {!mine && <div className="buybar">
+            <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${l.seller.id}&listing=${l.id}`))}><Icon name="chat" />Message</button>
+            {l.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => guard(() => setOffer(true))}>{l.price_type === 'fixed' ? 'Buy at listed price' : l.price_type === 'free' ? 'Ask for it' : 'Make an offer'}</button>}
+          </div>}
           {!mine && l.fulfillment.delivery && l.status === 'active' && <DeliveryCard l={l} />}
-          <Link to={l.business ? `/b/${l.business.slug}` : `/u/${l.seller.username}`} className="card pad row"><Avatar user={l.seller} size={44} /><div><b>{l.business?.name ?? l.seller.display_name} {(l.business?.verified || l.seller.verification_level === 'identity') && <Verified />}</b><div className="muted sm">{l.business ? 'Business' : `@${l.seller.username}`}</div></div><span className="sp" /><span className="muted" style={{ transform: 'rotate(180deg)', display: 'flex' }}><Icon name="back" /></span></Link>
+          <HowGet l={l} />
+          <Link to={l.business ? `/b/${l.business.slug}` : `/u/${l.seller.username}`} className="card pad row b1seller"><Avatar user={l.seller} size={52} /><div style={{ minWidth: 0 }}><b>{l.business?.name ?? l.seller.display_name} {(l.business?.verified || l.seller.verification_level === 'identity') && <span className="badge b-green">✓ ID verified</span>}</b>
+            <div className="muted sm">{l.business ? 'Business' : [l.seller_stats?.rating_count ? `★ ${l.seller_stats.rating_avg} (${l.seller_stats.rating_count})` : 'New seller', `${l.seller_stats?.sales ?? 0} sale${l.seller_stats?.sales === 1 ? '' : 's'}`, l.seller_stats?.reply_hours != null ? `replies in ~${l.seller_stats.reply_hours < 1 ? 'under an hour' : `${Math.round(l.seller_stats.reply_hours)} hour${Math.round(l.seller_stats.reply_hours) === 1 ? '' : 's'}`}` : null].filter(Boolean).join(' · ')}</div></div><span className="sp" /><span className="btn sm ghost">View shop</span></Link>
           {l.description && <p style={{ whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>{l.description}</p>}
           {l.tags.length > 0 && <div className="row wrap">{l.tags.map((t: string) => <Link key={t} className="pill" to={`/market?q=${t}`}>#{t}</Link>)}</div>}
-          {!mine && <div className="buybar">
-            <button className="btn ghost" onClick={() => guard(() => nav(`/messages/new?to=${l.seller.id}&listing=${l.id}`))}><Icon name="chat" />Message</button>
-            {l.status === 'active' && <button className="btn" style={{ flex: 1 }} onClick={() => guard(() => setOffer(true))}>{l.price_type === 'fixed' ? 'Buy at listed price' : l.price_type === 'free' ? 'Ask for it' : 'Make offer'}</button>}
-          </div>}
           <div className="row wrap">
             {mine ? <>
               {l.status === 'active' && <><button className="btn teal" onClick={() => setStatus('sold')}>Mark as sold</button><button className="btn soft" onClick={() => setStatus('reserved')}>Reserve</button></>}
@@ -116,7 +129,7 @@ export function ListingDetail() {
             <button className="btn soft" onClick={() => shareLink(`/l/${l.id}`, l.title, toast)} aria-label="Share"><Icon name="share" /></button>
             {!mine && <Menu items={[{ label: 'Report listing', onClick: () => guard(() => setReport(true)) }]} />}
           </div>
-          <div className="muted sm">Meet in a public place and never send money before you've seen the item. twiqo doesn't hold funds yet — agree payment directly.</div>
+          <div className="muted sm">Meet in a public place and never send money before you've seen the item.</div>
           <h2 className="sec" style={{ marginTop: 14 }}>Questions &amp; comments</h2>
           <Comments target={{ type: 'listing', id: l.id }} />
         </div>

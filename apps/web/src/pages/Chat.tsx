@@ -7,13 +7,21 @@ import { useAuth } from '../auth';
 import { Icon, Ticks } from '../components/Icon';
 import { useToast } from '../components/Toast';
 import { OfferCard } from '../components/transport';
+import { OffersList } from './Deals';
 import { Avatar, ImageUploader, ReportDialog, State, ago, errMsg, type Uploaded } from '../components/ui';
 
 export function Inbox() {
+  const [sp, setSp] = useSearchParams(); const nav = useNavigate(); const tab = sp.get('tab') === 'offers' ? 'offers' : 'messages';
   const [q, setQ] = useState(''); const [unreadOnly, setUnreadOnly] = useState(false);
   const c = useQuery({ queryKey: ['convs', q], queryFn: () => api('/conversations', { query: { q } }) });
+  const waiting = useQuery({ queryKey: ['offers', 'received'], queryFn: () => api('/offers', { query: { role: 'received', state: 'active' } }) });
+  const nOff = waiting.data?.items?.length ?? 0;
   return (
-    <main className="main"><h1 className="page">Messages</h1>
+    <main className="main"><h1 className="page">Inbox</h1>
+      <div className="chips b1inbtabs" role="tablist" aria-label="Inbox"><button role="tab" aria-selected={tab === 'messages'} className={`chip ${tab === 'messages' ? 'on' : ''}`} onClick={() => setSp({}, { replace: true })}>Messages</button>
+        <button role="tab" aria-selected={tab === 'offers'} className={`chip ${tab === 'offers' ? 'on' : ''}`} onClick={() => setSp({ tab: 'offers' }, { replace: true })}>Offers{nOff > 0 ? ` · ${nOff}` : ''}</button>
+        <button role="tab" aria-selected={false} className="chip" onClick={() => nav('/notifications')}>Alerts</button></div>
+      {tab === 'offers' ? <OffersList /> : <>
       <div style={{ padding: '0 16px 12px' }}><input className="input" aria-label="Search conversations" placeholder="Search conversations" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="cfilt"><button className={!unreadOnly ? 'on' : ''} onClick={() => setUnreadOnly(false)}>All</button><button className={unreadOnly ? 'on' : ''} onClick={() => setUnreadOnly(true)}>Unread{c.data ? ` · ${c.data.items.filter((x: any) => x.unread > 0).length}` : ''}</button></div>
       {c.isLoading ? <State kind="loading" /> : c.isError ? <State kind="error" /> : c.data.items.length === 0 ? <State kind="empty" title={q ? 'No matches' : 'No messages yet'} text={q ? undefined : 'Message a seller from any listing to start a conversation.'} action={!q && <Link className="btn" to="/market">Browse the market</Link>} />
@@ -23,6 +31,7 @@ export function Inbox() {
               {x.subject && <div className="sm" style={{ color: 'var(--blue)', fontWeight: 600 }}>Re: {x.subject.title}</div>}
               <div className="last">{x.last_message ? (x.last_message.kind === 'image' ? '📷 Photo' : x.last_message.kind === 'voice' ? '🎤 Voice message' : x.last_message.body) : 'No messages yet'}</div></div>
             {x.unread > 0 && <span className="unread" aria-label={`${x.unread} unread`}>{x.unread}</span>}</Link>))}</div>}
+      </>}
     </main>
   );
 }
