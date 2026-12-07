@@ -64,7 +64,7 @@ export function Move() {
             <div className="mv2ft"><CityInput id="mf" label={tab === 'services' ? 'Your city' : 'From'} value={from} onChange={setFrom} />
               {tab !== 'services' && <button type="button" className="mv2swap" onClick={swap} aria-label="Swap from and to">⇄</button>}
               {tab !== 'services' && <CityInput id="mt" label="To" value={to} onChange={setTo} />}</div>
-            <div className="mv2fb">{tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></div>}
+            <div className="mv2fb">{tab !== 'services' && <div className="field"><label htmlFor="md">{tab === 'journeys' ? 'Leaving after' : 'Pickup after'}</label><div className="mv2dt"><input id="md" type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} />{!date && <span className="mv2ph" aria-hidden="true">Any date</span>}</div></div>}
               <button className="mv2go">{tab === 'journeys' ? 'Search' : tab === 'requests' ? 'Search' : 'Search'}</button></div>
             {tab !== 'services' && sp.get('from') && sp.get('to') && <div className="mv2alert"><RouteAlert from={sp.get('from')!} to={sp.get('to')!} tab={tab as 'journeys' | 'requests'} /></div>}
             {tab === 'journeys' && <div className="mv2hint">We look for drivers who pass through your pickup and drop-off, not only drivers with the exact same start and end.</div>}

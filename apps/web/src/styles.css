@@ -1311,3 +1311,16 @@ small{font-size:12px}
   .mv2list .card,.mv2list a.card,.mv2list article.card{margin:0 var(--gut) 8px!important}
   .b1msearch .searchbox input{font-size:16px}
 }
+/* Move search: date placeholder + aligned search button; Admin ads list as a readable phone card */
+.mv2dt{position:relative}.mv2ph{position:absolute;left:2px;right:40px;top:2px;bottom:2px;display:flex;align-items:center;padding-left:10px;background:#fff;border-radius:10px;color:#8A94AE;font-size:16px;pointer-events:none}
+@media(max-width:899px){
+  .mv2fb{align-items:end;grid-template-columns:minmax(0,1fr) 112px}.mv2fb:not(:has(.field)){grid-template-columns:1fr}
+  .mv2go{min-height:42px;height:42px}
+  .adtbl td{display:block!important;text-align:left!important;padding:6px 0!important;border-bottom:1px solid var(--line)!important}
+  .adtbl td:last-child{border-bottom:0!important}
+  .adtbl td::before{display:block!important;max-width:none!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:0 0 2px!important}
+  .adtbl td:nth-child(1)::before{content:"Advertiser"}.adtbl td:nth-child(2)::before{content:"Ad"}.adtbl td:nth-child(3)::before{content:"Where and when"}.adtbl td:nth-child(4)::before{content:"Budget"}.adtbl td:nth-child(5)::before{content:"Results"}.adtbl td:nth-child(6)::before{display:none!important}
+  .adtbl td:nth-child(2) .pill{margin:4px 4px 0 0}
+  .adtbl td:nth-child(2) div{max-width:none!important}
+  .adtbl td:nth-child(2) b{display:block;font-size:14px}
+}
