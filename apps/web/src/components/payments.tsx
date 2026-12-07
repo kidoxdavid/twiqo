@@ -73,14 +73,15 @@ export function PaymentPanel({ kind, id, status, funds, buyerSide, canPay, dispu
 export const DISPUTE_REASONS: Record<string, string> = { not_delivered: 'Item never arrived', not_as_described: 'Not as described', damaged: 'Damaged', no_show: 'No-show', payment_issue: 'Payment problem', other: 'Something else' };
 
 export function ReportProblem({ subject, onDone }: { subject: { order_id?: string; booking_id?: string }; onDone: (id: string) => void }) {
-  const toast = useToast(); const [open, setOpen] = useState(false); const [reason, setReason] = useState('not_as_described'); const [text, setText] = useState(''); const [busy, setBusy] = useState(false);
+  const toast = useToast(); const [open, setOpen] = useState(false); const [reason, setReason] = useState('not_as_described'); const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   return <>
-    <button className="btn ghost" onClick={() => setOpen(true)}>{t('pay.report')}</button>
+    <button className="btn ghost" onClick={() => { setErr(''); setOpen(true); }}>{t('pay.report')}</button>
     {open && <Modal onClose={() => setOpen(false)} title="Report a problem"><div className="col">
       <div className="field"><label htmlFor="dr">What went wrong?</label><select id="dr" className="input" value={reason} onChange={(e) => setReason(e.target.value)}>{Object.entries(DISPUTE_REASONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div className="field"><label htmlFor="dd">Tell us what happened</label><textarea id="dd" className="input" style={{ minHeight: 100 }} value={text} onChange={(e) => setText(e.target.value)} placeholder="At least a couple of sentences, so our team can review it." /></div>
       <div className="muted sm">The other person is told and can reply. Completion is paused until our team has reviewed it. This is a review by twiqo staff, not an insurance claim or a guarantee of a refund.</div>
-      <button className="btn" disabled={busy || text.trim().length < 10} onClick={async () => { setBusy(true); try { const d = await api('/disputes', { body: { ...subject, reason, description: text.trim() } }); toast('Report sent'); setOpen(false); onDone(d.id); } catch (e) { toast(errMsg(e), 'err'); } finally { setBusy(false); } }}>Send report</button></div></Modal>}
+      {err && <div className="err" role="alert">{err}</div>}
+      <button className="btn" disabled={busy || text.trim().length < 10} onClick={async () => { setBusy(true); setErr(''); try { const d = await api('/disputes', { body: { ...subject, reason, description: text.trim() } }); toast('Report sent'); setOpen(false); onDone(d.id); } catch (e) { setErr(errMsg(e) || 'We could not send your report. Please try again.'); } finally { setBusy(false); } }}>Send report</button></div></Modal>}
   </>;
 }
 
