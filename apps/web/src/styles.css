@@ -1336,3 +1336,10 @@ small{font-size:12px}
 .mv2dates button::after,.mv2pick::after{content:'';position:absolute;inset:-7px -2px}
 .mv2pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .mv2form{gap:10px}.mv2go{width:100%;min-height:42px;height:42px;border-radius:12px}
+
+/* Move filters (approved option B): one summary line + bottom sheet */
+.mv2sum{display:flex;align-items:center;gap:8px;width:calc(100% - 28px);margin:10px 14px 0;height:40px;padding:0 12px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:12px;font-weight:700;text-align:left}
+.mv2sum svg{width:16px;height:16px;color:var(--ink2)}.mv2sum span{flex:1;min-width:0;color:var(--ink2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mv2sum span.on{color:var(--navy);font-weight:700}.mv2sum i{font-style:normal;color:var(--blue);font-weight:800}
+.mv2fs .link{min-height:44px}
+.mv2g{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin:12px 0 6px}
+.mv2ch{display:flex;flex-wrap:wrap;gap:6px}

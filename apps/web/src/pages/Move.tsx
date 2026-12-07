@@ -44,14 +44,22 @@ export function Move() {
   const swap = () => { setFrom(to); setTo(from); };
   const FILTER_KEYS = ['vehicle', 'maxp', 'kg', 'id', 'ins'];
   const noun = tab === 'journeys' ? 'driver' : tab === 'requests' ? 'request' : 'service';
-  const filters = tab === 'journeys' && <div className="mv2filters" role="group" aria-label="Filter drivers">
-    <select aria-label="Vehicle" className={sp.get('vehicle') ? 'on' : ''} value={sp.get('vehicle') ?? ''} onChange={(e) => set('vehicle', e.target.value)}><option value="">Vehicle</option>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-    <select aria-label="Highest price" className={sp.get('maxp') ? 'on' : ''} value={sp.get('maxp') ?? ''} onChange={(e) => set('maxp', e.target.value)}><option value="">Price</option>{[50, 100, 200, 500].map((n) => <option key={n} value={n}>Up to ${n}</option>)}</select>
-    <select aria-label="Space left" className={sp.get('kg') ? 'on' : ''} value={sp.get('kg') ?? ''} onChange={(e) => set('kg', e.target.value)}><option value="">Space left</option>{[50, 100, 250, 500].map((n) => <option key={n} value={n}>{n}+ kg free</option>)}</select>
-    <button type="button" className={`fchip ${sp.get('id') ? 'on' : ''}`} aria-pressed={!!sp.get('id')} onClick={() => set('id', sp.get('id') ? '' : '1')}>✓ Verified</button>
-    <button type="button" className={`fchip ${sp.get('ins') ? 'on' : ''}`} aria-pressed={!!sp.get('ins')} onClick={() => set('ins', sp.get('ins') ? '' : '1')}>Insured</button>
-    {FILTER_KEYS.some((k) => sp.get(k)) && <button type="button" className="fclear" onClick={() => { const n = new URLSearchParams(sp); FILTER_KEYS.forEach((k) => n.delete(k)); setSp(n, { replace: true }); }}>Clear</button>}
-  </div>;
+  const [fOpen, setFOpen] = useState(false);
+  const PRICES = [50, 100, 200, 500], KGS = [50, 100, 250, 500];
+  const activeBits = [sp.get('vehicle') ? (VEHICLES as Record<string, string>)[sp.get('vehicle')!] ?? sp.get('vehicle') : '', sp.get('maxp') ? `Up to $${sp.get('maxp')}` : '', sp.get('kg') ? `${sp.get('kg')}+ kg free` : '', sp.get('id') ? 'Verified' : '', sp.get('ins') ? 'Insured' : ''].filter(Boolean) as string[];
+  const clearFilters = () => { const n = new URLSearchParams(sp); FILTER_KEYS.forEach((k) => n.delete(k)); setSp(n, { replace: true }); };
+  const Opt = ({ k, v, label }: { k: string; v: string; label: string }) => <button type="button" className={`chip ${(sp.get(k) ?? '') === v ? 'on' : ''}`} aria-pressed={(sp.get(k) ?? '') === v} onClick={() => set(k, v)}>{label}</button>;
+  const filters = tab === 'journeys' && <>
+    <button type="button" className="mv2sum" aria-haspopup="dialog" onClick={() => setFOpen(true)}><Icon name="filter" /><span className={activeBits.length ? 'on' : ''}>{activeBits.length ? activeBits.join(' · ') : 'Filters: any vehicle, price or space'}</span><i>Edit ⌄</i></button>
+    {fOpen && <div className="scrim" onClick={() => setFOpen(false)}><div className="sheet mv2fs" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.stopPropagation()}>
+      <div className="grab" /><div className="row"><h2 className="sp" style={{ fontSize: 16 }}>Filters</h2>{activeBits.length > 0 && <button type="button" className="link" onClick={clearFilters}>Clear all</button>}</div>
+      <div className="mv2g">Vehicle</div><div className="mv2ch"><Opt k="vehicle" v="" label="Any" />{Object.entries(VEHICLES).map(([k, v]) => <Opt key={k} k="vehicle" v={k} label={v as string} />)}</div>
+      <div className="mv2g">Highest price</div><div className="mv2ch"><Opt k="maxp" v="" label="Any" />{PRICES.map((n) => <Opt key={n} k="maxp" v={String(n)} label={`$${n}`} />)}</div>
+      <div className="mv2g">Space left</div><div className="mv2ch"><Opt k="kg" v="" label="Any" />{KGS.map((n) => <Opt key={n} k="kg" v={String(n)} label={`${n}+ kg`} />)}</div>
+      <div className="mv2g">Trust</div><div className="mv2ch"><button type="button" className={`chip ${sp.get('id') ? 'on' : ''}`} aria-pressed={!!sp.get('id')} onClick={() => set('id', sp.get('id') ? '' : '1')}>✓ Verified driver</button><button type="button" className={`chip ${sp.get('ins') ? 'on' : ''}`} aria-pressed={!!sp.get('ins')} onClick={() => set('ins', sp.get('ins') ? '' : '1')}>Insured</button></div>
+      <button type="button" className="btn block" style={{ marginTop: 14, background: 'var(--navy)' }} onClick={() => setFOpen(false)}>{q.isLoading ? 'Show results' : `Show ${items.length}${q.hasNextPage ? '+' : ''} driver${items.length === 1 && !q.hasNextPage ? '' : 's'}`}</button>
+    </div></div>}
+  </>;
   return (
     <main className="main mv2">
       <div className="mv2h"><h1>Move</h1><HowLink />{me && <><Link className="mv2chip" to="/bookings">My moves</Link><Link className="mv2chip" to="/offers">Offers</Link></>}{desk && <button className="mv2post" onClick={() => setPostOpen(true)}>＋ Post</button>}</div>
