@@ -50,8 +50,13 @@ export function Move() {
   return (
     <main className="main mv2">
       <div className="mv2h"><h1>Move</h1><HowLink />{me && <><Link className="mv2chip" to="/bookings">My moves</Link><Link className="mv2chip" to="/offers">Offers</Link></>}{desk && <button className="mv2post" onClick={() => setPostOpen(true)}>＋ Post</button>}</div>
+      <div className="b1intents b1moveint">
+        <Link to="/create/journey" className="b1int blue"><Icon name="truck" /><b>I have space on a trip</b><small>Post where you're going. Senders send offers; you accept, counter or decline.</small><span className="b1go">Post a trip</span></Link>
+        <Link to="/create/request" className="b1int teal"><Icon name="box" /><b>I need something moved</b><small>Describe it once. Drivers already going that way make offers.</small><span className="b1go">Send an item</span></Link>
+        <Link to="/create/service" className="b1int navy"><Icon name="truck" /><b>I run a delivery service</b><small>Same-day or local deliveries with your own pricing and area.</small><span className="b1go">Offer a service</span></Link>
+      </div>
       <div className="mv2tabs" role="tablist" aria-label="Move">
-        {(['journeys', 'requests', 'matches', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{k === 'matches' ? 'For my trips' : t(`move.tab.${k}`)}</button>)}
+        {(['journeys', 'requests', 'matches', 'services'] as Tab[]).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => set('tab', k === 'journeys' ? '' : k)}>{({ journeys: 'Trips', requests: 'Things to move', services: 'Delivery services', matches: 'For my trips' } as Record<string, string>)[k]}</button>)}
       </div>
       {tab === 'matches' ? <BrowseRequests embedded /> : <div className="mv2grid">
         <aside className="mv2side">

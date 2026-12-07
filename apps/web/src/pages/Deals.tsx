@@ -126,7 +126,7 @@ export function BookingPage() {
   const call = async (path: string, body: unknown = {}, ok = 'Updated') => { setBusy(true); try { await api(`/bookings/${id}/${path}`, { body }); toast(ok); refresh(); return true; } catch (e) { toast(errMsg(e), 'err'); return false; } finally { setBusy(false); } };
   return (
     <main className="main"><div className="row" style={{ padding: '0 16px 8px' }}><button onClick={() => nav('/bookings')} aria-label="Back"><Icon name="back" /></button><h1 style={{ fontSize: 22, fontWeight: 800 }}>Your move</h1><span className="sp" /><span className={`pill ${b.status === 'completed' ? 't' : b.status === 'cancelled' ? 'r' : 'b'}`}>{b.status.replace('_', ' ')}</span></div>
-      <div className="col" style={{ padding: '0 16px' }}>
+      <div className="col b1bk" style={{ padding: "0 16px" }}>
         <div className="card pad col" style={{ gap: 8 }}>
           <div className="row"><Link to={`/r/${b.shipment.request_id}`} style={{ fontWeight: 800, fontSize: 18, flex: 1 }}>{b.shipment.title}</Link><b style={{ fontSize: 18 }}>{money(b.agreed_cents)}</b></div>
           <RouteLine from={b.shipment.from.city} to={b.shipment.to.city} />
