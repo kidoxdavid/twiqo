@@ -54,13 +54,15 @@ const today = () => new Date().toISOString().slice(0, 10);
 export async function driverTrust(userId: string, db: Db = pool) {
   const docs = (await db.query(`SELECT DISTINCT kind FROM driver_documents WHERE user_id=$1 AND status='approved' AND expires_on >= current_date`, [userId])).rows.map((r) => r.kind as string);
   const idv = (await db.query('SELECT identity_verified_at FROM user_profiles WHERE user_id=$1', [userId])).rows[0]?.identity_verified_at;
-  return { identity: !!idv, licence: docs.includes('drivers_licence'), registration: docs.includes('vehicle_registration'), insurance: docs.includes('insurance') };
+  const pa = (await db.query('SELECT charges_enabled, payouts_enabled FROM payment_accounts WHERE user_id=$1', [userId])).rows[0];
+  return { identity: !!idv, licence: docs.includes('drivers_licence'), registration: docs.includes('vehicle_registration'), insurance: docs.includes('insurance'), payouts: !!(pa?.charges_enabled && pa?.payouts_enabled) };
 }
 export async function missingDriverRequirements(userId: string, db: Db = pool) {
   const t = await driverTrust(userId, db); const need = (await setting<string[]>('transport.required_documents', ['drivers_licence'], db));
   const miss: string[] = []; if (!t.identity) miss.push('identity');
   const map: Record<string, boolean> = { drivers_licence: t.licence, vehicle_registration: t.registration, insurance: t.insurance };
   for (const k of need) if (!map[k]) miss.push(k);
+  if ((await setting('transport.require_payout_account', true, db)) === true && !t.payouts) miss.push('payout_account');
   return miss;
 }
 /** Applied when posting a journey or delivery service, if the platform requires verified drivers. */
@@ -68,6 +70,20 @@ export async function assertDriverAllowed(userId: string, db: Db = pool, enforce
   if (!(enforce ?? (await setting('transport.require_verified_driver', false, db)) === true)) return;
   const miss = await missingDriverRequirements(userId, db);
   if (miss.length) throw new HttpError(403, 'To offer transport you need to finish driver verification first.', 'driver_verification_required');
+}
+/** True when the driver has everything required: this is what the "Verified driver" badge means. */
+export async function isVerifiedDriver(userId: string, db: Db = pool) { return (await missingDriverRequirements(userId, db)).length === 0; }
+/** The badge: everything checked, regardless of platform settings. */
+export async function hasDriverBadge(userId: string, db: Db = pool) { const t = await driverTrust(userId, db); return t.identity && t.licence && t.registration && t.insurance && t.payouts; }
+/** Whether a trip or service posted now can go live. When verification is not enforced it always can. */
+export async function canGoLive(userId: string, db: Db = pool) {
+  if ((await setting('transport.require_verified_driver', false, db)) !== true) return true;
+  return isVerifiedDriver(userId, db);
+}
+/** Call after anything that could complete the checklist (document approved, payout account ready, identity verified). */
+export async function refreshDriverTrips(userId: string) {
+  try { if (await isVerifiedDriver(userId)) { const { activateAwaitingTrips } = await import('./transport.js'); await activateAwaitingTrips(userId); } }
+  catch (e) { console.error('refreshDriverTrips failed', (e as Error).message); }
 }
 /** Instant book is for drivers other people can rely on: identity-verified, or enough completed deliveries with good ratings. */
 export async function isTrustedDriver(userId: string, db: Db = pool) {
@@ -80,7 +96,7 @@ export async function isTrustedDriver(userId: string, db: Db = pool) {
 trust.get('/driver/documents', requireAuth, wrap(async (req, res) => {
   const me = req.user!.id;
   const items = (await pool.query(`SELECT id, kind, mime, expires_on, status, review_note, created_at FROM driver_documents WHERE user_id=$1 AND status <> 'replaced' ORDER BY created_at DESC`, [me])).rows;
-  res.json({ items, trust: await driverTrust(me), required: ['identity', ...(await setting<string[]>('transport.required_documents', ['drivers_licence']))], missing: await missingDriverRequirements(me),
+  res.json({ items, trust: await driverTrust(me), required: ['identity', ...(await setting<string[]>('transport.required_documents', ['drivers_licence'])), ...((await setting('transport.require_payout_account', true)) === true ? ['payout_account'] : [])], missing: await missingDriverRequirements(me),
     enforced: (await setting('transport.require_verified_driver', false)) === true,
     note: 'Documents are private. Only you and twiqo reviewers can see them; other people only see a badge. twiqo checks that a document looks genuine and is current. It does not verify insurance coverage with your insurer.' });
 }));
@@ -117,6 +133,7 @@ trust.post('/admin/driver-documents/:id/review', requirePermission('review.docum
     await audit(c, req.user!.id, `document.${b.decision}`, 'driver_document', id, null, { kind: d.kind, note: b.note ?? null }, req.ip ?? null);
     await notify(c, { userId: d.user_id, type: 'document_review', targetType: 'account', targetId: d.user_id, data: { decision: b.decision === 'approve' ? 'approved' : 'rejected', kind: d.kind, note: b.note } });
   });
+  if (b.decision === 'approve') { const d = (await pool.query('SELECT user_id FROM driver_documents WHERE id=$1', [id])).rows[0]; if (d) await refreshDriverTrips(d.user_id); }
   res.status(204).end();
 }));
 

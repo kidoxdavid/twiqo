@@ -88,15 +88,16 @@ browse.get('/drivers', optionalAuth, wrap(async (req, res) => {
 /** The go-live checklist for someone who wants to carry things: what is done, what is waiting for review, what is left. */
 browse.get('/me/driver-readiness', requireAuth, wrap(async (req, res) => {
   const me = req.user!.id;
-  const required = ['identity', ...(await setting<string[]>('transport.required_documents', ['drivers_licence']))];
+  const required = ['identity', ...(await setting<string[]>('transport.required_documents', ['drivers_licence'])), ...((await setting('transport.require_payout_account', true)) === true ? ['payout_account'] : [])];
   const enforced = (await setting('transport.require_verified_driver', false)) === true;
   const missing = await missingDriverRequirements(me);
   const pending = new Set((await pool.query(`SELECT DISTINCT kind FROM driver_documents WHERE user_id=$1 AND status='pending'`, [me])).rows.map((r) => r.kind as string));
   const rejected = new Set((await pool.query(`SELECT DISTINCT d.kind FROM driver_documents d WHERE d.user_id=$1 AND d.status='rejected' AND NOT EXISTS (SELECT 1 FROM driver_documents d2 WHERE d2.user_id=$1 AND d2.kind=d.kind AND d2.status IN ('pending','approved'))`, [me])).rows.map((r) => r.kind as string));
-  const label: Record<string, string> = { identity: 'Verify your identity', drivers_licence: "Upload your driver's licence", vehicle_registration: 'Upload your vehicle registration', insurance: 'Upload your insurance' };
+  const label: Record<string, string> = { identity: 'Verify your identity', drivers_licence: "Upload your driver's licence", vehicle_registration: 'Upload your vehicle registration', insurance: 'Upload your insurance', payout_account: 'Set up your payout account' };
   const steps: { key: string; label: string; state: string }[] = required.map((k) => ({ key: k, label: label[k] ?? k, state: !missing.includes(k) ? 'done' : pending.has(k) ? 'in_review' : rejected.has(k) ? 'needs_attention' : 'todo' }));
   const hasTrip = Number((await pool.query(`SELECT count(*)::int n FROM journeys WHERE driver_id=$1 AND status IN ('open','full') AND departure_at >= now()`, [me])).rows[0].n) > 0;
   steps.push({ key: 'trip', label: 'Post your first trip', state: hasTrip ? 'done' : 'todo' });
   const ready = steps.filter((s) => s.key !== 'trip').every((s) => s.state === 'done');
-  res.json({ steps, ready, enforced, done: steps.filter((s) => s.state === 'done').length, total: steps.length, can_post_trip: !enforced || ready });
+  const awaiting = Number((await pool.query(`SELECT (SELECT count(*) FROM journeys WHERE driver_id=$1 AND status='awaiting_verification') + (SELECT count(*) FROM transport_services WHERE provider_id=$1 AND status='awaiting_verification') AS n`, [me])).rows[0].n);
+  res.json({ steps, ready, enforced, done: steps.filter((s) => s.state === 'done').length, total: steps.length, can_post_trip: true, goes_live: !enforced || ready, awaiting_trips: awaiting, verified_driver: ready });
 }));

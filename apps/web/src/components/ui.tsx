@@ -12,6 +12,8 @@ export function Avatar({ user, size = 40 }: { user: { display_name?: string; use
   return <div className="av" style={{ width: size, height: size, fontSize: size * 0.4 }}>{user.avatar_url ? <img src={user.avatar_url} alt="" loading="lazy" /> : initial}</div>;
 }
 export const Verified = () => <Icon name="shield" className="vf" />;
+/** Shown beside a driver's name once identity, licence, registration, insurance and payouts are all checked. */
+export const DriverBadge = () => <span className="vdb" title="Identity, licence, registration, insurance and payout account all checked by twiqo">✓ Verified driver</span>;
 /** Earned from real activity: most recent deliveries had the driver posting updates. Never shown for a lapsed habit. */
 export const KeepsPosted = () => <span className="kp" title="This driver posted updates on most of their recent deliveries"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l5 5 11-11" /></svg>Keeps you posted</span>;
 export function UpdateHabitCard({ d }: { d: { keeps_posted: boolean; delivered: number; with_updates: number; comm_score: number | null } }) {

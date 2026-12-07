@@ -6,7 +6,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from './Icon';
 import { useToast } from './Toast';
-import { Avatar, Modal, State, Verified, ago, errMsg, money, KeepsPosted } from './ui';
+import { Avatar, Modal, State, DriverBadge, Verified, ago, errMsg, money, KeepsPosted } from './ui';
 
 export const VEHICLES: Record<string, string> = { car: 'Car', suv: 'SUV', pickup_truck: 'Pickup truck', cargo_van: 'Cargo van', box_truck: 'Box truck', trailer: 'Trailer', other: 'Other' };
 export const CATEGORIES: Record<string, string> = { furniture: 'Furniture', appliances: 'Appliances', boxes: 'Boxes', tires: 'Tires', bikes: 'Bikes', equipment: 'Equipment', building_materials: 'Building materials', vehicle_parts: 'Vehicle parts', electronics: 'Electronics', other: 'Other' };
@@ -107,7 +107,7 @@ export function JourneyCard({ j, match, to }: { j: any; match?: Match; to?: stri
       <div className="jcover" aria-hidden="true"><Icon name="truck" /></div>
       <div className="jbody">
       <div className="row"><span className="ringav"><Avatar user={{ display_name: j.driver.display_name, avatar_url: j.driver.avatar_url }} size={42} /></span>
-        <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.verification_level === 'identity' && <Verified />} {j.driver.keeps_posted && <KeepsPosted />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
+        <div><div style={{ fontWeight: 700, fontSize: 14 }}>{j.business?.name ?? j.driver.display_name} {j.driver.driver_verified ? <DriverBadge /> : j.driver.verification_level === 'identity' && <Verified />} {j.driver.keeps_posted && <KeepsPosted />}</div><div className="row sm muted" style={{ gap: 6 }}><Stars avg={j.driver.rating_avg} count={j.driver.rating_count} completed={j.driver.completed} /><span>· {VEHICLES[j.vehicle_type]}</span></div></div>
         <span className="sp" />{match ? <span className={`pill ${match.level === 'great' ? 't' : match.level === 'good' ? 'b' : 'a'}`}>{match.score}%</span> : j.status === 'full' ? <span className="pill a">Full</span> : null}</div>
       <div style={{ margin: '12px 0 6px' }}><RouteLine from={j.origin.city} to={j.destination.city} /></div>
       {(j.proof?.route_completed > 0 || j.proof?.you_follow || j.proof?.insured) && <div className="proofline">{j.proof.you_follow ? <><Icon name="user" />You follow {j.driver.display_name}</> : j.proof.route_completed > 0 ? <><Icon name="check" />{j.proof.route_completed} deliver{j.proof.route_completed === 1 ? 'y' : 'ies'} completed on this route</> : <><Icon name="shield" />Insured driver</>}</div>}

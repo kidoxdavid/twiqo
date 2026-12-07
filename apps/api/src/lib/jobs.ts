@@ -9,6 +9,7 @@ import './delivery.js';
 import { removeVoice } from './voice.js';
 import { sendDigests } from './delivery.js';
 import { refundPayment, releaseDuePayments } from '../modules/payments.js';
+import { refreshDriverTrips } from '../modules/trust.js';
 import { sendUpdateNudges } from './updates.js';
 import { settleEndedAds } from '../modules/ads.js';
 import { paymentProvider } from './payments.js';
@@ -43,6 +44,7 @@ export async function runHousekeeping() {
   const bs = await pool.query(`SELECT id FROM bookings WHERE status='delivered' AND delivered_at < now() - ($1::int || ' hours')::interval AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id=bookings.id AND d.status='open')`, [hours]);
   for (const b of bs.rows) await tx((c) => completeBooking(c, b.id, null).then(() => undefined));
   out.released = await releaseDuePayments();
+  for (const u of (await pool.query(`SELECT DISTINCT driver_id AS id FROM journeys WHERE status='awaiting_verification' UNION SELECT DISTINCT provider_id FROM transport_services WHERE status='awaiting_verification'`)).rows) await refreshDriverTrips(u.id);
   out.bookings = bs.rowCount ?? 0;
 
   out.stories = (await pool.query(`UPDATE stories SET status='expired' WHERE status='active' AND expires_at < now()`)).rowCount ?? 0;

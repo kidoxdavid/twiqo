@@ -11,5 +11,8 @@ export default async function setup() {
   const { runMigrations } = await import('../src/db/migrate.js');
   const { pool } = await import('../src/db/pool.js');
   await runMigrations();
+  // tests start from the relaxed defaults; the verification tests switch enforcement on themselves
+  await pool.query(`UPDATE platform_settings SET value='false' WHERE key IN ('transport.require_verified_driver','transport.require_payout_account')`);
+  await pool.query(`UPDATE platform_settings SET value='["drivers_licence"]' WHERE key='transport.required_documents'`);
   await pool.end();
 }

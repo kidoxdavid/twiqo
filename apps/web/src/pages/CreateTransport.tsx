@@ -91,7 +91,7 @@ export function CreateJourney() {
   const [f, setF] = useState({ from: jsp.get('from') ?? me?.city ?? '', to: jsp.get('to') ?? '', depart: '', arrive: '', vehicle: 'pickup_truck', kg: '', m3: '', len: '', wid: '', hei: '', price: '', ptype: 'negotiable', instant: false, detour: '20', loading: false, pref: '', dpref: '', desc: '' });
   const [via, setVia] = useState<string[]>([]); const [restr, setRestr] = useState<string[]>([]);
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
-  const s = useSubmit('/transport/journeys', (r) => `/j/${r.id}`);
+  const s = useSubmit('/transport/journeys', (r) => (r.awaiting_verification ? '/driver/go-live?saved=1' : `/j/${r.id}`));
   const local = (v: string) => (v ? new Date(v).toISOString() : undefined);
   return (
     <main className="main"><h1 className="page">Offer a journey</h1>
@@ -130,7 +130,7 @@ export function CreateService() {
   const { me } = useAuth();
   const [f, setF] = useState({ title: '', city: me?.city ?? '', radius: '30', intercity: false, vehicle: 'pickup_truck', kg: '', len: '', wid: '', hei: '', loading: false, model: 'flat', price: '', ptype: 'negotiable', desc: '' });
   const set = (k: string, v: unknown) => setF((p) => ({ ...p, [k]: v }));
-  const s = useSubmit('/transport/services', (r) => `/s/${r.id}`);
+  const s = useSubmit('/transport/services', (r) => (r.awaiting_verification ? '/driver/go-live?saved=1' : `/s/${r.id}`));
   return (
     <main className="main"><h1 className="page">Offer a delivery service</h1>
       <form className="card pad col" style={{ margin: '0 16px' }} onSubmit={(e) => { e.preventDefault(); s.run({ title: f.title.trim(), description: f.desc, vehicle_type: f.vehicle, service_city: f.city, service_radius_km: parseInt(f.radius) || 1, intercity: f.intercity, capacity_kg: num(f.kg),

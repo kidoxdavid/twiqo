@@ -1,4 +1,4 @@
-import { assertDriverAllowed, isTrustedDriver } from './trust.js';
+import { canGoLive, isTrustedDriver } from './trust.js';
 import { keepsPostedIdsSql } from '../lib/updates.js';
 import { queueSearchMatch } from './notifications.js';
 import { Router } from 'express';
@@ -227,7 +227,7 @@ transport.post('/transport/journeys', requireAuth, wrap(async (req, res) => {
   if (new Date(b.departure_at).getTime() < Date.now()) throw badRequest('Departure must be in the future');
   if (b.arrival_at && new Date(b.arrival_at) <= new Date(b.departure_at)) throw badRequest('Arrival must be after departure');
   await checkText(b.description);
-  await assertDriverAllowed(uid);
+  const live = await canGoLive(uid);
   if (b.instant_book && !(await isTrustedDriver(uid))) throw new HttpError(422, 'Instant book is available once your identity is verified, or after enough successful deliveries.', 'not_trusted');
   const id = await tx(async (c) => {
     const o = await requirePlace(b.origin_city, b.origin_province, c); const d = await requirePlace(b.dest_city, b.dest_province, c);
@@ -237,18 +237,19 @@ transport.post('/transport/journeys', requireAuth, wrap(async (req, res) => {
     if (pts.length === 2 && o.lat === d.lat && o.lng === d.lng) throw badRequest('Origin and destination must be different. For local moves, offer a service instead.');
     const wkt = `LINESTRING(${pts.map((p) => `${p.lng} ${p.lat}`).join(', ')})`;
     const r = await c.query(
-      `INSERT INTO journeys(driver_id,business_id,description,origin_city,origin_province,origin,dest_city,dest_province,dest,waypoints,route,distance_km,max_detour_km,departure_at,arrival_at,vehicle_type,
+      `INSERT INTO journeys(status,driver_id,business_id,description,origin_city,origin_province,origin,dest_city,dest_province,dest,waypoints,route,distance_km,max_detour_km,departure_at,arrival_at,vehicle_type,
          capacity_kg,capacity_m3,remaining_kg,remaining_m3,max_length_cm,max_width_cm,max_height_cm,item_restrictions,price_cents,price_type,pickup_preferences,delivery_preferences,helps_loading,instant_book)
-       VALUES ($1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326)::geography,$8,$9,ST_SetSRID(ST_MakePoint($10,$11),4326)::geography,$12,ST_GeogFromText($13),
+       VALUES ($30,$1,$2,$3,$4,$5,ST_SetSRID(ST_MakePoint($6,$7),4326)::geography,$8,$9,ST_SetSRID(ST_MakePoint($10,$11),4326)::geography,$12,ST_GeogFromText($13),
          round(ST_Length(ST_GeogFromText($13))/1000),$14,$15,$16,$17,$18,$19,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29) RETURNING id`,
       [uid, b.business_id ?? null, b.description, o.city, o.province, o.lng, o.lat, d.city, d.province, d.lng, d.lat, JSON.stringify(wps.map((w) => ({ city: w.city, province: w.province, lat: w.lat, lng: w.lng }))), `SRID=4326;${wkt}`,
         b.max_detour_km, b.departure_at, b.arrival_at ?? null, b.vehicle_type, b.capacity_kg, b.capacity_m3 ?? null, b.max_length_cm ?? null, b.max_width_cm ?? null, b.max_height_cm ?? null,
-        b.item_restrictions, b.price_cents, b.price_type, b.pickup_preferences ?? null, b.delivery_preferences ?? null, b.helps_loading, b.instant_book]);
-    await syncFeed(c, 'journey', r.rows[0].id, uid, b.business_id ?? null, 'public', true, `(SELECT origin FROM journeys WHERE id='${r.rows[0].id}')`);
+        b.item_restrictions, b.price_cents, b.price_type, b.pickup_preferences ?? null, b.delivery_preferences ?? null, b.helps_loading, b.instant_book, live ? 'open' : 'awaiting_verification']);
+    await syncFeed(c, 'journey', r.rows[0].id, uid, b.business_id ?? null, 'public', live, `(SELECT origin FROM journeys WHERE id='${r.rows[0].id}')`);
     return r.rows[0].id as string;
   });
-  void notifyMatchesForJourney(id); void ensureRoadRoute('journeys', id);
-  res.status(201).json((await hydrateJourneys([id], uid)).get(id));
+  if (live) void notifyMatchesForJourney(id);
+  void ensureRoadRoute('journeys', id);
+  res.status(201).json({ ...(await hydrateJourneys([id], uid)).get(id), awaiting_verification: !live });
 }));
 
 async function loadJourney(id: string, viewer: string | null) {
@@ -359,19 +360,33 @@ const serviceSchema = z.object({
 transport.post('/transport/services', requireAuth, wrap(async (req, res) => {
   const b = serviceSchema.parse(req.body); const uid = req.user!.id;
   await checkText(b.title); await checkText(b.description);
-  await assertDriverAllowed(uid);
+  const live = await canGoLive(uid);
   const id = await tx(async (c) => {
     const pl = await requirePlace(b.service_city, b.service_province, c);
     if (b.business_id && !(await can(b.business_id, uid, 'delivery'))) throw forbidden('You cannot post for this business');
     const r = await c.query(
-      `INSERT INTO transport_services(provider_id,business_id,title,description,vehicle_type,service_city,service_province,service_center,service_radius_km,intercity,capacity_kg,max_length_cm,max_width_cm,max_height_cm,helps_loading,item_restrictions,pricing_model,price_cents,price_type)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,ST_SetSRID(ST_MakePoint($8,$9),4326)::geography,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING id`,
-      [uid, b.business_id ?? null, b.title, b.description, b.vehicle_type, pl.city, pl.province, pl.lng, pl.lat, b.service_radius_km, b.intercity, b.capacity_kg, b.max_length_cm ?? null, b.max_width_cm ?? null, b.max_height_cm ?? null, b.helps_loading, b.item_restrictions, b.pricing_model, b.price_cents, b.price_type]);
-    await syncFeed(c, 'transport_service', r.rows[0].id, uid, b.business_id ?? null, 'public', true, `(SELECT service_center FROM transport_services WHERE id='${r.rows[0].id}')`);
+      `INSERT INTO transport_services(status,provider_id,business_id,title,description,vehicle_type,service_city,service_province,service_center,service_radius_km,intercity,capacity_kg,max_length_cm,max_width_cm,max_height_cm,helps_loading,item_restrictions,pricing_model,price_cents,price_type)
+       VALUES ($21,$1,$2,$3,$4,$5,$6,$7,ST_SetSRID(ST_MakePoint($8,$9),4326)::geography,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING id`,
+      [uid, b.business_id ?? null, b.title, b.description, b.vehicle_type, pl.city, pl.province, pl.lng, pl.lat, b.service_radius_km, b.intercity, b.capacity_kg, b.max_length_cm ?? null, b.max_width_cm ?? null, b.max_height_cm ?? null, b.helps_loading, b.item_restrictions, b.pricing_model, b.price_cents, b.price_type, live ? 'active' : 'awaiting_verification']);
+    await syncFeed(c, 'transport_service', r.rows[0].id, uid, b.business_id ?? null, 'public', live, `(SELECT service_center FROM transport_services WHERE id='${r.rows[0].id}')`);
     return r.rows[0].id as string;
   });
-  res.status(201).json((await hydrateServices([id], uid)).get(id));
+  res.status(201).json({ ...(await hydrateServices([id], uid)).get(id), awaiting_verification: !live });
 }));
+
+/** Publish everything a driver posted while unverified. Called once the last verification step is complete. */
+export async function activateAwaitingTrips(userId: string) {
+  const js = await tx(async (c) => {
+    const rows = (await c.query(`UPDATE journeys SET status='open' WHERE driver_id=$1 AND status='awaiting_verification' AND departure_at > now() RETURNING id`, [userId])).rows;
+    await c.query(`UPDATE journeys SET status='expired' WHERE driver_id=$1 AND status='awaiting_verification'`, [userId]);
+    for (const j of rows) await setFeedStatus(c, 'journey', j.id, true);
+    const ss = (await c.query(`UPDATE transport_services SET status='active' WHERE provider_id=$1 AND status='awaiting_verification' RETURNING id`, [userId])).rows;
+    for (const x of ss) await setFeedStatus(c, 'transport_service', x.id, true);
+    if (rows.length + ss.length) await notify(c, { userId, type: 'booking_update', targetType: 'account', targetId: userId, data: { event: 'trip_live' }, dedupeKey: `triplive:${userId}:${Date.now() >> 16}` });
+    return rows.map((r) => r.id as string);
+  });
+  for (const id of js) void notifyMatchesForJourney(id);
+}
 
 transport.get('/transport/services/:id', optionalAuth, wrap(async (req, res) => {
   const id = uuid.parse(req.params.id); const viewer = req.user?.id ?? null;

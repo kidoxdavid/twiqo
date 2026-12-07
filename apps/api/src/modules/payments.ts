@@ -8,6 +8,7 @@ import type { Db } from '../db/pool.js';
 import { HttpError, badRequest, conflict, forbidden, notFound, wrap } from '../lib/errors.js';
 import { requireAuth } from '../lib/auth.js';
 import { audit } from '../lib/audit.js';
+import { refreshDriverTrips } from './trust.js';
 import { notify } from '../lib/notify.js';
 import { setting } from '../lib/policy.js';
 import { proDiscountBps } from './subscriptions.js';
@@ -61,6 +62,7 @@ export async function syncAccount(accountId: string) {
   const a = (await pool.query('SELECT user_id FROM payment_accounts WHERE provider_account_id=$1', [accountId])).rows[0]; if (!a) return;
   const pa = await paymentProvider().getAccount(accountId);
   await pool.query(`UPDATE payment_accounts SET charges_enabled=$2, payouts_enabled=$3, details_submitted=$4, requirements_due=$5, updated_at=now() WHERE provider_account_id=$1`, [accountId, pa.chargesEnabled, pa.payoutsEnabled, pa.detailsSubmitted, pa.requirementsDue]);
+  if (pa.chargesEnabled && pa.payoutsEnabled) await refreshDriverTrips(a.user_id);
   if (pa.chargesEnabled && pa.payoutsEnabled) await notify(pool, { userId: a.user_id, type: 'payment_update', targetType: 'account', targetId: a.user_id, data: { event: 'payouts_ready' }, dedupeKey: `payouts-ready:${a.user_id}` });
 }
 
@@ -318,6 +320,7 @@ export async function handleEvent(ev: NormalizedEvent, provider = paymentProvide
         if (v.status === 'verified') {
           await c.query(`UPDATE user_profiles SET verification_level='identity', identity_verified_at=coalesce(identity_verified_at, now()) WHERE user_id=$1`, [row.user_id]);
           await notify(c, { userId: row.user_id, type: 'payment_update', targetType: 'account', targetId: row.user_id, data: { event: 'identity_verified' }, dedupeKey: `idv:${v.sessionId}` });
+          followUps.push(() => refreshDriverTrips(row.user_id));
         }
       }
     } else if (ev.type === 'subscription.updated' && ev.subscription) {
@@ -365,6 +368,7 @@ payments.post('/payments/fake/onboarding/complete', requireAuth, wrap(async (req
   fakeOnly();
   const r = await pool.query(`UPDATE payment_accounts SET charges_enabled=true, payouts_enabled=true, details_submitted=true, requirements_due='{}', updated_at=now() WHERE user_id=$1 RETURNING provider_account_id`, [req.user!.id]);
   if (!r.rowCount) throw badRequest('Start payout setup first');
+  await refreshDriverTrips(req.user!.id);
   res.json(await accountView(req.user!.id));
 }));
 payments.post('/payments/fake/pay', requireAuth, wrap(async (req, res) => {

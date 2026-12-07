@@ -1,6 +1,6 @@
 # Plan: pay at confirmation, release to the driver after delivery
 
-Status: BUILT (backend, tests and booking page). Admin "Funds held" screen in the web app still to do. Mockups: `docs/mockups/pay_hold.png`.
+Status: BUILT (backend, tests and booking page). Admin "Funds held" screen built. Mockups: `docs/mockups/pay_hold.png`.
 
 ## What changes for people
 

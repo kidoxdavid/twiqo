@@ -100,12 +100,15 @@ const ownerSql = (idCol: string, role: 'transporter' | 'shipper') => `
   (SELECT count(*) FROM reviews rv WHERE rv.reviewee_id = ${idCol} AND rv.status='active' AND rv.revealed_at IS NOT NULL AND rv.role='${role}')::int AS rating_count,
   (SELECT count(*) FROM bookings bk WHERE bk.${role}_id = ${idCol} AND bk.status='completed')::int AS completed,
   EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id = ${idCol} AND dd.kind='drivers_licence' AND dd.status='approved' AND dd.expires_on >= current_date) AS licence_ok,
-  EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id = ${idCol} AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date) AS insurance_ok`;
+  EXISTS (SELECT 1 FROM driver_documents dd WHERE dd.user_id = ${idCol} AND dd.kind='insurance' AND dd.status='approved' AND dd.expires_on >= current_date) AS insurance_ok,
+  (pr.verification_level='identity'
+    AND (SELECT count(DISTINCT dd.kind) FROM driver_documents dd WHERE dd.user_id = ${idCol} AND dd.kind IN ('drivers_licence','vehicle_registration','insurance') AND dd.status='approved' AND dd.expires_on >= current_date) = 3
+    AND EXISTS (SELECT 1 FROM payment_accounts pa WHERE pa.user_id = ${idCol} AND pa.charges_enabled AND pa.payouts_enabled)) AS driver_verified`;
 
 const ownerView = (r: any, id: string) => ({
   id, username: r.username, display_name: r.display_name, avatar_url: av(r.avatar_key), verification_level: r.verification_level,
   rating_avg: r.rating_avg === null ? null : Number(r.rating_avg), rating_count: r.rating_count, completed: r.completed,
-  trust: { identity: r.verification_level === 'identity', licence: !!r.licence_ok, insurance: !!r.insurance_ok },
+  trust: { identity: r.verification_level === 'identity', licence: !!r.licence_ok, insurance: !!r.insurance_ok }, driver_verified: !!r.driver_verified,
 });
 const place = (city: string, province: string, pt: { x: number; y: number }, area?: string | null) => ({ city, province, lat: pt.y, lng: pt.x, ...(area !== undefined ? { area } : {}) });
 const ST = (c: string) => `json_build_object('x', ST_X(${c}::geometry), 'y', ST_Y(${c}::geometry))`;

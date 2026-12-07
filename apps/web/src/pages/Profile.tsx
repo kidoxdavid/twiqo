@@ -8,7 +8,7 @@ import { api } from '../api';
 import { useAuth } from '../auth';
 import { FeedListing, ListingCard, PostCard, useRequireAuth } from '../components/cards';
 import { useToast } from '../components/Toast';
-import { Avatar, ImageUploader, Menu, ReportDialog, State, UpdateHabitCard, Verified, ago, errMsg, type Uploaded } from '../components/ui';
+import { Avatar, ImageUploader, Menu, ReportDialog, State, UpdateHabitCard, DriverBadge, Verified, ago, errMsg, type Uploaded } from '../components/ui';
 import { JourneyCard, ServiceCard, RequestCard, Stars } from '../components/transport';
 
 export function Profile() {
@@ -31,7 +31,7 @@ export function Profile() {
       <div className="phead">
         <div style={{ border: '4px solid #fff', borderRadius: '50%', width: 92, height: 92, background: '#fff' }}><Avatar user={u} size={84} /></div>
         <div className="row" style={{ marginTop: 8, alignItems: 'flex-start' }}>
-          <div style={{ flex: 1 }}><h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4 }}>{u.display_name} {u.verification_level === 'identity' && <Verified />}</h1><div className="muted sm">@{u.username}{u.location ? ` · ${u.location.city}, ${u.location.province}` : ''}</div>{rv.data?.summary.count > 0 && <div style={{ marginTop: 2 }}><Stars avg={rv.data.summary.average} count={rv.data.summary.count} /></div>}</div>
+          <div style={{ flex: 1 }}><h1 style={{ fontSize: 22, fontWeight: 800, letterSpacing: -0.4 }}>{u.display_name} {u.verification_level === 'identity' && <Verified />}</h1>{u.driver_verified && <div style={{ marginTop: 4 }}><DriverBadge /></div>}<div className="muted sm">@{u.username}{u.location ? ` · ${u.location.city}, ${u.location.province}` : ''}</div>{rv.data?.summary.count > 0 && <div style={{ marginTop: 2 }}><Stars avg={rv.data.summary.average} count={rv.data.summary.count} /></div>}</div>
           {!self && me && <Menu items={[{ label: u.viewer.blocked ? 'Unblock' : 'Block', onClick: async () => { try { await api(`/blocks/${u.id}`, { method: u.viewer.blocked ? 'DELETE' : 'POST' }); toast(u.viewer.blocked ? 'Unblocked' : 'Blocked'); refresh(); if (!u.viewer.blocked) nav('/'); } catch (e) { toast(errMsg(e), 'err'); } } }, { label: 'Report', onClick: () => setReport(true) }]} />}
         </div>
         {u.bio && <p style={{ margin: '10px 0', lineHeight: 1.5 }}>{u.bio}</p>}

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { Icon } from '../components/Icon';
 import { RouteLine, fmtDate } from '../components/transport';
-import { Avatar, KeepsPosted, State, Verified, money } from '../components/ui';
+import { Avatar, DriverBadge, KeepsPosted, State, Verified, money } from '../components/ui';
 import { CATEGORIES } from '../components/transport';
 
 /** Open requests for drivers: what people need moved, how many offers it already has, and how soon. */
@@ -117,20 +117,22 @@ export function ForBusiness() {
 export function GoLive() {
   const q = useQuery({ queryKey: ['driver-readiness'], queryFn: () => api('/me/driver-readiness') });
   const d = q.data;
-  const to = (k: string) => (k === 'identity' ? '/settings/verification' : k === 'trip' ? '/create/journey' : '/settings/verification');
+  const to = (k: string) => (k === 'payout_account' ? '/settings/payments' : k === 'trip' ? '/create/journey' : '/settings/verification');
+  const [sp] = useSearchParams();
   return (
     <main className="main">
       <div style={{ padding: '4px 16px 0' }}><div className="ey">Driver checklist</div><h1 className="hq">Go live<i>.</i></h1></div>
       {q.isLoading ? <State kind="loading" /> : q.isError ? <State kind="error" text={(q.error as Error).message} /> : (
         <div className="col" style={{ padding: '12px 16px' }}>
+          {d.awaiting_trips > 0 && <div className="card pad col" style={{ border: '2px dashed var(--amber)', background: '#FFFAF0' }}><div className="row"><b style={{ flex: 1 }}>{sp.get('saved') ? 'Your trip is saved' : `${d.awaiting_trips} trip${d.awaiting_trips === 1 ? '' : 's'} waiting`}</b><span className="pill a">Not public yet</span></div><div className="sm">It goes live automatically the moment you finish the steps below. Nobody can see or book it until then.</div></div>}
           <div className="card pad col">
-            <div className="ey">{d.done} of {d.total} steps done</div>
+            <div className="ey">{d.done} of {d.total} steps done</div><div style={{ height: 8, borderRadius: 4, background: 'var(--line)', overflow: 'hidden' }}><div style={{ width: `${Math.round((d.done / d.total) * 100)}%`, height: '100%', background: 'var(--teal)' }} /></div>
             <ol className="golive">{d.steps.map((s: any) => (
               <li key={s.key} className={s.state}><span className="dot">{s.state === 'done' ? <Icon name="check" /> : s.state === 'in_review' ? <Icon name="cal" /> : null}</span>
                 <div className="sp"><b>{s.label}</b><small>{s.state === 'done' ? 'Done' : s.state === 'in_review' ? 'In review. A person checks these, usually within a day.' : s.state === 'needs_attention' ? 'Needs another look. Upload a clearer or current copy.' : 'Not done yet'}</small></div>
-                {(s.state === 'todo' || s.state === 'needs_attention') && <Link className="btn sm mv-ghost" to={to(s.key)}>{s.key === 'trip' ? 'Post a trip' : 'Start'}</Link>}</li>))}</ol>
+                {(s.state === 'todo' || s.state === 'needs_attention') && <Link className="btn sm mv-ghost" to={to(s.key)}>{s.key === 'trip' ? 'Post a trip' : s.key === 'payout_account' ? 'Set up' : 'Upload'}</Link>}</li>))}</ol>
           </div>
-          <p className="sm muted">{d.enforced ? (d.ready ? 'You are approved. You can post trips and send offers.' : 'You can browse open requests now. Posting trips and sending offers opens when the steps above are done.') : 'These steps build trust with senders. Drivers with checked ID and documents are chosen more often.'}</p>
+          <p className="sm muted">{d.enforced ? (d.ready ? 'You are a verified driver. Your trips go live as soon as you post them.' : 'You can post a trip now. It is saved and goes live automatically when the steps above are done. You will get a notification.') : 'These steps build trust with senders. Drivers with checked ID and documents are chosen more often.'}</p>
           <Link className="btn block" to="/browse">Browse open requests</Link>
         </div>)}
     </main>
