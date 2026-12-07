@@ -1,0 +1,38 @@
+<!doctype html><meta charset=utf-8><style>
+body{margin:0;padding:24px;background:#DDE4F2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#14213D;display:flex;gap:26px;align-items:flex-start}
+h4{margin:0 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5B6784}
+.ph{width:390px;height:560px;background:#F5F8FF;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px #14213d33;position:relative;padding-top:12px}
+.card{margin:0 14px;background:#fff;border-radius:16px;box-shadow:0 8px 24px #14213d14;padding:10px 12px}
+.route{border:1px solid #E4EAF6;border-radius:12px}.ln{height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:15px;color:#8A94AE}.ln+.ln{border-top:1px solid #E4EAF6}.ln b{color:#14213D;font-weight:600}
+.d{width:10px;height:10px;border-radius:50%;border:2px solid #246BFD}.d.b{background:#087F79;border-color:#087F79}
+.go{margin-top:10px;height:42px;border-radius:12px;background:#087F79;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.sl{display:flex;gap:8px;padding:10px 14px;overflow:hidden}.sl span{flex:none;height:30px;padding:0 14px;border-radius:15px;border:1px solid #E4EAF6;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center}
+.fr{display:flex;gap:6px;padding:10px 14px;align-items:center}.fr span{flex:none;height:30px;padding:0 12px;border-radius:15px;border:1px solid #E4EAF6;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px}
+.fr span.on{background:#14213D;color:#fff;border-color:#14213D}.fr .cnt{background:#246BFD;color:#fff;border-radius:8px;font-size:10px;padding:1px 5px}
+.fr a{margin-left:auto;color:#246BFD;font-weight:800;font-size:12px}
+.cnt2{display:flex;justify-content:space-between;padding:0 14px 6px;font-size:13px}.cnt2 small{color:#5B6784;font-size:11px}
+.item{margin:0 14px 8px;background:#fff;border-radius:14px;padding:12px;font-size:13px;box-shadow:0 4px 14px #14213d0d}
+.scrim{position:absolute;inset:0;background:#0a122480}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:10px 14px 14px}
+.grab{width:40px;height:4px;border-radius:2px;background:#E4EAF6;margin:0 auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sh b{font-size:16px}.sh a{color:#246BFD;font-weight:800;font-size:12px}
+.g{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5B6784;margin:10px 0 6px}
+.ch{display:flex;flex-wrap:wrap;gap:6px}.ch span{height:30px;padding:0 12px;border-radius:15px;border:1px solid #E4EAF6;font-size:12px;font-weight:700;display:flex;align-items:center;color:#5B6784}.ch span.on{background:#14213D;color:#fff;border-color:#14213D}
+.btn{margin-top:14px;height:42px;border-radius:12px;background:#14213D;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+ul{font-size:13px;line-height:1.5;width:360px;margin:12px 0 0;padding-left:18px}
+.sum{margin:10px 14px;background:#fff;border:1px solid #E4EAF6;border-radius:12px;padding:0 12px;height:40px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}.sum span{color:#5B6784;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sum i{font-style:normal;color:#246BFD}
+.acc{margin:10px 14px;background:#fff;border:1px solid #E4EAF6;border-radius:12px;padding:0 12px 12px}.acc .sum{margin:0;border:0;padding:0}
+.wr{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}.wr span{height:30px;padding:0 12px;border-radius:15px;border:1px solid #E4EAF6;background:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;color:#5B6784}.wr span.on{background:#14213D;color:#fff;border-color:#14213D}
+</style>
+<div><h4>Option B · One summary line, tap to open</h4><div class=ph><div class=card><div class=route><div class=ln><i class=d></i><b>Calgary</b></div><div class=ln><i class="d b"></i>To where?</div></div><div class=go>Search trips</div></div>
+<div class=sum>⚙ <span>Any vehicle · Up to $100 · Verified</span><i>Edit ⌄</i></div>
+<div class=cnt2><b>2 drivers found</b><small>Keeps-you-posted first</small></div><div class=item>Calgary → Vancouver · $120</div><div class=item>Calgary → Edmonton · $60</div></div>
+<ul><li>Takes one 40px line</li><li>Reads like a sentence: you always see what's on</li><li>Tap opens the same bottom panel as before</li></ul></div>
+
+<div><h4>Option C · Open, expands in place (no pop-up)</h4><div class=ph><div class=card><div class=route><div class=ln><i class=d></i><b>Calgary</b></div><div class=ln><i class="d b"></i>To where?</div></div><div class=go>Search trips</div></div>
+<div class=acc><div class=sum style="height:40px">⚙ <span><b style="color:#14213D">Filters</b> · 2 on</span><i>Hide ⌃</i></div>
+<div class=g style="margin-top:0">Vehicle</div><div class=ch><span class=on>Any</span><span>Car</span><span>SUV</span><span>Truck</span><span>Van</span></div>
+<div class=g>Highest price</div><div class=ch><span>Any</span><span>$50</span><span class=on>$100</span><span>$200</span><span>$500</span></div>
+<div class=g>Space left · Trust</div><div class=ch><span>50+ kg</span><span>100+ kg</span><span class=on>✓ Verified</span><span>Insured</span></div></div>
+<div class=cnt2 style="margin-top:10px"><b>2 drivers found</b></div></div>
+<ul><li>No pop-up: the list stays visible underneath</li><li>Closed state = Option B's single line</li></ul></div>
