@@ -99,7 +99,6 @@ export function Move() {
         </section>
         {desk && tiles && tab !== 'services' && cityCounts.length > 0 && <aside className="mv2map" aria-label="Map of results"><HomeMap height={460} cities={cityCounts} onPick={(c) => { const n = new URLSearchParams(sp); n.set('from', c.city); setFrom(c.city); setSp(n, { replace: true }); }} /></aside>}
       </div>}
-      {!desk && <button className="mv2fab" onClick={() => setPostOpen(true)}>＋ Post</button>}
       {postOpen && <Modal onClose={() => setPostOpen(false)} title="What do you want to do?"><div className="col" style={{ gap: 10 }}>
         {([['/create/request', 'box', 'Send something', 'Post a request. Drivers on your route offer to carry it.'], ['/create/journey', 'route', 'Offer a trip', "Earn on a trip you're already making."], ['/create/service', 'truck', 'Offer a delivery service', 'Local moves and deliveries, any day.']] as const).map(([to, ic, h, sub]) =>
           <Link key={to} to={to} className="mv2opt" onClick={() => setPostOpen(false)}><span className="ico"><Icon name={ic} /></span><span><b>{h}</b><small>{sub}</small></span></Link>)}</div></Modal>}
