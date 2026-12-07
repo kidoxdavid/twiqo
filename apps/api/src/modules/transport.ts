@@ -69,10 +69,10 @@ function checkDates(from: string, to: string, by?: string | null) {
   if (by && by < from) throw badRequest('The delivery deadline cannot be before pickup starts');
 }
 
-async function notifyMatchesForRequest(requestId: string) {
+export async function notifyMatchesForRequest(requestId: string) {
   await queueSearchMatch('request', requestId);
   try {
-    const min = Number(await setting('transport.match_min_score', 55));
+    const min = Number(await setting('transport.match_notify_score', 80));
     const reqRow = (await pool.query('SELECT requester_id, title FROM transport_requests WHERE id=$1 AND visibility=\'public\'', [requestId])).rows[0];
     if (!reqRow) return;
     for (const m of (await journeysForRequest(requestId, 10)).filter((x) => x.score >= min)) {
@@ -84,7 +84,7 @@ async function notifyMatchesForRequest(requestId: string) {
 async function notifyMatchesForJourney(journeyId: string) {
   await queueSearchMatch('journey', journeyId);
   try {
-    const min = Number(await setting('transport.match_min_score', 55));
+    const min = Number(await setting('transport.match_notify_score', 80));
     const j = (await pool.query('SELECT driver_id, origin_city, dest_city FROM journeys WHERE id=$1', [journeyId])).rows[0];
     for (const m of (await requestsForJourney(journeyId, 20)).filter((x) => x.score >= min)) {
       const r = (await pool.query('SELECT requester_id, title FROM transport_requests WHERE id=$1', [m.id])).rows[0];
@@ -178,6 +178,7 @@ transport.patch('/transport/requests/:id', requireAuth, wrap(async (req, res) =>
     if (sets.length) await c.query(`UPDATE transport_requests SET ${sets.join(',')} WHERE id=$1`, vals);
     if (b.visibility) await c.query(`UPDATE feed_items SET visibility=$2, status=$3 WHERE item_type='transport_request' AND item_id=$1`, [id, b.visibility, b.visibility === 'public' ? 'active' : 'pending']);
   });
+  if (['pickup_from', 'pickup_to', 'deliver_by', 'preferred_vehicles', 'visibility'].some((k) => k in b)) void notifyMatchesForRequest(id);   // edited so it now fits someone: tell them (once per driver and trip)
   res.json((await hydrateRequests([id], req.user!.id)).get(id));
 }));
 
