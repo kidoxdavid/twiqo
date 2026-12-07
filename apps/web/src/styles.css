@@ -951,3 +951,13 @@ small{font-size:12px}
 }
 .chips[aria-label="Stories"] .stf.seen .av,.chips[aria-label="Stories"] .stf.seen img{box-shadow:0 0 0 3px #fff,0 0 0 5px #D5DCEC}
 .chips[aria-label="Stories"]{align-items:flex-start;padding-top:10px!important}
+@media(min-width:900px){
+  .main.homewide .topband:has(.hhead){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head story" "ticket letter";grid-template-rows:auto auto;gap:16px 20px;padding:22px 26px}
+  .topband .hhead{grid-area:head;grid-row:auto;align-self:center}
+  .topband:has(.hhead)>.chips{grid-area:story;align-self:center;justify-content:flex-end}
+  .topband:has(.hhead)>.tkt{grid-area:ticket}.topband:has(.hhead)>.air{grid-area:letter}
+}
+@media(min-width:900px){
+  .topband:has(.hhead)>.tkt,.topband:has(.hhead)>.air{margin:0!important;width:100%;max-width:none;flex:none;align-self:stretch}
+  .topband:has(.hhead)>.air{display:flex;flex-direction:column;justify-content:center}
+}
